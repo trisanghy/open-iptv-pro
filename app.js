@@ -64,7 +64,23 @@
  }
  function textStatus(t){$('#footerText').textContent=t;$('#miniStatus').textContent=t;}
  function toast(message,type='ok'){const node=document.createElement('div');node.className='toast'+(type==='error'?' err':type==='warn'?' warn':'');node.textContent=message;$('#toastArea').append(node);setTimeout(()=>node.remove(),5500);}
- function setPage(p){if(p==='collector'||p==='discovery')p='sources';if(window.IPTVProAdvanced?.canEnterPage?.(p)===false){toast('Trang này bị khóa trong hồ sơ trẻ em','warn');return;}const last=page;page=p;if(last!==p){const scrolling=$('.content');if(scrolling)scrolling.scrollTop=0;}$$('.nav[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$$('.page').forEach(x=>x.classList.remove('active-page'));$('#page-'+p)?.classList.add('active-page');$('#pageTitle').textContent=({tv:'Xem truyền hình',fav:'Kênh yêu thích',shots:'Ảnh chụp kênh',sources:'Quản lý nguồn',discovery:'Smart Discovery',doctor:'Smart IPTV Doctor 3.0',health:'Sức khỏe kênh',folders:'Thư mục kênh',epg:'Lịch phát sóng EPG',settings:'Cài đặt'})[p]||'Open IPTV Pro';renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);window.IPTVProAdvanced?.onPage?.(p,last);window.IPTVDVR?.onPage?.(p);window.IPTVCollectorUI?.refresh?.();}
+ let mobilePageMotion=null;
+ function animateMobilePage(p,last){
+  if(p===last)return;
+  mobilePageMotion?.cancel();mobilePageMotion=null;
+  if(document.documentElement.dataset.iptvDevice!=='mobile'||document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const target=$('#page-'+p);
+  if(!target||typeof target.animate!=='function')return;
+  const order=['tv','fav','epg','sources'], from=order.indexOf(last), to=order.indexOf(p);
+  const dx=from<0||to<0?0:to>from?18:-18;
+  // TV stays live; do not translate its native video/PiP surface.
+  const content=p==='tv'?[...target.querySelectorAll('.player-control-card,.channel-panel,#webTvChannelHub')]:[target];
+  const animations=content.map(el=>el.animate(
+   [{opacity:.45,transform:p==='tv'?'none':'translate3d('+dx+'px, 0, 0)'},{opacity:1,transform:'none'}],
+   {duration:280,easing:'cubic-bezier(.22,1,.36,1)'}));
+  mobilePageMotion={cancel(){for(const animation of animations)animation.cancel();}};
+ }
+ function setPage(p){if(p==='collector'||p==='discovery')p='sources';if(window.IPTVProAdvanced?.canEnterPage?.(p)===false){toast('Trang này bị khóa trong hồ sơ trẻ em','warn');return;}const last=page;page=p;if(last!==p){const scrolling=$('.content');if(scrolling)scrolling.scrollTop=0;}$$('.nav[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$$('.page').forEach(x=>x.classList.remove('active-page'));$('#page-'+p)?.classList.add('active-page');$('#pageTitle').textContent=({tv:'Xem truyền hình',fav:'Kênh yêu thích',shots:'Ảnh chụp kênh',sources:'Quản lý nguồn',discovery:'Smart Discovery',doctor:'Smart IPTV Doctor 3.0',health:'Sức khỏe kênh',folders:'Thư mục kênh',epg:'Lịch phát sóng EPG',settings:'Cài đặt'})[p]||'Open IPTV Pro';renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);window.IPTVProAdvanced?.onPage?.(p,last);window.IPTVDVR?.onPage?.(p);window.IPTVCollectorUI?.refresh?.();animateMobilePage(p,last);}
  function renderOnNavigation(p){
   // Source changes still call render(); changing pages only refreshes the opened view.
   if(p==='sources')renderSources();

@@ -198,12 +198,21 @@
    const isPrimary=primary.some(row=>row[0]===page);
    more.classList.toggle('active',!isPrimary||!overlay.hidden);
   }
+  let closingMotion=null;
   function close(restoreFocus=true){
    if(overlay.hidden)return;
-   overlay.hidden=true;
-   more.setAttribute('aria-expanded','false');
-   syncActive();
-   if(restoreFocus&&isMobile())more.focus();
+   const hide=()=>{
+    closingMotion=null;overlay.hidden=true;more.setAttribute('aria-expanded','false');syncActive();
+    if(restoreFocus&&isMobile())more.focus();
+   };
+   if(closingMotion){
+    if(restoreFocus)return;
+    closingMotion.cancel();closingMotion=null;hide();return;
+   }
+   if(!restoreFocus||!isMobile()||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||typeof overlay.animate!=='function'){hide();return;}
+   const motion=overlay.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(12px)'}],{duration:190,easing:'ease-in'});
+   closingMotion=motion;
+   motion.finished.then(()=>{if(closingMotion===motion)hide();},()=>{});
   }
   function open(){
    if(!isMobile())return;
