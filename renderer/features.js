@@ -543,9 +543,10 @@
   if(e.key==='ArrowDown')v=Math.max(.05,v-(e.shiftKey?.15:.05));
   applyColor(hsvToHex(h,s||.8,v),true,'wheel');
  });
- $('#sidebarToggleBtn')?.addEventListener('click',()=>{config.sidebarVisible=!config.sidebarVisible;updateSidebarVisibility();});
- $('#channelPanelHideBtn')?.addEventListener('click',()=>{config.channelPanelVisible=false;updateChannelPanelVisibility();});
- $('#channelPanelShowBtn')?.addEventListener('click',()=>{config.channelPanelVisible=true;updateChannelPanelVisibility();});
+ function animatePanel(kind,opening,apply){if(window.IPTVPanelMotion)window.IPTVPanelMotion.rollPanel(kind,opening,apply);else apply();}
+ $('#sidebarToggleBtn')?.addEventListener('click',()=>{const opening=!config.sidebarVisible;animatePanel('sidebar',opening,()=>{config.sidebarVisible=opening;updateSidebarVisibility();});});
+ $('#channelPanelHideBtn')?.addEventListener('click',()=>{animatePanel('channels',false,()=>{config.channelPanelVisible=false;updateChannelPanelVisibility();});});
+ $('#channelPanelShowBtn')?.addEventListener('click',()=>{animatePanel('channels',true,()=>{config.channelPanelVisible=true;updateChannelPanelVisibility();});});
  window.addEventListener('resize',updateSidebarEdge);
  document.addEventListener('openiptv:stylechange',updateSidebarEdge);
  if(window.ResizeObserver){const obs=new ResizeObserver(updateSidebarEdge);obs.observe($('#appSidebar'));obs.observe($('#appShell'));}
