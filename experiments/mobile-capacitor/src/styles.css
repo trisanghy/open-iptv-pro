@@ -353,3 +353,12 @@ html.pip-mode #page-tv>.hero-player>video{object-fit:contain!important;border:0!
 #channelList .sort-after{box-shadow:inset 0 -4px 0 #c58cf2}
 #channelList .sort-into{outline:3px solid #c58cf2;outline-offset:-3px;background:#30284a}
 .mobile-sort-ghost{position:fixed;z-index:2147483000;pointer-events:none;max-width:min(70vw,310px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:12px;border:2px solid #b989ef;border-radius:12px;background:#192b3f;color:#eaf2ff;box-shadow:0 12px 28px #0009;font:650 14px/1.35 system-ui,sans-serif;transform:translateY(-50%)}
+
+/* Web motion parity: native mobile tabs and More sheet. */
+@media(prefers-reduced-motion:no-preference){
+ .bottom-navigation :is(.tab,#moreTrigger){transition:color 220ms ease,background-color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}
+ .more-overlay:not([hidden]) .more-panel{animation:iptv-mobile-sheet-in 260ms cubic-bezier(.22,1,.36,1) both}
+ .more-overlay:not([hidden]) .more-backdrop{animation:iptv-mobile-backdrop-in 220ms ease both}
+}
+@keyframes iptv-mobile-sheet-in{from{transform:translateY(100%);opacity:.5}to{transform:translateY(0);opacity:1}}
+@keyframes iptv-mobile-backdrop-in{from{opacity:0}to{opacity:1}}
