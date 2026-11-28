@@ -26,8 +26,9 @@
      else restore();
    }
  }
- close.addEventListener('click',()=>setCollapsed(true));
- reopen.addEventListener('click',()=>setCollapsed(false));
+ function rollCollapsed(collapsed){const apply=()=>setCollapsed(collapsed);if(global.IPTVPanelMotion)global.IPTVPanelMotion.rollPanel('channels',!collapsed,apply,{attribute:'data-channel-panel-collapsed',inverted:true});else apply();}
+ close.addEventListener('click',()=>rollCollapsed(true));
+ reopen.addEventListener('click',()=>rollCollapsed(false));
  setCollapsed(read(),false);
  global.IPTVChannelPanelToggle={setCollapsed,isCollapsed:()=>root.dataset.channelPanelCollapsed==='true'};
 })(typeof window!=='undefined'?window:undefined);
