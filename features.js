@@ -638,9 +638,58 @@
   if(e.key==='ArrowDown')v=Math.max(.05,v-(e.shiftKey?.15:.05));
   applyColor(hsvToHex(h,s||.8,v),true,'wheel');
  });
- $('#sidebarToggleBtn')?.addEventListener('click',()=>{config.sidebarVisible=!config.sidebarVisible;updateSidebarVisibility();});
- $('#channelPanelHideBtn')?.addEventListener('click',()=>{if(isMobileChannelPanel())return;config.channelPanelVisible=false;updateChannelPanelVisibility();});
- $('#channelPanelShowBtn')?.addEventListener('click',()=>{if(isMobileChannelPanel())return;config.channelPanelVisible=true;updateChannelPanelVisibility();});
+ // Roll only the affected panel. The live player is never a transition snapshot.
+ let panelMotionBusy=false;
+ const panelMotionDuration=340;
+ const panelMotionEase='cubic-bezier(.22,1,.36,1)';
+ function rollPanel(kind,opening,apply){
+   const root=document.documentElement;
+   const panel=$(kind==='sidebar'?'#appSidebar':'#page-tv .channel-panel');
+   if(panelMotionBusy)return;
+   if(!panel||isMobileChannelPanel()||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.hidden){apply();return;}
+   const before=panel.getBoundingClientRect();
+   // Only name the changing panel, never the root/video; cleanup on success or failure.
+   if(typeof document.startViewTransition==='function'){
+     panelMotionBusy=true;
+     root.dataset.iptvPanelMotion=kind;
+     root.dataset.iptvPanelDirection=opening?'open':'close';
+     let applied=false;
+     const commit=()=>{if(!applied){applied=true;apply();}};
+     const cleanup=()=>{delete root.dataset.iptvPanelMotion;delete root.dataset.iptvPanelDirection;panelMotionBusy=false;};
+     try{
+       const transition=document.startViewTransition(commit);
+       transition.finished.then(cleanup,()=>{try{commit();}finally{cleanup();}});
+       return;
+     }catch{try{commit();}finally{cleanup();}return;}
+   }
+   // Older browsers: animate the real list before it is hidden / after it is shown.
+   // No cloning thousands of channels, and no changing scroll or playback state.
+   if(typeof panel.animate!=='function'){apply();return;}
+   if(kind==='sidebar'){
+     apply();
+     const after=panel.getBoundingClientRect();
+     const distance=Math.abs(before.width-after.width);
+     if(!distance||!after.width)return;
+     // Keep icons legible; avoid stretching their text or changing saved layout.
+     if(opening)panel.animate([{clipPath:'inset(0 '+Math.min(distance,after.width)+'px 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:panelMotionDuration,easing:panelMotionEase});
+     else panel.animate([{opacity:.72},{opacity:1}],{duration:180,easing:panelMotionEase});
+     return;
+   }
+   const frames=opening?[{clipPath:'inset(0 100% 0 0)',opacity:.65},{clipPath:'inset(0 0 0 0)',opacity:1}]:[{clipPath:'inset(0 0 0 0)',opacity:1},{clipPath:'inset(0 100% 0 0)',opacity:.65}];
+   if(opening){apply();panel.animate(frames,{duration:panelMotionDuration,easing:panelMotionEase});return;}
+   if(!before.width||!before.height){apply();return;}
+   panelMotionBusy=true;
+   let animation;
+   const finish=()=>{try{apply();}finally{animation?.cancel();panelMotionBusy=false;}};
+   try{animation=panel.animate(frames,{duration:panelMotionDuration,easing:panelMotionEase,fill:'forwards'});animation.finished.then(finish,finish);}
+   catch{finish();}
+ }
+ $('#sidebarToggleBtn')?.addEventListener('click',()=>{
+   const opening=!config.sidebarVisible;
+   rollPanel('sidebar',opening,()=>{config.sidebarVisible=opening;updateSidebarVisibility();});
+ });
+ $('#channelPanelHideBtn')?.addEventListener('click',()=>{if(isMobileChannelPanel())return;rollPanel('channels',false,()=>{config.channelPanelVisible=false;updateChannelPanelVisibility();});});
+ $('#channelPanelShowBtn')?.addEventListener('click',()=>{if(isMobileChannelPanel())return;rollPanel('channels',true,()=>{config.channelPanelVisible=true;updateChannelPanelVisibility();});});
  window.addEventListener('resize',updateSidebarEdge);
  // Keep the effective panel state in sync when an iPhone rotates or requests desktop mode.
  window.addEventListener('resize',()=>updateChannelPanelVisibility(false));
