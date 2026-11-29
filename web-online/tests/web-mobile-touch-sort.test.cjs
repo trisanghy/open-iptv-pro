@@ -114,7 +114,7 @@ test('Web-only CSS contains no visible three-bar grip and leaves touch scrolling
  assert.match(css,/touch-action:pan-y!important/);
  assert.doesNotMatch(css,/\.folder-sort-grip/);
  for(const asset of ['web-mobile-touch-sort.css','web-mobile-touch-sort.js']){
-  assert.match(html,new RegExp(asset.replace('.',String.raw`\\.`)+String.raw`\\?v=[^"']+`),asset+' in live Web');
+  assert.ok(html.includes(asset+'?v='),asset+' in live Web');
   assert.ok(builder.includes(asset+'?v='),asset+' present in WebView build');
  }
  assert.match(builder,/copy2\(touch_sort_root \/ asset,out \/ asset\)/);
