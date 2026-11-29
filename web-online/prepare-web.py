@@ -369,7 +369,7 @@ if html.count(link_anchor)!=1:
     sys.exit('Cloud link form anchor missing')
 html=html.replace(link_anchor,"      <div id=\"cloudLinkForm\" class=\"cloud-email-form\" hidden>\n        <label for=\"cloudLinkInput\">Nếu liên kết trong email không quay về website, hãy dán liên kết vào đây</label>\n        <div class=\"cloud-email-input-line\">\n          <input id=\"cloudLinkInput\" type=\"url\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"Liên kết xác nhận của Supabase\"/>\n          <button type=\"button\" class=\"btn btn-subtle\" id=\"cloudLinkVerify\">Xác thực liên kết</button>\n        </div>\n        <p class=\"hint\">Liên kết chỉ được dùng một lần và không được lưu vào playlist hoặc đám mây.</p>\n      </div>\n"+link_anchor,1)
 html=html.replace('</head>','<link rel="stylesheet" href="web-only.css?v=no-timeshift-20261119a"/><link rel="stylesheet" href="web-volume.css"/><link rel="stylesheet" href="cloud-sync.css?v=ios-visual-caret-20261121a"/><link rel="manifest" href="manifest.webmanifest"/></head>',1)
-html=html.replace('<script src="app.js"></script>','<script src="web-mobile-player.js?v=apple-more-20261120a"></script><script src="app.js"></script>',1)
+html=html.replace('<script src="app.js"></script>','<script src="web-mobile-player.js?v=mobile-tab-motion-20261129b"></script><script src="app.js"></script>',1)
 html=html.replace('</head>','<link rel="stylesheet" href="web-mobile-player.css?v=desktop-handheld-fs-20261119a"/></head>',1)
 html=html.replace('src="theme-boot.js"','src="theme-boot.js?v=responsive-desktop-20261118j"',1)
 html=html.replace('</body>','<script src="supabase-sdk.js"></script><script src="cloud-core.js"></script><script src="web-only.js"></script><script src="resume-last.js?v=autoplay-clean-20261119a"></script><script src="web-volume.js"></script><script src="web-mobile-volume.js?v=mobile-volume-popover-20261119a"></script><script src="cloud-sync.js"></script><script src="web-player-icons.js?v=audio-state-sync-20261119a"></script></body>',1)
@@ -529,13 +529,36 @@ for pattern,label in (
 for filename in ('web-tv-channel-hub.js','web-tv-channel-hub.css'):
     copy2(Path(__file__).resolve().parent/filename,out/filename)
 hub_css='<link rel="stylesheet" href="web-tv-channel-hub.css?v=tv-hub-20261119c"/>'
-hub_js='<script src="web-tv-channel-hub.js?v=tv-hub-unified-search-20261123a"></script>'
+hub_js='<script src="web-tv-channel-hub.js?v=ai-scroll-20261127c"></script>'
 if html.count('</head>')!=1 or html.count('</body>')!=1:
     sys.exit('Web channel hub insertion points missing')
 html=html.replace('</head>',hub_css+'</head>',1)
 html=html.replace('</body>',hub_js+'</body>',1)
 if html.count('web-tv-channel-hub.js?')!=1 or html.count('web-tv-channel-hub.css?')!=1:
     sys.exit('Web channel hub assets duplicated or missing')
+
+# Review Web-only search + AI source when rebuilding from an older WebView.
+# Keep one search engine shared across sidebar, TV hub, and AI category results.
+web_engine=Path(__file__).resolve().parent.parent
+for asset in ('web-channel-search.js','web-channel-search.css','web-channel-intelligence.js','web-channel-intelligence.css'):
+    copy2(web_engine/asset,out/asset)
+for asset,version in (('web-channel-search.css','search-epg-20261123a'),('web-channel-intelligence.css','nb-unified-search-20261123a')):
+    if asset+'?' not in html:
+        html=html.replace('</head>','<link rel="stylesheet" href="'+asset+'?v='+version+'"/></head>',1)
+search_tag='<script src="web-channel-search.js?v=unified-search-20261123a"></script>'
+if 'web-channel-search.js?' not in html:
+    match=re.search(r'<script src="app\.js\?v=[^"]+"></script>',html)
+    if match is None:sys.exit('Shared Web search must load before app.js')
+    html=html[:match.start()]+search_tag+html[match.start():]
+ai_tag='<script src="web-channel-intelligence.js?v=ai-scroll-20261127c"></script>'
+if 'web-channel-intelligence.js?' not in html:
+    if html.count(hub_js)!=1:sys.exit('AI model must load after TV hub')
+    html=html.replace(hub_js,hub_js+ai_tag,1)
+if 'id="channelSearchHelp"' not in html:
+    html,n=re.subn(r'(<input\b[^>]*\bid="searchBox"[^>]*>)',
+        r'\1<small id="channelSearchHelp" role="status" aria-live="polite"></small>',html,count=1)
+    if n!=1:sys.exit('Web channel search input missing')
+
 
 # Expanded mobile device mode uses tablet-sized controls even in wide browser windows.
 html=html.replace('</head>','<link rel="stylesheet" href="web-mobile-tablet-controls.css?v=tablet-controls-20261119c"/></head>',1)
@@ -664,8 +687,8 @@ if 'web-ai-quick-access.js?' in html or 'web-ai-quick-access.css?' in html:
     sys.exit('AI quick access included twice')
 if html.count('</head>')!=1 or html.count('</body>')!=1:
     sys.exit('AI quick access insertion anchor changed')
-html=html.replace('</head>','<link rel="stylesheet" href="web-ai-quick-access.css?v=ai-shortcut-nav-20261123a"/></head>',1)
-html=html.replace('</body>','<script src="web-ai-quick-access.js?v=ai-shortcut-nav-20261123a"></script></body>',1)
+html=html.replace('</head>','<link rel="stylesheet" href="web-ai-quick-access.css?v=ai-scroll-20261127c"/></head>',1)
+html=html.replace('</body>','<script src="web-ai-quick-access.js?v=ai-scroll-20261127c"></script></body>',1)
 
 # Cache-bust the reviewed mobile navigation source in the generated site.
 html=re.sub(r'(<script src="app\.js\?v=)[^"]+',r'\g<1>mobile-return-smooth-20261129c',html)

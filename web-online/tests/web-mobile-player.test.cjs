@@ -120,7 +120,7 @@ test('collapsed desktop sidebar cannot override the mobile bottom navigation',()
 });
 test('HTML loads versioned assets to invalidate iOS cached broken layout',()=>{
  assert.match(html,/web-mobile-player\.css\?v=apple-more-20261120a/);
- assert.match(html,/web-mobile-player\.js\?v=apple-more-20261120a/);
+ assert.match(html,/web-mobile-player\.js\?v=mobile-tab-motion-20261129b/);
 });
 
 test('mobile has five focused bottom tabs with advanced functionality in More',()=>{

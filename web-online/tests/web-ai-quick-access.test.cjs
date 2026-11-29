@@ -22,8 +22,8 @@ test('two accessible AI shortcuts appear in sidebar and channel filter, includin
  assert.match(css,/web-ai-quick-open/);
  assert.match(css,/data-iptv-device="mobile"/);
  assert.match(css,/webChannelIntelligence/);
- assert.match(html,/web-ai-quick-access\.js\?v=ai-shortcut-nav-20261123a/);
- assert.match(html,/web-ai-quick-access\.css\?v=ai-shortcut-nav-20261123a/);
+ assert.match(html,/web-ai-quick-access\.js\?v=ai-scroll-20261127c/);
+ assert.match(html,/web-ai-quick-access\.css\?v=ai-scroll-20261127c/);
  assert.match(build,/web-ai-quick-access\.js/);
  assert.match(build,/web-ai-quick-access\.css/);
 });
