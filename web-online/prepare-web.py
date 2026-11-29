@@ -606,6 +606,11 @@ if 'web-mobile-touch-sort.css' not in html:
     html=html.replace('</head>','<link rel="stylesheet" href="web-mobile-touch-sort.css?v=touch-desktop-sort-20261127b"/></head>',1)
 if 'web-mobile-touch-sort.js' not in html:
     html=html.replace('</body>','<script src="web-mobile-touch-sort.js?v=touch-desktop-sort-20261127b"></script></body>',1)
+# Old WebView frontend can already contain the scripts with stale version keys.
+# Set the reviewed version even when insertion above was skipped.
+for asset in ('web-mobile-touch-sort.js','web-mobile-touch-sort.css'):
+    html=re.sub(r'(?<=[/"=])'+re.escape(asset)+r'\?v=[^"]+',
+        asset+'?v=touch-desktop-sort-20261127b',html)
 if html.count('web-mobile-touch-sort.js?v=')!=1 or html.count('web-mobile-touch-sort.css?v=')!=1:
     sys.exit('Duplicated Web touch-sort assets')
 
