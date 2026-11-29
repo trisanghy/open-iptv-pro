@@ -695,6 +695,8 @@ if html.count('</head>')!=1 or html.count('</body>')!=1:
 html=html.replace('</head>','<link rel="stylesheet" href="web-ai-quick-access.css?v=ai-scroll-20261127c"/></head>',1)
 html=html.replace('</body>','<script src="web-ai-quick-access.js?v=ai-scroll-20261127c"></script></body>',1)
 
+# Preserve the latest EPG panel-roll bundle rather than the legacy WebView key.
+html=re.sub(r'(<script src="features\\.js\\?v=)[^"]+',r'\\g<1>panel-roll-20261129b',html)
 # Cache-bust the reviewed mobile navigation source in the generated site.
 html=re.sub(r'(<script src="app\.js\?v=)[^"]+',r'\g<1>mobile-fluid-tabs-20261129d',html)
 # Web-only small tab compositor transitions.
