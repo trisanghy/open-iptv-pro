@@ -152,6 +152,8 @@
    return Promise.resolve();
   }
   function returnToTV(gesture=false){
+   // A stopped video returning from iOS Home needs no PiP teardown or resume.
+   if(!inPiP(video())&&!pending&&!resumeWhenBack){routeIntent='tv';return;}
    routeIntent='tv';
    const leaving=closePiP();
    // The inline video may be paused during native PiP teardown.
@@ -166,10 +168,10 @@
   function startPiP(){
    const v=video();
    if(!v||v.readyState<2||v.ended||root.OpenIPTVBackgroundAudio?.active)return false;
-   if(!v.paused)resumeWhenBack=true;
    if(v.paused||inPiP(v)||pending)return false;
    const mode=capability(v,doc,root.navigator,root);
    if(mode!=='webkit'&&mode!=='standard')return false;
+   resumeWhenBack=true;
    try{
     if(mode==='webkit'){v.webkitSetPresentationMode('picture-in-picture');return inPiP(v);}
     pending=Promise.resolve(v.requestPictureInPicture()).then(()=>{

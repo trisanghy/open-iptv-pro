@@ -235,6 +235,17 @@ if app_text.count(nav_call)!=1 or app_text.count(nav_marker)!=1 or web_app.count
 app_text=app_text.replace(nav_call,'renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);',1)
 nav_function=web_app[web_app.index(nav_start):web_app.index(nav_marker,web_app.index(nav_start))]
 app_text=app_text.replace(nav_marker,nav_function+nav_marker,1)
+# Preserve the reviewed smooth mobile first-paint route during WebView rebuilds.
+mobile_begin=' let mobilePageMotion=null,mobileRouteGeneration=0;'
+mobile_end=' function closeModal(){'
+built_begin=' function setPage(p){'
+if any(web_app.count(x)!=1 for x in (mobile_begin,mobile_end)):
+    sys.exit('Smooth mobile reviewed route anchors changed')
+if any(app_text.count(x)!=1 for x in (built_begin,mobile_end)):
+    sys.exit('Smooth mobile WebView route anchors changed')
+app_text=(app_text[:app_text.index(built_begin)]
+          +web_app[web_app.index(mobile_begin):web_app.index(mobile_end)]
+          +app_text[app_text.index(mobile_end):])
 channel_search_old="$('#searchBox').addEventListener('input',renderList);"
 channel_search_new="let pendingChannelSearch=0;$('#searchBox').addEventListener('input',()=>{if(pendingChannelSearch)cancelAnimationFrame(pendingChannelSearch);pendingChannelSearch=requestAnimationFrame(()=>{pendingChannelSearch=0;renderList();});});"
 if app_text.count(channel_search_old)!=1:sys.exit('Web performance search patch drift')
@@ -546,7 +557,7 @@ for asset in ('web-ios-pip-compat.js','web-ios-pip-compat.css'):
 if html.count('</head>')!=1 or html.count('</body>')!=1:
     sys.exit('iOS PiP helper insertion points missing')
 html=html.replace('</head>','<link rel="stylesheet" href="web-ios-pip-compat.css?v=pip-tab-resume-20261120b"/></head>',1)
-html=html.replace('</body>','<script src="web-ios-pip-compat.js?v=pip-tab-resume-20261120c"></script></body>',1)
+html=html.replace('</body>','<script src="web-ios-pip-compat.js?v=pip-return-smooth-20261129c"></script></body>',1)
 if html.count('web-ios-pip-compat.js?v=')!=1 or html.count('web-ios-pip-compat.css?v=')!=1:
     sys.exit('iOS PiP helper scripts duplicated or missing')
 
@@ -656,6 +667,8 @@ if html.count('</head>')!=1 or html.count('</body>')!=1:
 html=html.replace('</head>','<link rel="stylesheet" href="web-ai-quick-access.css?v=ai-shortcut-nav-20261123a"/></head>',1)
 html=html.replace('</body>','<script src="web-ai-quick-access.js?v=ai-shortcut-nav-20261123a"></script></body>',1)
 
+# Cache-bust the reviewed mobile navigation source in the generated site.
+html=re.sub(r'(<script src="app\.js\?v=)[^"]+',r'\g<1>mobile-return-smooth-20261129c',html)
 (out/'index.html').write_text(html,encoding='utf-8')
 (out/'.nojekyll').write_text('')
 (out/'manifest.webmanifest').write_text(json.dumps({

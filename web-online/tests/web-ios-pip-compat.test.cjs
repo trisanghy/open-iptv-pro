@@ -138,10 +138,10 @@ test('PiP compatibility module is Web-only, cache-busted and preserved by prepar
  const app=read('index.html'),builder=read('web-online/prepare-web.py');
  assert.equal(read('web-ios-pip-compat.js'),read('web-online/web-ios-pip-compat.js'));
  assert.equal(read('web-ios-pip-compat.css'),read('web-online/web-ios-pip-compat.css'));
- assert.ok(app.includes('src="web-ios-pip-compat.js?v=pip-tab-resume-20261120c"'));
+ assert.ok(app.includes('src="web-ios-pip-compat.js?v=pip-return-smooth-20261129c"'));
  assert.ok(app.includes('href="web-ios-pip-compat.css?v=pip-tab-resume-20261120b"'));
  assert.ok(builder.includes("for asset in ('web-ios-pip-compat.js','web-ios-pip-compat.css')"));
- assert.ok(builder.includes('web-ios-pip-compat.js?v=pip-tab-resume-20261120c'));
+ assert.ok(builder.includes('web-ios-pip-compat.js?v=pip-return-smooth-20261129c'));
  assert.ok(builder.includes('web-ios-pip-compat.css?v=pip-tab-resume-20261120b'));
  assert.ok(app.indexOf('web-ios-pip-compat.js?v=')>app.indexOf('features.js?v='));
  assert.match(read('web-fullscreen-controls.js'),/fsPipBtn[\s\S]{0,100}pipBtn/);
@@ -254,4 +254,18 @@ test('closing mobile More via backdrop or utility returns PiP to inline and resu
   assert.equal(f.calls.exit,1);
   assert.equal(plays,1);
  }
+});
+
+test('paused video returning from iOS Home has no PiP teardown or autoplay',()=>{
+ const f=autoFixture({ios:true,paused:true});let plays=0;
+ f.video.play=()=>{plays++;return Promise.resolve()};
+ pip.installAuto(f.win);
+ f.visibility('hidden');f.visibility('visible');
+ assert.equal(f.calls.standard,0);assert.equal(f.calls.exit,0);assert.equal(plays,0);
+});
+test('unsupported iPhone Home Screen PiP cannot schedule a video resume',()=>{
+ const f=autoFixture({ios:true,standalone:true,allowed:false});let plays=0;
+ f.video.play=()=>{plays++;return Promise.resolve()};
+ pip.installAuto(f.win);f.visibility('hidden');f.video.paused=true;f.visibility('visible');
+ assert.equal(f.calls.exit,0);assert.equal(plays,0);
 });

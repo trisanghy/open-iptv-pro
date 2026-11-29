@@ -67,6 +67,7 @@ jobs:
           node --test tests/tizen-hosted-browser-player.test.cjs
           node --test tests/web-playback-libs.test.cjs
           node --test web-online/tests/web-startup-performance.test.cjs
+          node --test web-online/tests/web-mobile-home-transition.test.cjs
           node --check _site/web-playback-libs.js
           for dir in assets locales epg; do
             test -d "$dir"
@@ -172,7 +173,7 @@ jobs:
           node --test web-online/tests/web-playlist-url.test.cjs
           grep -Fq 'collector.js?v=collector-quota-20261120b' _site/index.html
           grep -Fq 'source-edit.js?v=playlist-input-20261119c' _site/index.html
-          grep -Fq 'app.js?v=startup-fastload-20261123a' _site/index.html
+          grep -Fq 'app.js?v=mobile-return-smooth-20261129c' _site/index.html
           grep -Fq 'src="web-playback-libs.js?v=startup-fastload-20261123a"' _site/index.html
           grep -Fq '<script src="hls.min.js"></script><script src="dash.all.min.js"></script>' _site/index.html
           node --check _site/web-channel-search.js
