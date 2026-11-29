@@ -176,6 +176,7 @@ jobs:
           grep -Fq 'app.js?v=mobile-return-smooth-20261129c' _site/index.html
           grep -Fq 'src="web-playback-libs.js?v=startup-fastload-20261123a"' _site/index.html
           grep -Fq '<script src="hls.min.js"></script><script src="dash.all.min.js"></script>' _site/index.html
+          node --check _site/app.js
           node --check _site/web-channel-search.js
           node --test tests/web-channel-search.test.cjs
           node --check _site/web-channel-intelligence.js
