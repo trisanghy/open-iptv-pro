@@ -32,8 +32,8 @@ test('Other snapshot and playlist entry points remain intact',()=>{
 });
 test('Pages builder and HTML use identical cache-busting keys',()=>{
  const html=get('index.html'),builder=get('web-online/prepare-web.py');
- for(const name of ['web-mobile-player.js','web-mobile-player.css']){
-  const key=name+'?v=apple-more-20261120a';
+ for(const [name,version] of [['web-mobile-player.js','mobile-tab-motion-20261129b'],['web-mobile-player.css','apple-more-20261120a']]){
+  const key=name+'?v='+version;
   assert.ok(html.includes(key),key);
   assert.ok(builder.includes(key),key);
  }
