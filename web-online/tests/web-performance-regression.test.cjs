@@ -50,7 +50,7 @@ test('builder preserves optimizations and the Web cache is refreshed',()=>{
   assert.ok(builder.includes(word),word);
  assert.match(html, /<script src="app\.js\?v=[^"]+"><\/script>/);
  assert.ok(html.includes('web-channel-search.js?v=unified-search-20261123a'));
- assert.ok(html.includes('features.js?v=web-perf-20261120a'));
+ assert.ok(html.includes('features.js?v=panel-roll-20261129b'));
  assert.ok(builder.includes('app.js?v=tv-local-handoff-20261122d'));
  assert.ok(builder.includes('features.js?v=web-perf-20261120a'));
 });
