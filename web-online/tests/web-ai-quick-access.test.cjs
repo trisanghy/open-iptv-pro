@@ -13,8 +13,9 @@ test('quick-access script is valid and only calls the existing AI tabs',()=>{
  assert.match(src,/tab\.click\(\)/);
  assert.doesNotMatch(src,/NaiveBayes|function predict\(|localStorage\.setItem|fetch\(|indexedDB/);
 });
-test('two accessible AI shortcuts appear in sidebar and channel filter, including mobile',()=>{
- assert.match(src,/web-ai-quick-nav/);
+test('two accessible AI shortcuts appear in the channel filter, including mobile',()=>{
+ assert.doesNotMatch(src,/web-ai-quick-nav/); // No redundant sidebar entries
+ assert.match(src,/scrollPageTo\(hub\)/);
  assert.match(src,/web-ai-quick-filter/);
  assert.match(src,/webAiQuickBack/);
  assert.match(src,/setPage\?\.\('tv'\)/);
