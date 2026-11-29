@@ -7,7 +7,9 @@ const app=read('app.js'),features=read('features.js'),builder=read('web-online/p
 function slice(s,a,b){const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a+' missing');return s.slice(i,j);}
 test('navigation refreshes only relevant page, never rebuilding all lists',()=>{
  const route=slice(app,' function setPage(p){',' function renderOnNavigation(p){');
- assert.match(route,/renderOnNavigation\(p\)/);assert.doesNotMatch(route,/\brender\(\)/);
+ assert.match(route,/scheduleMobileRouteWork\(p,last\)/);assert.doesNotMatch(route,/\brender\(\)/);
+ const scheduler=slice(app,' function scheduleMobileRouteWork(p,last){',' function setPage(p){');
+ assert.match(scheduler,/renderOnNavigation\(p\)/);
  const fn=slice(app,' function renderOnNavigation(p){',' function closeModal(){');
  const calls={sources:0,shots:0,fav:0,folders:0};
  const ctx={renderSources(){calls.sources++},renderShots(){calls.shots++},renderFavorites(){calls.fav++},renderFolders(){calls.folders++}};
@@ -41,7 +43,8 @@ test('search events coalesce into animation frames',()=>{
 test('EPG page rendering is deferred and minute polling is deduplicated',()=>{
  const fn=slice(features,' function renderGuidePages(){',' function decorateRow(');
  assert.match(fn,/classList\.contains\('active-page'\)\)renderEPG\(\)/);
- assert.equal((features.match(/window\.setInterval\(/g)||[]).length,1);
+ assert.equal((features.match(/window\.setInterval\(/g)||[]).length,2);
+ assert.match(features,/},15000\)/);assert.match(features,/},60000\)/);
  assert.match(features,/document\.visibilityState==='hidden'/);
  assert.match(features,/document\.addEventListener\('visibilitychange'/);
 });
