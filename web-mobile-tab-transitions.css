@@ -1,0 +1,36 @@
+/* Mobile tab motion: only small icon, active underline and lightweight heading.
+   Do not animate the video layer, PiP or virtualized channel lists. */
+@media(prefers-reduced-motion:no-preference){
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger){
+  position:relative!important;
+  transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease,box-shadow 180ms ease!important;
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger)::after{
+  content:"";position:absolute;pointer-events:none;left:28%;right:28%;bottom:1px;height:3px;
+  border-radius:6px;background:var(--accent,#b05bd9);
+  transform:scaleX(0);opacity:0;
+  transition:transform 210ms cubic-bezier(.2,.78,.22,1),opacity 180ms ease;
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger).active::after{
+  transform:scaleX(1);opacity:1;
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger)>.macos-nav-symbol{
+  transition:transform 205ms cubic-bezier(.2,.78,.22,1);
+  transform:translate3d(0,0,0) scale(1);
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger).active>.macos-nav-symbol{
+  transform:translate3d(0,-2px,0) scale(1.08);
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar .nav,
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar .nav::after,
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar .nav>.macos-nav-symbol{
+  animation:none!important;transition:none!important;
+ }
+}

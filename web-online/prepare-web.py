@@ -691,7 +691,11 @@ html=html.replace('</head>','<link rel="stylesheet" href="web-ai-quick-access.cs
 html=html.replace('</body>','<script src="web-ai-quick-access.js?v=ai-scroll-20261127c"></script></body>',1)
 
 # Cache-bust the reviewed mobile navigation source in the generated site.
-html=re.sub(r'(<script src="app\.js\?v=)[^"]+',r'\g<1>mobile-return-smooth-20261129c',html)
+html=re.sub(r'(<script src="app\.js\?v=)[^"]+',r'\g<1>mobile-fluid-tabs-20261129d',html)
+# Web-only small tab compositor transitions.
+copy2(Path(__file__).resolve().parent.parent/'web-mobile-tab-transitions.css',out/'web-mobile-tab-transitions.css')
+if html.count('</head>')!=1:sys.exit('Mobile transition stylesheet insertion changed')
+html=html.replace('</head>','<link rel="stylesheet" href="web-mobile-tab-transitions.css?v=mobile-fluid-tabs-20261129d"/></head>',1)
 (out/'index.html').write_text(html,encoding='utf-8')
 (out/'.nojekyll').write_text('')
 (out/'manifest.webmanifest').write_text(json.dumps({

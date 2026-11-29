@@ -173,7 +173,9 @@ jobs:
           node --test web-online/tests/web-playlist-url.test.cjs
           grep -Fq 'collector.js?v=collector-quota-20261120b' _site/index.html
           grep -Fq 'source-edit.js?v=playlist-input-20261119c' _site/index.html
-          grep -Fq 'app.js?v=mobile-return-smooth-20261129c' _site/index.html
+          grep -Fq 'app.js?v=mobile-fluid-tabs-20261129d' _site/index.html
+          test -s _site/web-mobile-tab-transitions.css
+          grep -Fq 'web-mobile-tab-transitions.css?v=mobile-fluid-tabs-20261129d' _site/index.html
           grep -Fq 'src="web-playback-libs.js?v=startup-fastload-20261123a"' _site/index.html
           grep -Fq '<script src="hls.min.js"></script><script src="dash.all.min.js"></script>' _site/index.html
           node --check _site/app.js

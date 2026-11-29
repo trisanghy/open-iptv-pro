@@ -65,30 +65,46 @@
  function textStatus(t){$('#footerText').textContent=t;$('#miniStatus').textContent=t;}
  function toast(message,type='ok'){const node=document.createElement('div');node.className='toast'+(type==='error'?' err':type==='warn'?' warn':'');node.textContent=message;$('#toastArea').append(node);setTimeout(()=>node.remove(),5500);}
  let mobilePageMotion=null,mobileRouteGeneration=0;
+ let mobileRouteTimer=null;
  function animateMobilePage(p,last){
   mobilePageMotion?.cancel();mobilePageMotion=null;
   if(p===last||document.documentElement.dataset.iptvDevice!=='mobile'||document.hidden||
      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
   const target=$('#page-'+p);if(!target)return;
-  // Never animate the native video surface or PiP on iOS, only the controls.
-  const elements=p==='tv'?[...target.querySelectorAll('.player-control-card,.channel-panel,#webChannelHub')]:[target];
-  const animations=elements.filter(el=>typeof el.animate==='function').map(el=>el.animate(
-   [{opacity:p==='tv'?.78:.9},{opacity:1}],
-   {duration:p==='tv'?180:160,easing:'cubic-bezier(.22,1,.36,1)'}));
-  mobilePageMotion={cancel(){for(const a of animations)a.cancel();}};
+  // Native video/PiP and large channel/EPG DOM must never be animated.
+  const heading=p==='tv'?target.querySelector('.player-control-card'):
+   target.querySelector('.section-heading,.section-header,.settings-heading,h1,h2');
+  if(!heading||typeof heading.animate!=='function')return;
+  const order=['tv','fav','epg','sources'],from=order.indexOf(last),to=order.indexOf(p);
+  const direction=from<0||to<0||to>from?1:-1;
+  const offset=direction*(p==='tv'?7:11);
+  const motion=heading.animate([
+   {opacity:.73,transform:'translate3d('+offset+'px,0,0)'},
+   {opacity:1,transform:'translate3d(0,0,0)'}],
+   {duration:185,easing:'cubic-bezier(.2,.78,.22,1)'});
+  mobilePageMotion={cancel(){motion.cancel();}};
  }
  function scheduleMobileRouteWork(p,last){
   const token=++mobileRouteGeneration;
+  if(mobileRouteTimer!==null){clearTimeout(mobileRouteTimer);mobileRouteTimer=null;}
   const run=()=>{
    if(token!==mobileRouteGeneration||page!==p)return;
-   renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);
-   window.IPTVProAdvanced?.onPage?.(p,last);window.IPTVDVR?.onPage?.(p);
+   renderOnNavigation(p);
+   window.IPTVExtras?.onPage?.(p);
+   window.IPTVProAdvanced?.onPage?.(p,last);
+   window.IPTVDVR?.onPage?.(p);
    window.IPTVCollectorUI?.refresh?.();
   };
-  // Present the destination first; only then render Favorites/Sources/EPG.
-  if(document.documentElement.dataset.iptvDevice==='mobile'&&!document.hidden&&last!==p&&typeof requestAnimationFrame==='function')
-   requestAnimationFrame(()=>{if(token===mobileRouteGeneration)setTimeout(run,0);});
-  else run();
+  const mobile=document.documentElement.dataset.iptvDevice==='mobile'&&!document.hidden;
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(mobile&&last!==p&&typeof requestAnimationFrame==='function'){
+   // The first paint and 185ms transition must finish before synchronous
+   // Favorites/Sources/EPG work. A newer tab cancels this scheduled render.
+   requestAnimationFrame(()=>{
+    if(token!==mobileRouteGeneration)return;
+    mobileRouteTimer=setTimeout(()=>{mobileRouteTimer=null;run();},reduced?0:190);
+   });
+  }else run();
  }
  function setPage(p){
   if(p==='collector'||p==='discovery')p='sources';

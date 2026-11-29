@@ -1,43 +1,63 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'../..'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
-const app=read('app.js'),html=read('index.html'),builder=read('web-online/prepare-web.py');
-const b=app.indexOf(' let mobilePageMotion=null,mobileRouteGeneration=0;'),e=app.indexOf(' function closeModal(){',b);
-assert.ok(b>=0&&e>b);const source=app.slice(b,e);
-function fixture(mobile=true,reduced=false){
- const raf=[],queue=[],events=[],effects=[],pages={},content={scrollTop:90},title={textContent:''};
- const controls={animate(){effects.push('control');return {cancel(){}}}};
- const channelHub={animate(){effects.push('hub');return {cancel(){}}}};
- for(const p of ['tv','fav','sources','epg','shots','folders']){
-  const obj={active:false,classList:{add(k){if(k==='active-page')obj.active=true},remove(k){if(k==='active-page')obj.active=false}},
-   animate(){effects.push('page');return {cancel(){}}},querySelectorAll(){return [controls,channelHub]}};
-  pages['#page-'+p]=obj;
+const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const app=read('app.js'),builder=read('web-online/prepare-web.py'),html=read('index.html');
+const start=app.indexOf(' let mobilePageMotion=null,mobileRouteGeneration=0;'),end=app.indexOf(' function closeModal(){',start);
+assert.ok(start>=0&&end>start);const source=app.slice(start,end);
+function fixture({mobile=true,reduced=false}={}){
+ const frames=[],timers=new Map(),events=[],animations=[],pages={};let next=0;
+ const content={scrollTop:70},title={textContent:''};
+ for(const name of ['tv','fav','epg','sources','shots','folders']){
+  const heading={animate(keyframes,options){animations.push({name,keyframes,options});return{cancel(){}}}};
+  const node={active:false,classList:{add(k){if(k==='active-page')node.active=true;},remove(k){if(k==='active-page')node.active=false;}},
+   querySelector(){return heading}};
+  pages['#page-'+name]=node;
  }
- const doc={hidden:false,documentElement:{dataset:{iptvDevice:mobile?'mobile':'desktop'}}};
- const win={matchMedia:()=>({matches:reduced}),IPTVProAdvanced:{canEnterPage:()=>true,onPage(){}},
- IPTVExtras:{onPage:p=>events.push('extras:'+p)},IPTVDVR:{onPage(){}},IPTVCollectorUI:{refresh(){}}};
- const ctx={window:win,document:doc,
- $:key=>key==='.content'?content:key==='#pageTitle'?title:pages[key],
- $$:key=>key==='.page'?Object.values(pages):[],
- requestAnimationFrame:fn=>raf.push(fn),setTimeout:fn=>queue.push(fn),toast(){},
- renderFavorites:()=>events.push('fav'),renderSources:()=>events.push('sources'),
- renderShots:()=>events.push('shots'),renderFolders:()=>events.push('folders')};
- vm.runInNewContext("let page='tv';"+source+";this.navigate=setPage;",ctx);
- return {navigate:ctx.navigate,raf,queue,events,effects,pages,content};
+ const ctx={document:{documentElement:{dataset:{iptvDevice:mobile?'mobile':'desktop'}},hidden:false},
+ window:{matchMedia:()=>({matches:reduced}),IPTVProAdvanced:{canEnterPage:()=>true,onPage(){}},
+  IPTVExtras:{onPage:p=>events.push('extra:'+p)},IPTVDVR:{onPage(){}},IPTVCollectorUI:{refresh(){}}},
+ $:selector=>selector==='.content'?content:selector==='#pageTitle'?title:pages[selector],
+ $$:selector=>selector==='.page'?Object.values(pages):[],
+ requestAnimationFrame:fn=>(frames.push(fn),frames.length),
+ setTimeout:(fn,ms)=>(timers.set(++next,{fn,ms}),next),
+ clearTimeout:key=>timers.delete(key),toast(){},
+ renderFavorites:()=>events.push('fav'),renderSources:()=>events.push('sources'),renderShots:()=>events.push('shots'),renderFolders:()=>events.push('folders')};
+ vm.runInNewContext("let page='tv';"+source+";this.go=setPage;",ctx);
+ return {go:ctx.go,frames,timers,events,animations,pages,
+  nextFrame(){const queue=frames.splice(0);for(const fn of queue)fn()},
+  nextTimer(){const queue=[...timers.values()];timers.clear();for(const t of queue)t.fn()}};
 }
-test('mobile paints destination before list render and can cancel stale route',()=>{
- const x=fixture();x.navigate('fav');assert.equal(x.pages['#page-fav'].active,true);
- assert.equal(x.events.includes('fav'),false);assert.equal(x.raf.length,1);
- x.navigate('tv');for(const fn of x.raf.splice(0))fn();for(const fn of x.queue.splice(0))fn();
- assert.equal(x.events.includes('fav'),false);assert.equal(x.pages['#page-tv'].active,true);
- assert.equal(x.effects.includes('hub'),true);
+test('mobile immediately switches the tab before expensive DOM work',()=>{
+ const x=fixture();x.go('fav');
+ assert.equal(x.pages['#page-fav'].active,true);assert.equal(x.events.includes('fav'),false);
+ assert.equal(x.animations.length,1);assert.equal(x.animations[0].options.duration,185);
+ x.nextFrame();assert.deepEqual([...x.timers.values()].map(x=>x.ms),[190]);
+ x.nextTimer();assert.equal(x.events.includes('fav'),true);
 });
-test('desktop stays synchronous and reduced motion skips opacity effects',()=>{
- const d=fixture(false);d.navigate('sources');assert.equal(d.events.includes('sources'),true);
- const r=fixture(true,true);r.navigate('fav');assert.equal(r.effects.length,0);assert.equal(r.raf.length,1);
+test('rapid switching drops stale pending Favorite/Source renders',()=>{
+ const x=fixture();x.go('fav');x.nextFrame();assert.equal(x.timers.size,1);
+ x.go('sources');assert.equal(x.timers.size,0);x.nextFrame();x.go('tv');
+ x.nextFrame();x.nextTimer();
+ assert.equal(x.events.includes('fav'),false);assert.equal(x.events.includes('sources'),false);
+ assert.equal(x.pages['#page-tv'].active,true);
 });
-test('generated Web page keeps mobile optimization',()=>{
- assert.match(builder,/Smooth mobile reviewed route anchors changed/);
- assert.match(html,/app\.js\?v=mobile-return-smooth-20261129c/);
- assert.doesNotMatch(source,/#webTvChannelHub/);
+test('mobile visuals only animate the heading / controls, never the full player, PiP or channel list',()=>{
+ const x=fixture();x.go('fav');x.go('tv');
+ assert.equal(x.animations.length,2);
+ assert.match(String(x.animations[1].keyframes[0].transform),/translate3d/);
+ assert.doesNotMatch(source,/querySelectorAll\('\.player-control-card|requestPictureInPicture|player\.pause\(/);
+});
+test('desktop is synchronous and reduced-motion preference skips animations',()=>{
+ const desktop=fixture({mobile:false});desktop.go('sources');
+ assert.equal(desktop.events.includes('sources'),true);assert.equal(desktop.frames.length,0);
+ const reduced=fixture({reduced:true});reduced.go('fav');
+ assert.equal(reduced.animations.length,0);reduced.nextFrame();
+ assert.equal([...reduced.timers.values()][0].ms,0);
+});
+test('WebView build retains small transitions and versioned CSS',()=>{
+ const css=read('web-mobile-tab-transitions.css');
+ assert.match(css,/prefers-reduced-motion:no-preference/);assert.match(css,/scaleX\(1\)/);
+ assert.match(html,/app\.js\?v=mobile-fluid-tabs-20261129d/);
+ assert.match(html,/web-mobile-tab-transitions\.css\?v=mobile-fluid-tabs-20261129d/);
+ assert.match(builder,/copy2\(Path\(__file__\)\.resolve\(\)\.parent\.parent\/'web-mobile-tab-transitions\.css'/);
 });
