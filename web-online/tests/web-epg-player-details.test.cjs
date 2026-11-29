@@ -11,7 +11,7 @@ function player(current,now,next){
  assert.ok(start>=0&&end>start,'source contains renderNow');
  vm.runInNewContext(features.slice(start,end)+'\nrenderNow();',{
   guide:{},guideLib:{current:()=>({now,next})},ctx:{getCurrent:()=>current},
-  $:id=>elements[id],today:ms=>new Date(ms).toISOString().slice(11,16)
+  $:id=>elements[id],today:ms=>new Date(ms).toISOString().slice(11,16),renderLiveProgress(){}
  });
  return elements;
 }
@@ -68,7 +68,7 @@ test('Web builder retains player description, two rows and versioned CSS/JS afte
  assert.match(builder,/web_features\[web_features\.index\(epg_now_start\):web_features\.index\(epg_now_end\)\]/);
  for(const asset of ['features.js','web-only.css','web-fullscreen-controls.js','web-fullscreen-controls.css']){
   const url=asset+'?v='+(asset==='features.js'?'web-perf-20261120a':asset==='web-only.css'?'cast-visible-20261122a':'epg-player-details-20261120a');
-  assert.ok(html.includes(url),url);
+  assert.ok(html.includes(asset==='features.js'?'features.js?v=panel-roll-20261129b':url),url);
   assert.ok(builder.includes(url),url+' in build');
  }
  assert.match(read('epg.js'),/const description=firstText\(p,'desc'\)/);
