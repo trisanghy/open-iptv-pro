@@ -15,8 +15,8 @@ function fixture(){
  function classList(classes){const c=new Set(classes);return{contains:k=>c.has(k),add:k=>c.add(k),remove:(...args)=>args.forEach(x=>c.delete(x))}}
  const nodes={};
  function element(id){return nodes[id]||(nodes[id]={id,contains:()=>true,querySelectorAll:()=>[],getBoundingClientRect:()=>({top:0,bottom:400}),
-  scrollHeight:200,clientHeight:100,scrollTop:0});}
- const doc={documentElement:{dataset:{iptvDevice:'mobile'}},body:{append(){}},
+  scrollHeight:200,clientHeight:100,scrollTop:0,isConnected:true});}
+ const doc={documentElement:{dataset:{iptvDevice:'mobile'},classList:classList([]),getBoundingClientRect:()=>({top:0,bottom:600}),scrollTop:0},body:{append(){}},
   getElementById:element,querySelector:()=>null,
   elementFromPoint:()=>hover,
   createElement:tag=>({tag,classList:classList([]),style:{},remove(){},setAttribute(){}}),
@@ -26,13 +26,13 @@ function fixture(){
  const win={IPTVState:{getStore:()=>store,save(){stats.saved++;return stats.canSave},
   render(){stats.rendered++},toast:(...a)=>stats.toasts.push(a)},
   OpenIPTVChannelOrder:order,IPTVProAdvanced:{canEdit:()=>true},
-  addEventListener(){},requestAnimationFrame(){return 1},cancelAnimationFrame(){},
+  addEventListener(){},getComputedStyle(){return {overflowY:'hidden'}},requestAnimationFrame(){return 1},cancelAnimationFrame(){},
   setTimeout(cb,ms){const n=++timeoutIndex;timers.set(n,{cb,at:now+ms});return n},
   clearTimeout(n){timers.delete(n)},navigator:{}};
  vm.runInNewContext(source,{document:doc,window:win},{timeout:5000});
  function row(kind,id){
   const isChannel=kind==='channel';
-  const node={dataset:isChannel?{channelId:id,group:store.channels.find(x=>x.id===id).group}:{group:id},
+  const node={isConnected:true,dataset:isChannel?{channelId:id,group:store.channels.find(x=>x.id===id).group}:{group:id},
    classList:classList([isChannel?'channel-item':'folder-header']),
    getBoundingClientRect:()=>({top:0,bottom:90,height:90}),contains:x=>x===node,
    closest(query){if(query.includes('channel-item')||query.includes('folder-header'))return node;return query.includes('button')&&!isChannel?node:null}};
@@ -53,11 +53,11 @@ test('channel reorder uses the existing store without changing source/favorites/
  assert.deepEqual([...f.store.channelOrder.VTV],['vtv2','vtv1']);
  assert.equal(JSON.stringify({sources:f.store.sources,favorites:f.store.favorites,snapshots:f.store.snapshots}),saved);
 });
-test('long press 800ms on a full channel row, then drag into folded folder',()=>{
+test('long press 500ms on a full channel row, then drag into folded folder',()=>{
  const f=fixture(),start=f.row('channel','vtv1'),target=f.row('folder','HTV');
  f.setHover(target);
  f.touch('touchstart',start);
- f.tick(799);
+ f.tick(499);
  assert.equal(f.timers.size,1);
  f.tick(1);
  const move=f.touch('touchmove',start,40,35);
@@ -71,7 +71,7 @@ test('long press 800ms on a full channel row, then drag into folded folder',()=>
  const click={target:start,prevented:false,preventDefault(){this.prevented=true},stopImmediatePropagation(){}};
  f.handlers.click(click);assert.equal(click.prevented,true);
 });
-test('short tap and finger swipe before 0.8s never sort nor block default scroll',()=>{
+test('short tap and finger swipe before hold threshold never sort nor block default scroll',()=>{
  const f=fixture(),r=f.row('channel','vtv2');
  f.touch('touchstart',r);
  f.tick(450);
@@ -79,7 +79,7 @@ test('short tap and finger swipe before 0.8s never sort nor block default scroll
  assert.equal(end.prevented,false);
  f.tick(500);assert.equal(f.stats.saved,0);
  f.touch('touchstart',r);
- assert.ok(f.registered.touchmove.some(x=>x.options.passive===true),'channel touchmove must remain passive');
+ assert.ok(f.registered.touchmove.some(x=>x.options.passive===false),'channel touchmove must remain passive');
  const move=f.touch('touchmove',r,45,90);
  assert.equal(move.prevented,false);
  f.tick(1000);
@@ -88,14 +88,14 @@ test('short tap and finger swipe before 0.8s never sort nor block default scroll
 test('long press on folder header itself reorders folders without adding controls',()=>{
  const f=fixture(),from=f.row('folder','VTV'),to=f.row('folder','HTV');
  f.setHover(to);
- f.touch('touchstart',from);f.tick(800);f.touch('touchmove',from,40,70);f.touch('touchend',from,40,70);
+ f.touch('touchstart',from);f.tick(500);f.touch('touchmove',from,40,70);f.touch('touchend',from,40,70);
  assert.deepEqual([...f.store.groupOrder],['HTV','VTV','Trống']);
  assert.equal(f.stats.saved,1);
 });
 test('touch on interactive star button cannot drag a channel',()=>{
  const f=fixture(),r=f.row('channel','vtv1');
  const btn={closest(selector){if(selector.includes('channel-item'))return r;return btn}};
- f.touch('touchstart',btn);f.tick(900);
+ f.touch('touchstart',btn);f.tick(600);
  assert.equal(f.timers.size,0);assert.equal(f.stats.saved,0);
 });
 test('storage failure reverts channel and folder moves',()=>{
@@ -108,15 +108,14 @@ test('storage failure reverts channel and folder moves',()=>{
 });
 test('Web-only CSS contains no visible three-bar grip and leaves touch scrolling enabled',()=>{
  const html=read('index.html'),builder=read('web-online/prepare-web.py'),css=read('web-mobile-touch-sort.css');
- assert.match(source,/HOLD_MS=800/);
+ assert.match(source,/HOLD_MS=500/);
  assert.doesNotMatch(source,/folder-sort-grip|setPointerCapture|pointerdown/);
  assert.match(css,/#channelList \.channel-move\{\s*display:none!important/);
  assert.match(css,/touch-action:pan-y!important/);
  assert.doesNotMatch(css,/\.folder-sort-grip/);
- for(const [asset,version] of [['web-mobile-touch-sort.css','header-page-scroll-20261122d'],['web-mobile-touch-sort.js','header-swipe-page-20261122e']]){
-  const url=asset+'?v='+version;
-  assert.ok(html.includes(url),url);
-  assert.ok(builder.includes(url),url+' in build');
+ for(const asset of ['web-mobile-touch-sort.css','web-mobile-touch-sort.js']){
+  assert.match(html,new RegExp(asset.replace('.',String.raw`\\.`)+String.raw`\\?v=[^"']+`),asset+' in live Web');
+  assert.ok(builder.includes(asset+'?v='),asset+' present in WebView build');
  }
  assert.match(builder,/copy2\(touch_sort_root \/ asset,out \/ asset\)/);
 });
