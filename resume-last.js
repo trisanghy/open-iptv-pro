@@ -80,7 +80,13 @@
       if (status) status.textContent = 'Không mở được kênh gần nhất. Hãy chọn kênh khác.';
     });
   };
-  if (document.readyState === 'loading')
-    document.addEventListener('DOMContentLoaded', resume, {once:true});
-  else window.setTimeout(resume, 0);
+  // All player and profile/cast prerequisites are initialized before this script.
+  // Do not wait for DOMContentLoaded: optional UI, cloud and guide assets may
+  // still be downloading. Start the stream while the browser loads them.
+  if (typeof window.IPTVProAdvanced?.allowChannel === 'function') resume();
+  else if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof window.IPTVProAdvanced?.allowChannel === 'function') resume();
+    }, {once:true});
+  else if (typeof window.IPTVProAdvanced?.allowChannel === 'function') resume();
 })();
