@@ -83,7 +83,7 @@
   }
   function sync(){
    const url=safeURL(select.value);
-   save.disabled=!url;
+   save.disabled=exporting||!url;
    if(url)open.href=url;else open.removeAttribute('href');
    urlText.textContent=url||'Chưa có ảnh nguồn.';
    status.textContent='';
@@ -108,7 +108,88 @@
     status.textContent='Không xuất trực tiếp được: '+(error?.message||error)+'. Bấm “Mở ảnh nguồn”, sau đó lưu ảnh gốc từ tab mới (nếu máy chủ cho phép).';
    }finally{clearTimeout(timeout);save.disabled=!select.value;}
   });
-  controls.append(save,open);wrap.append(label,select,controls,urlText,status);populate();return wrap;
+
+  // ZIP STORE: archive exact PNG bytes without compression or image conversion.
+  const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n&1)?(0xedb88320^(n>>>1)):(n>>>1);return n>>>0;});
+  function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
+  function makeZip(files){
+   const enc=new TextEncoder(),parts=[],central=[];let offset=0,centralSize=0;
+   for(const file of files){
+    const name=enc.encode(file.name),bytes=file.bytes,crc=crc32(bytes);
+    const local=new Uint8Array(30),l=new DataView(local.buffer);
+    l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(12,33,true);
+    l.setUint32(14,crc,true);l.setUint32(18,bytes.length,true);l.setUint32(22,bytes.length,true);l.setUint16(26,name.length,true);
+    parts.push(local,name,bytes);
+    const header=new Uint8Array(46),h=new DataView(header.buffer);
+    h.setUint32(0,0x02014b50,true);h.setUint16(4,20,true);h.setUint16(6,20,true);h.setUint16(8,0x800,true);h.setUint16(14,33,true);
+    h.setUint32(16,crc,true);h.setUint32(20,bytes.length,true);h.setUint32(24,bytes.length,true);h.setUint16(28,name.length,true);h.setUint32(42,offset,true);
+    central.push(header,name);centralSize+=header.length+name.length;offset+=local.length+name.length+bytes.length;
+   }
+   const end=new Uint8Array(22),e=new DataView(end.buffer);
+   e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);
+   return new Blob([...parts,...central,end],{type:'application/zip'});
+  }
+  async function fetchOriginalPNG(url){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   try{
+    const response=await fetch(url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const length=Number(response.headers.get('content-length')||0);
+    if(length>8*1024*1024)throw Error('Ảnh vượt 8 MB');
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    if(bytes.length>8*1024*1024)throw Error('Ảnh vượt 8 MB');
+    if(bytes.length<24||![137,80,78,71,13,10,26,10].every((n,k)=>bytes[k]===n))throw Error('Không phải PNG gốc');
+    return bytes;
+   }finally{clearTimeout(timer);}
+  }
+  function saveZip(blob,filename){
+   const local=URL.createObjectURL(blob),link=document.createElement('a');
+   link.href=local;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(local),30000);
+  }
+  const bulk=document.createElement('button');bulk.type='button';bulk.textContent='Xuất tổng PNG (ZIP)';
+  const scope=document.createElement('select');scope.setAttribute('aria-label','Phạm vi xuất PNG');
+  for(const [value,label] of [['vtv','6 logo VTV cần kiểm tra'],['all','Tất cả logo PNG trong danh sách']]){
+   const option=document.createElement('option');option.value=value;option.textContent=label;scope.append(option);
+  }
+  const failures=document.createElement('div');failures.style.cssText='max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:4px';
+  let exporting=false;
+  bulk.onclick=async()=>{
+   if(exporting)return;
+   populate();
+   const targets=scope.value==='vtv'?known:entries.filter(x=>{try{return /\.png$/i.test(new URL(x.url).pathname);}catch{return false;}});
+   if(!targets.length){status.textContent='Không có URL PNG.';return;}
+   if(targets.length>2000){status.textContent='Tối đa 2.000 URL PNG mỗi lần.';return;}
+   exporting=true;bulk.disabled=scope.disabled=save.disabled=select.disabled=true;failures.replaceChildren();
+   const files=[],results=new Array(targets.length);let next=0,done=0,total=0;
+   const limit=96*1024*1024;
+   const worker=async()=>{
+    for(;;){
+     const i=next++;if(i>=targets.length)return;
+     const entry=targets[i];let result={name:entry.name,url:entry.url};
+     try{
+      const bytes=await fetchOriginalPNG(entry.url);
+      if(total+bytes.length>limit)throw Error('Đã đạt giới hạn ZIP 96 MB');
+      total+=bytes.length;
+      const name=(String(i+1).padStart(3,'0')+'-'+(entry.name.replace(/\s*\(PNG trước khi sửa\)$/,'').replace(/[^\p{L}\p{N}._-]+/gu,'-').slice(0,100)||'logo')+'-original.png');
+      files.push({name,bytes});result={...result,file:name,bytes:bytes.length,width:new DataView(bytes.buffer).getUint32(16),height:new DataView(bytes.buffer).getUint32(20),status:'ok'};
+     }catch(error){result={...result,status:'error',error:String(error?.message||error)};}
+     results[i]=result;done++;status.textContent='Đang xuất '+done+'/'+targets.length+' · thành công '+files.length;
+    }
+   };
+   try{
+    await Promise.all(Array.from({length:Math.min(4,targets.length)},worker));
+    const good=files.length,bad=targets.length-good;
+    files.sort((a,b)=>a.name.localeCompare(b.name));
+    files.push({name:'logo-report.json',bytes:new TextEncoder().encode(JSON.stringify({scope:scope.value,total:targets.length,success:good,failed:bad,results},null,2))});
+    saveZip(makeZip(files),'open-iptv-original-logos-'+scope.value+'.zip');
+    status.textContent='Đã yêu cầu lưu ZIP: '+good+'/'+targets.length+' PNG gốc, '+bad+' lỗi. Có báo cáo URL và kích thước ảnh.';
+    for(const item of results.filter(x=>x.status==='error')){
+     const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.style.color='#b6d7ff';link.textContent=item.name+' — mở ảnh nguồn ('+item.error+')';failures.append(link);
+    }
+   }catch(error){status.textContent='Không tạo được ZIP: '+String(error?.message||error);}
+   finally{exporting=false;bulk.disabled=scope.disabled=select.disabled=false;save.disabled=!select.value;}
+  };
+  controls.append(save,open);wrap.append(label,select,controls,urlText,scope,bulk,status,failures);populate();return wrap;
  }
  function show(){
   if(!document.body)return;
