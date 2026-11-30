@@ -14,7 +14,7 @@
 .video-seek-hint{font-size:11px;opacity:.75;white-space:nowrap}
 .fullscreen-ux{display:none!important}
 .player-box:fullscreen{padding:0!important;background:#000!important}
-.player-box:fullscreen video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important}
+.player-box:fullscreen video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:var(--iptv-video-fit,contain)!important}
 .player-box:fullscreen .fullscreen-ux{
  display:flex!important;position:absolute!important;z-index:300!important;
  bottom:max(18px,env(safe-area-inset-bottom,0px))!important;left:3%!important;right:3%!important;
