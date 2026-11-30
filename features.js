@@ -785,13 +785,24 @@
  window.streamleaf?.onUpdateStatus?.(drawUpdateState);
  window.streamleaf?.updateStatus?.().then(drawUpdateState).catch(()=>{});
  if(config.autoCheckUpdates&&window.streamleaf?.checkUpdate)setTimeout(()=>updateCheck({silent:true}),3500);
- saveConfig();applyColor(config.accent,false,config.accentCustom?'custom':'reset');updateSidebarVisibility(false);updateChannelPanelVisibility(false);renderSources();renderGuidePages();void restoreGuideCache();
- // Once per launch, after playlist restoration. Avoid duplicate refresh if a manual request has already started.
- if(config.autoRefreshEPGOnStartup){window.setTimeout(()=>{
-  if(epgRequestedInSession||loading||!config.autoRefreshEPGOnStartup)return;
-  if(!ctx.getChannels().length){$('#epgAutoHint').textContent='Chưa có kênh M3U; EPG sẽ tải khi có danh sách kênh.';return;}
-  void refreshEPG({startup:true}).catch(e=>{ctx.toast('Tự tải EPG gặp lỗi: '+String(e?.message||e),'warn');});
- },2200);}
+ saveConfig();applyColor(config.accent,false,config.accentCustom?'custom':'reset');updateSidebarVisibility(false);updateChannelPanelVisibility(false);renderSources();renderGuidePages();
+ // Restore and refresh the guide after the first frame, or after a bounded wait.
+ // A stalled/no-source player must never prevent EPG from loading indefinitely.
+ const startupGuide=()=>{
+  void restoreGuideCache().finally(()=>{
+   if(epgRequestedInSession||loading||!config.autoRefreshEPGOnStartup)return;
+   if(!ctx.getChannels().length){$('#epgAutoHint').textContent='Chưa có kênh M3U; EPG sẽ tải khi có danh sách kênh.';return;}
+   void refreshEPG({startup:true}).catch(e=>{ctx.toast('Tự tải EPG gặp lỗi: '+String(e?.message||e),'warn');});
+  });
+ };
+ if(window.streamleaf||ctx.getStore().autoResumeLastChannel===false||!ctx.getChannels().length){window.setTimeout(startupGuide,2200);}
+ else {
+  let started=false,timer;
+  const start=()=>{if(started)return;started=true;clearTimeout(timer);ctx.player.removeEventListener('loadeddata',start);window.setTimeout(startupGuide,500);};
+  ctx.player.addEventListener('loadeddata',start,{once:true});
+  timer=window.setTimeout(start,8000);
+  if(ctx.player.readyState>=2)start();
+ }
  window.setInterval(()=>{
   if(document.visibilityState!=='hidden'&&$('#page-tv')?.classList.contains('active-page'))renderNow();
  },15000);
