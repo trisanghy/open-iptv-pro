@@ -6,21 +6,23 @@
 (function(w,d){
  const api=w.IPTVState,order=w.OpenIPTVChannelOrder;
  const channelList=d.getElementById('channelList'),folderManager=d.getElementById('folderManager');
- if(!api||!order||!channelList)return;
+ if(!api||!order||!channelList||w.OpenIPTVMobileTouchSort)return;
  const isMobile=()=>d.documentElement?.dataset?.iptvDevice==='mobile';
  const canEdit=()=>w.IPTVProAdvanced?.canEdit?.()!==false;
  const selector='#channelList .folder-header[data-group],#folderManager .folder-card[data-group],#channelList .channel-item[data-channel-id]';
  const HOLD_MS=700;
  const handleSelector='.chan-logo,.folder-emoji,#folderManager .folder-card h3';
+ const within=(el,x,y)=>{const r=el?.getBoundingClientRect?.();return !!r&&x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom;};
+ const sourceId=(row,kind)=>kind==='channel'?row?.dataset?.channelId:row?.dataset?.group;
  const markTouch=()=>{
   d.documentElement.classList.add('web-touch-capable');
   const hint=d.querySelector('#page-tv .channel-drag-hint');
-  if(hint)hint.textContent='↕ Giữ logo kênh / biểu tượng thư mục 0,7 giây rồi kéo để sắp xếp; kéo kênh vào thư mục khác để chuyển. Vuốt phần tên để cuộn.';
+  if(hint)hint.textContent='↕ Chỉ giữ logo kênh / biểu tượng thư mục 0,7 giây để kéo. Chạm tên để mở, vuốt tên để cuộn.';
  };
  if(w.navigator?.maxTouchPoints>0||w.matchMedia?.('(any-pointer: coarse)')?.matches)markTouch();
  const CANCEL_SLOP=10;
  let gesture=null,ghost=null,highlight=null,scrollFrame=0,suppressClickUntil=0,suppressClickSource=null;
- // No extra drag icons: long press anywhere on a channel or folder.
+ // Only dedicated logo/folder handles can arm a drag.
  // A short tap retains the existing play/expand behavior; normal scroll cancels
  // the pending hold. Use cancellable touchmove for reliable iPhone Safari drag.
  const decorate=()=>{};
@@ -47,7 +49,7 @@
   const g=gesture;if(!g||g.started)return;
   // Safari can keep a stale touch target while the list is still scrolling.
   // Confirm the same row and stable scroll position before arming a drag.
-  if(!g.source.isConnected||dragSource(d.elementFromPoint(g.lastX,g.lastY))!==g.source||g.scrolls.some(([el,top,left])=>el.scrollTop!==top||el.scrollLeft!==left)){reset();return;}
+  if(!g.source.isConnected||!g.handle.isConnected||sourceId(g.source,g.kind)!==g.id||!within(g.handle,g.lastX,g.lastY)||dragSource(d.elementFromPoint(g.lastX,g.lastY))!==g.source||g.scrolls.some(([el,top,left])=>el.scrollTop!==top||el.scrollLeft!==left)){reset();return;}
   if(!canEdit()){api.toast('Hồ sơ trẻ em không được thay đổi thứ tự','warn');reset();return;}
   g.started=true;g.source.classList.add('touch-sorting');
   ghost=d.createElement('div');ghost.className='web-touch-sort-ghost';
@@ -56,7 +58,7 @@
   positionGhost(g.lastX,g.lastY);
   if(w.navigator?.vibrate)try{w.navigator.vibrate(12);}catch{}
  }
- function positionGhost(x,y){if(ghost){ghost.style.left=(x+12)+'px';ghost.style.top=(y+12)+'px';}}
+ function positionGhost(x,y){if(ghost){ghost.style.left=Math.max(4,Math.min(x+18,w.innerWidth-100))+'px';ghost.style.top=y+'px';}}
  function dropTarget(x,y){
   const target=d.elementFromPoint(x,y)?.closest?.(selector)||null;
   const g=gesture;if(!g)return;
@@ -134,14 +136,16 @@
   markTouch();
   suppressClickUntil=0;
   const touch=e.changedTouches[0];if(!touch)return;
-  const source=dragSource(d.elementFromPoint(touch.clientX,touch.clientY));
-  const eventSource=dragSource(e.target);
-  if(!source||source!==eventSource)return;
+  const touched=touch.target||e.target;
+  const handle=touched?.closest?.(handleSelector);
+  if(!handle||!within(handle,touch.clientX,touch.clientY))return;
+  const source=dragSource(handle);
+  const hit=d.elementFromPoint(touch.clientX,touch.clientY);
+  if(!source||dragSource(hit)!==source||hit?.closest?.(handleSelector)!==handle)return;
   const kind=source.classList.contains('channel-item')?'channel':'folder';
   const id=kind==='channel'?source.dataset.channelId:source.dataset.group;
   if(!id||(kind==='folder'&&d.getElementById('searchBox')?.value?.trim()))return;
   const scrolls=[];for(let el=source.parentElement;el;el=el.parentElement)scrolls.push([el,el.scrollTop,el.scrollLeft]);
-  const handle=!!e.target.closest(handleSelector);
   gesture={identifier:touch.identifier,source,kind,id,handle,scrolls,x:touch.clientX,y:touch.clientY,
    lastX:touch.clientX,lastY:touch.clientY,started:false,drop:null,timer:0};
   gesture.timer=w.setTimeout(startDrag,HOLD_MS);
@@ -173,14 +177,14 @@
   const touch=touchAt(e,g.identifier);if(!touch)return;
   const finished=g.started,id=g.id,kind=g.kind,source=g.source;
   // Re-evaluate the drop where the finger was released, including after auto-scroll.
-  if(finished&&g.source.isConnected&&Math.hypot(touch.clientX-g.x,touch.clientY-g.y)>CANCEL_SLOP)dropTarget(touch.clientX,touch.clientY);
+  if(finished&&g.source.isConnected&&sourceId(g.source,g.kind)===id&&Math.hypot(touch.clientX-g.x,touch.clientY-g.y)>CANCEL_SLOP)dropTarget(touch.clientX,touch.clientY);
   else g.drop=null;
   const drop=g.drop;
   reset();
   if(!finished)return;
   if(e.cancelable)e.preventDefault();
   suppressClickUntil=Date.now()+900;suppressClickSource=source;
-  if(drop){if(kind==='channel')commitChannel(id,drop);else commitFolder(id,drop);}
+  if(drop&&canEdit()){if(kind==='channel')commitChannel(id,drop);else commitFolder(id,drop);}
  },{capture:true,passive:false});
  d.addEventListener('touchcancel',reset,true);
  d.addEventListener('scroll',()=>{const g=gesture;if(g&&!g.started&&g.scrolls.some(([el,top,left])=>el.scrollTop!==top||el.scrollLeft!==left))reset();},{capture:true,passive:true});
