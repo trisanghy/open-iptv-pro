@@ -39,3 +39,22 @@
 html[data-iptv-device="mobile"] body #page-epg .epg-channel-logo{
  transition:none!important;animation:none!important;
 }
+
+/* Touch navigation: inactive buttons must never retain a synthetic hover tile. */
+@media (hover:none), (pointer:coarse){
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger){
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger):not(.active):is(:hover,:focus:not(:focus-visible),:active){
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger):not(.active):hover>.macos-nav-symbol{
+  transform:none!important;
+ }
+}
