@@ -70,3 +70,18 @@ html body #page-tv #webChannelHub.web-hub-unified .web-hub-favorite.marked{color
 #page-tv #webChannelHub.web-hub-unified .web-hub-info{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0;margin-bottom:10px}
 #page-tv #webChannelHub.web-hub-unified .web-hub-info .web-ai-hint{margin:0;min-width:0}
 #page-tv #webChannelHub.web-hub-unified .web-hub-count{color:var(--hub-muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Stable logos and card geometry in both the normal and fullscreen chooser.
+   Prevent inherited UI-preset transitions from replaying on each filter. */
+html body #page-tv #webChannelHub.web-hub-unified :is(.web-ai-grid,.web-hub-tile,.web-hub-play,.web-hub-art,.web-hub-art img){
+ animation:none!important;transition:none!important;
+}
+#page-tv #webChannelHub.web-hub-unified .web-ai-grid{
+ scrollbar-gutter:stable;overflow-anchor:none;
+}
+#page-tv #webChannelHub.web-hub-unified .web-hub-art{
+ flex-shrink:0;
+}
+#page-tv #webChannelHub.web-hub-unified .web-hub-art img{
+ display:block;object-fit:contain;
+}
