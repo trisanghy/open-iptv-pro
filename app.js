@@ -1,31 +1,92 @@
 'use strict';
 (()=>{
  const native=!!window.streamleaf;
- // Keep slow external Imgur logos outside the window load event.
- const slowLogoHost=url=>{try{return new URL(url).hostname.toLowerCase()==='i.imgur.com';}catch{return false;}};
+ // Web logos: keep primary M3U images visible, race verified alternatives after 6s.
+ const slowLogoHost=url=>typeof url==='string'&&/^https?:\/\//i.test(url.trim());
  if(!native){
-  const pending=new WeakMap(),queue=[],waiting=new Map();let active=0,kickTimer=0;
-  const limit=12,softTimeout=60000;
+  const pending=new WeakMap(),queue=[],waiting=new Map(),winners=new Map();
+  let active=0,kickTimer=0,catalogPromise=null,catalogFailedAt=0;
+  const limit=12,softTimeout=60000,fallbackDelay=6000;
+  const normalize=s=>String(s||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
+  const safeURL=u=>typeof u==='string'&&/^https:\/\//i.test(u.trim());
+  const host=u=>{try{return new URL(u).hostname.toLowerCase();}catch{return '';}};
+  const dedup=(list,original)=>[...new Set(list.filter(safeURL).map(s=>s.trim()))].filter(u=>u!==original&&host(u)!==host(original));
+  const identity=c=>normalize(c?.tvgId||'')+'|'+normalize(c?.name||'');
+  const localAlternatives=(c,original)=>{
+   if(!c)return [];
+   const id=normalize(c.tvgId),name=normalize(c.name);
+   const same=store.channels.filter(other=>other!==c&&(id&&normalize(other.tvgId)===id||name&&normalize(other.name)===name&&(!id||!other.tvgId||normalize(other.tvgId)===id)));
+   const ids=new Set(same.map(other=>normalize(other.tvgId)).filter(Boolean));
+   const matches=same.filter(other=>id?normalize(other.tvgId)===id||!other.tvgId:ids.size<=1);
+   return dedup([winners.get(identity(c)+'|'+original),...matches.map(other=>other.logo)],original).slice(0,3);
+  };
+  const getCatalog=()=>{
+   if(catalogPromise)return catalogPromise;
+   if(catalogFailedAt&&Date.now()-catalogFailedAt<60000)return Promise.resolve(null);
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+   const get=async name=>{const response=await fetch('https://iptv-org.github.io/api/'+name+'.json',{signal:ctrl.signal,credentials:'omit',cache:'default'});if(!response.ok)throw Error('catalog');const data=await response.json();if(!Array.isArray(data))throw Error('catalog');return data;};
+   catalogPromise=Promise.all([get('channels'),get('logos')]).then(([channels,logos])=>{
+    const ids=new Map(),names=new Map(),byChannel=new Map();
+    for(const ch of channels){if(!ch.id)continue;ids.set(normalize(ch.id),ch.id);for(const name of [ch.name,...(Array.isArray(ch.alt_names)?ch.alt_names:[])]){const key=normalize(name);if(!key)continue;if(!names.has(key))names.set(key,new Set());names.get(key).add(ch.id);}}
+    for(const item of logos){if(!item.channel||item.feed||item.in_use===false||!safeURL(item.url))continue;if(!byChannel.has(item.channel))byChannel.set(item.channel,[]);byChannel.get(item.channel).push(item);}
+    return {ids,names,byChannel};
+   }).catch(()=>{catalogFailedAt=Date.now();catalogPromise=null;return null;}).finally(()=>clearTimeout(timer));
+   return catalogPromise;
+  };
+  const catalogAlternatives=async(c,original)=>{
+   if(!c)return [];const data=await getCatalog();if(!data)return [];
+   const key=normalize(c.tvgId),country=key.match(/\.([a-z]{2})$/)?.[1];
+   let id=data.ids.get(key);
+   if(!id){let found=[...(data.names.get(normalize(c.name))||[])];if(country)found=found.filter(x=>x.toLowerCase().endsWith('.'+country));if(found.length===1)id=found[0];}
+   if(!id)return [];
+   const items=[...(data.byChannel.get(id)||[])].sort((a,b)=>Number(b.in_use===true)-Number(a.in_use===true)||Number((b.tags||[]).includes('horizontal'))-Number((a.tags||[]).includes('horizontal')));
+   return dedup(items.map(item=>item.url),original).slice(0,3);
+  };
+  // Preload off-DOM. Never swap a partially displayed original for an untested URL.
+  const probe=url=>new Promise(resolve=>{
+   const test=new Image();let done=false,timer;
+   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);test.onload=test.onerror=null;if(!ok)test.removeAttribute('src');resolve(ok?url:null);};
+   test.onload=()=>finish(test.naturalWidth>0);test.onerror=()=>finish(false);test.decoding='async';test.referrerPolicy='no-referrer';
+   timer=setTimeout(()=>finish(false),8000);test.src=url;
+   if(test.complete&&test.naturalWidth>0)finish(true);
+  });
+  const firstValid=urls=>new Promise(resolve=>{
+   if(!urls.length){resolve(null);return;}let remaining=urls.length,done=false;
+   for(const url of urls)probe(url).then(result=>{if(done)return;if(result){done=true;resolve(result);}else if(--remaining===0){done=true;resolve(null);}});
+  });
   const pump=()=>{
    while(active<limit&&queue.length){
-    const job=queue.shift(),{img,url,fallback}=job;
-    if(pending.get(img)!==job||!img.isConnected){pending.delete(img);continue;}
+    const job=queue.shift(),{img,url,fallback,channel}=job;
+    if(pending.get(img)!==job||!img.isConnected){if(pending.get(img)===job)pending.delete(img);continue;}
     active++;
-    let done=false,released=false,timer;
+    let done=false,released=false,primaryFailed=false,searching=false,exhausted=false,timer,backupTimer;
     const release=()=>{if(released)return;released=true;active--;pump();};
-    const finish=ok=>{
-     if(done)return;done=true;clearTimeout(timer);
+    const finish=(ok,alternative)=>{
+     if(done)return;done=true;clearTimeout(timer);clearTimeout(backupTimer);
      img.removeEventListener('load',loaded);img.removeEventListener('error',failed);
      pending.delete(img);
-     if(!ok){img.removeAttribute('src');fallback();}
+     if(alternative&&img.isConnected){winners.set(identity(channel)+'|'+url,alternative);if(winners.size>1000)winners.delete(winners.keys().next().value);img.src=alternative;}
+     else if(!ok&&img.isConnected){img.removeAttribute('src');fallback();}
      release();
     };
-    const loaded=()=>finish(true),failed=()=>finish(false);
+    const search=async()=>{
+     if(done||searching||exhausted)return;
+     searching=true;
+     try{
+      const local=localAlternatives(channel,url);
+      let alternative=await firstValid(local);
+      if(done)return;
+      if(!alternative){const remote=await catalogAlternatives(channel,url);if(done)return;alternative=await firstValid(remote.filter(u=>!local.includes(u)));}
+      if(done)return;
+      if(alternative&&img.isConnected){finish(true,alternative);return;}
+     }catch{}
+     searching=false;exhausted=true;if(primaryFailed)finish(false);
+    };
+    const loaded=()=>finish(true),failed=()=>{primaryFailed=true;if(exhausted)finish(false);else void search();};
     img.addEventListener('load',loaded);img.addEventListener('error',failed);
     img.loading=document.readyState==='complete'?'eager':'lazy';
     img.decoding='async';img.setAttribute('fetchpriority','auto');
-    // A slow request may continue rendering progressively; never clear its src on a timer.
-    timer=setTimeout(release,softTimeout);img.src=url;
+    timer=setTimeout(release,softTimeout);backupTimer=setTimeout(search,fallbackDelay);img.src=url;
     if(img.complete&&img.naturalWidth>0)loaded();
    }
   };
@@ -34,18 +95,16 @@
   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){const job=waiting.get(entry.target);observer.unobserve(entry.target);waiting.delete(entry.target);if(job)enqueue(job);}
   },{rootMargin:'320px'}):null;
-  // Release list rows removed by a rerender; newly inserted cards are observed again.
   const cleanup=()=>{for(const [img] of waiting)if(!img.isConnected){observer?.unobserve(img);waiting.delete(img);pending.delete(img);}};
   let cleanupTimer=0;
   const mutation=new MutationObserver(()=>{if(waiting.size&&!cleanupTimer)cleanupTimer=setTimeout(()=>{cleanupTimer=0;cleanup();},1500);});
   mutation.observe(document.documentElement,{childList:true,subtree:true});
   window.OpenIPTVSlowLogo={
    matches:slowLogoHost,
-   load(img,url,fallback,nearOnly=false){
+   load(img,url,fallback,nearOnly=false,channel=null){
     if(!img||!slowLogoHost(url))return false;
     if(pending.has(img))return true;
-    const job={img,url,fallback};pending.set(img,job);
-    // Lazy requests during startup do not hold up window.load.
+    const job={img,url:url.trim(),fallback,channel};pending.set(img,job);
     img.loading='lazy';img.decoding='async';
     if(nearOnly&&observer){waiting.set(img,job);observer.observe(img);}
     else enqueue(job);
@@ -426,7 +485,7 @@
   }
  }
  function snapshotSrc(s){if(!s)return '';if(s.file&&snapshotBase)return snapshotBase+encodeURIComponent(s.file);return s.data||'';}
- function attachSnapshotFallback(img,shot,logo=''){if(!img)return;if(img.dataset.oipSlowLogo&&window.OpenIPTVSlowLogo?.load(img,img.dataset.oipSlowLogo,()=>{if(img.parentNode)img.parentNode.textContent='TV';},true))return;const paths=[shot?.data,logo].filter(x=>typeof x==='string'&&/^(?:https?:|data:image\/)/i.test(x));let step=0;img.addEventListener('error',()=>{if(step<paths.length){img.src=paths[step++];img.closest?.('.chan-logo,.shot-card')?.classList?.add('snapshot-fallback');}else{img.style.display='none';if(img.parentNode?.classList?.contains('chan-logo'))img.parentNode.textContent='TV';}});}
+ function attachSnapshotFallback(img,shot,logo='',channel=null){if(!img)return;if(img.dataset.oipSlowLogo&&window.OpenIPTVSlowLogo?.load(img,img.dataset.oipSlowLogo,()=>{if(img.parentNode)img.parentNode.textContent='TV';},true,channel))return;const paths=[shot?.data,logo].filter(x=>typeof x==='string'&&/^(?:https?:|data:image\/)/i.test(x));let step=0;img.addEventListener('error',()=>{if(step<paths.length){img.src=paths[step++];img.closest?.('.chan-logo,.shot-card')?.classList?.add('snapshot-fallback');}else{img.style.display='none';if(img.parentNode?.classList?.contains('chan-logo'))img.parentNode.textContent='TV';}});}
  function channelThumb(c){const shot=store.snapshots[c.url];const url=snapshotSrc(shot);return url?`<img loading="lazy" src="${escape(url)}" alt="Ảnh chụp ${escape(c.name)}"/>`:icon(c);}
  function createFolder(){if(window.IPTVProAdvanced?.canEdit?.()===false)return toast('Hồ sơ trẻ em không được sửa thư mục','warn');openModal('Tạo thư mục kênh',`<label class="modal-label">Tên thư mục mới</label><input class="modal-input" id="folderName" maxlength="90" placeholder="Ví dụ: Kênh thể thao"/>`,()=>{const value=$('#folderName').value.trim();if(!value||value.length>90)throw Error('Nhập tên thư mục (tối đa 90 ký tự)');if(groupNames().includes(value))throw Error('Thư mục này đã tồn tại');store.folders.push(value);syncGroupOrder();save();render();},'Tạo thư mục');}
  function moveChannelToFolder(c){
@@ -520,9 +579,8 @@
   const img=document.createElement('img');
   img.alt='';img.decoding='async';img.setAttribute('fetchpriority','low');
   Object.assign(img.style,{display:'block',width:'100%',height:'100%',minWidth:'0',minHeight:'0',objectFit:'contain',borderRadius:'inherit'});
-  img.addEventListener('error',()=>{if(img.parentNode===box)box.textContent=fallback;},{once:true});
   box.replaceChildren(img);
-  if(!window.OpenIPTVSlowLogo?.load(img,logo,()=>{if(img.parentNode===box)box.textContent=fallback;}))img.src=logo;
+  if(!window.OpenIPTVSlowLogo?.load(img,logo,()=>{if(img.parentNode===box)box.textContent=fallback;},false,channel)){img.addEventListener('error',()=>{if(img.parentNode===box)box.textContent=fallback;},{once:true});img.src=logo;}
  }
  function icon(c){if(!native&&slowLogoHost(c.logo))return `<img loading="lazy" decoding="async" data-oip-slow-logo="${escape(c.logo)}" alt=""/>`;return c.logo?`<img loading="lazy" src="${escape(c.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='TV'" />`:'TV';}
  let lastChannelSearch={matches:new Map(),approximate:false,usedEPG:false};
@@ -611,7 +669,7 @@
       row.addEventListener('dragover',e=>{if(isAIList()||!hasChannelPayload(e))return;e.preventDefault();e.stopPropagation();row.classList.remove('channel-drop-before','channel-drop-after');row.classList.add(e.clientY<row.getBoundingClientRect().top+row.getBoundingClientRect().height/2?'channel-drop-before':'channel-drop-after');if(e.dataTransfer)e.dataTransfer.dropEffect='move';});
       row.addEventListener('dragleave',()=>row.classList.remove('channel-drop-before','channel-drop-after'));
       row.addEventListener('drop',e=>{if(isAIList())return;const after=row.classList.contains('channel-drop-after');row.classList.remove('channel-drop-before','channel-drop-after');moveDroppedChannel(e,group,c.id,after);});
-      attachSnapshotFallback(row.querySelector('.chan-logo img'),shot,c.logo);
+      attachSnapshotFallback(row.querySelector('.chan-logo img'),shot,c.logo,c);
       // Shift+click marks a full range; click a selected row again with Shift to remove just that row.
       // Ctrl/Cmd+click toggles individual non-adjacent channels. A plain click still plays the channel.
       // Mousedown cancellation avoids OS text selection during Shift+click, without blocking drag normally.
@@ -750,7 +808,7 @@
   if(!favorites.length){target.innerHTML='<div class="empty-list">Không có kênh yêu thích từ các nguồn đang bật. Khi thêm lại một nguồn có kênh đã lưu, kênh sẽ tự xuất hiện.</div>';return;}
   favorites.forEach(c=>{const div=document.createElement('div');div.className='fav-card';div.dataset.channelId=c.id;
    div.innerHTML=`<div class="chan-logo ${snapshotSrc(store.snapshots[c.url])?'snapshot-thumb':''}">${channelThumb(c)}</div><div><h3>${escape(c.name)}</h3><small>${escape(c.group)} · ${escape(store.sources.find(s=>s.id===c.sourceId)?.name||'Nguồn IPTV')}</small></div><button type="button" class="fav-unstar" aria-pressed="true" title="Bỏ yêu thích">★</button>`;
-   attachSnapshotFallback(div.querySelector('.chan-logo img'),store.snapshots[c.url],c.logo);
+   attachSnapshotFallback(div.querySelector('.chan-logo img'),store.snapshots[c.url],c.logo,c);
    // One tap on the favorite row switches back to TV and plays this channel.
    // The independent star button must never trigger navigation or playback.
    const watch=()=>{setPage('tv');void playChannel(c.id);};
