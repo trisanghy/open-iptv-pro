@@ -19,10 +19,10 @@
  }
  function enabledChannels(store){const ids=new Set((store.sources||[]).filter(s=>s.enabled!==false).map(s=>s.id));return (store.channels||[]).filter(c=>ids.has(c.sourceId));}
  function visible(store){
-  const keys=migrate(store),chosen=new Map();
+  const keys=migrate(store),keySet=new Set(keys),chosen=new Map();
   const savedUrls=new Set(store.favorites||[]);
   for(const ch of enabledChannels(store)){
-   const k=key(ch);if(!keys.includes(k))continue;
+   const k=key(ch);if(!keySet.has(k))continue;
    const priority=(ch.status==='alive'?100:ch.status==='unchecked'?70:ch.status==='uncertain'?60:0)+(savedUrls.has(ch.url)?5:0);
    if(!chosen.has(k)||priority>chosen.get(k).priority)chosen.set(k,{channel:ch,priority});
   }
