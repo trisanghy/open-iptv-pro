@@ -16,18 +16,21 @@
   if(!root?.document?.head)return Promise.reject(Error('Playback loader requires a browser document'));
   const promise=new Promise((resolve,reject)=>{
    const script=root.document.createElement('script');
-   script.src=entry.file;script.async=true;
+   script.src=entry.file;script.async=true;script.fetchPriority='high';
+   let timer;
    const fail=reason=>{
+    clearTimeout(timer);
     script.onload=null;script.onerror=null;
     if(script.remove)script.remove();
     inFlight.delete(kind);
     reject(Error(reason));
    };
    script.onload=()=>{
-    if(root[entry.global]){script.onload=null;script.onerror=null;resolve(root[entry.global]);}
+    if(root[entry.global]){clearTimeout(timer);script.onload=null;script.onerror=null;resolve(root[entry.global]);}
     else fail('Decoder did not initialize: '+entry.file);
    };
    script.onerror=()=>fail('Không tải được thư viện phát video nội bộ: '+entry.file);
+   timer=setTimeout(()=>fail('Hết thời gian tải thư viện phát: '+entry.file),15000);
    root.document.head.appendChild(script);
   });
   inFlight.set(kind,promise);
