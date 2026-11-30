@@ -230,7 +230,11 @@
     analysis=analyse(channels,{guide,favorites:fav,recentIds:history});version=key;lastGuide=guide;lastRenderKey='';
    }
    const renderKey=JSON.stringify([key,active,selected,limit,search.value,locale(),groupName,sort,view]);
-   if(renderKey===lastRenderKey){for(const tile of grid.querySelectorAll('[data-channel-id]'))tile.classList.toggle('current',tile.dataset.channelId===String(state()?.getCurrent?.()?.id));return;}
+   if(renderKey===lastRenderKey){
+    for(const tile of grid.querySelectorAll('[data-channel-id]'))tile.classList.toggle('current',tile.dataset.channelId===String(state()?.getCurrent?.()?.id));
+    if(restoreTop!==null&&!grid.hasAttribute('aria-busy')&&grid.querySelector('.web-hub-play')){grid.scrollTop=restoreTop;restoreTop=null;remember();}
+    doc.dispatchEvent(new CustomEvent('openiptv:hub-rendered'));return;
+   }
    lastRenderKey=renderKey;
    hint.textContent=active==='channels'?'Chọn kênh để phát · Tìm theo tên kênh hoặc chương trình EPG.':active==='favorites'?'Các kênh đã đánh dấu yêu thích.':active==='recent'?'Các kênh đã xem gần đây.':active==='classification'?'Naive Bayes phân loại theo tên kênh, nhóm M3U và chương trình EPG.':
     analysis.coldStart?'Gợi ý khám phá · Chưa đủ lịch sử xem và yêu thích để cá nhân hóa.':'Kênh đề xuất dựa trên yêu thích, lịch sử xem và chủ đề tương tự.';
@@ -267,7 +271,6 @@
     doc.dispatchEvent(new CustomEvent('openiptv:hub-rendered'));return;
    }
    restoreTop=prevTop;
-   const previousFocus=doc.activeElement?.closest('.web-hub-tile')?.dataset.channelId;
    const fragment=doc.createDocumentFragment();
    if(!filtered.length){
     const empty=doc.createElement('p');empty.className='web-hub-empty';
@@ -281,8 +284,10 @@
     for(;index<stop;index++)fragment.append(card(filtered[index],matches.matches.get(String(filtered[index].channel.id))));
     if(index<end)root.requestAnimationFrame?root.requestAnimationFrame(batch):root.setTimeout(batch,0);
     else{
+     const previousFocus=doc.activeElement?.closest('.web-hub-tile')?.dataset.channelId;
      const restoreFocus=previousFocus&&grid.contains(doc.activeElement);
      grid.replaceChildren(fragment);lastCardsKey=cardsKey;
+     for(const tile of grid.querySelectorAll('[data-channel-id]'))tile.classList.toggle('current',tile.dataset.channelId===String(state()?.getCurrent?.()?.id));
      grid.scrollTop=prevTop;grid.removeAttribute('aria-busy');
      if(restoreFocus){const target=[...grid.querySelectorAll('[data-channel-id]')].find(x=>x.dataset.channelId===previousFocus)?.querySelector('.web-hub-play');(target||grid.querySelector('.web-hub-play'))?.focus({preventScroll:true});}
      if(filtered.length){restoreTop=null;remember();}
