@@ -19,6 +19,12 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
  let current=null,seq=0;
  const bin=()=>findWhisper([cfg.binary,env.OPEN_IPTV_WHISPER_BIN,path.join(dir,platform==='win32'?'whisper-cli.exe':'whisper-cli')],platform,env);
  const model=()=>[cfg.model,env.OPEN_IPTV_WHISPER_MODEL,path.join(dir,'ggml-base.bin')].find(p=>{try{return exists(p)&&fs.statSync(p).size>1000000;}catch{return false;}})||null;
+ function englishArgs(args){
+  if(!path.basename(args[1]).includes('turbo'))return [...args,'-tr'];
+  const base=path.join(dir,'auto','ggml-base.bin');
+  if(!exists(base))throw Error('Turbo không hỗ trợ dịch trực tiếp. Tải Whisper Base hoặc chọn bộ dịch văn bản.');
+  const out=[...args,'-tr'];out[1]=base;return out;
+ }
  function status(){
   const ff=!!getFFmpeg(),wb=!!bin(),md=!!model();
   return {available:ff&&wb&&md,ffmpeg:ff,whisper:wb,model:md,running:!!current,target:'en',modelName:model()?path.basename(model()):'',reason:!ff?'Thiếu FFmpeg':!wb?'Chưa cài whisper-cli':!md?'Chưa chọn mô hình Whisper GGML (.bin)':''};
@@ -93,7 +99,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
      whisperToEnglish:async()=>{
       // Do not call Argos zh->en or any other source->en pivot;
       // Whisper's -tr path has already been working on these live streams.
-      return tidy(await exec(wh,[...args,'-tr'],s,65000));
+      return tidy(await exec(wh,englishArgs(args),s,65000));
      },
      notify:message=>notify({type:'status',id:s.id,message})
     });
@@ -183,7 +189,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
         text:words,source:sourceLanguage,target:s.target,
         translateText:(input,target,source,options)=>translateText(input,target,source,
          {...options,engine:s.engine,resourceMode:s.resourceMode}),
-        whisperToEnglish:async()=>tidy(await exec(wh,[...args,'-tr'],s,65000)),
+        whisperToEnglish:async()=>tidy(await exec(wh,englishArgs(args),s,65000)),
         notify:message=>{
          if(current===s&&serial===s.latestRecognized)
           notify({type:'status',id:s.id,message});

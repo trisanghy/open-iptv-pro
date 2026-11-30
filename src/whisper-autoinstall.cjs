@@ -5,6 +5,7 @@
    Nothing is downloaded or executed automatically on application launch. */
 const fs=require('node:fs'),path=require('node:path'),https=require('node:https'),crypto=require('node:crypto'),os=require('node:os');
 const {spawn}=require('node:child_process');
+const CATALOG=require('../renderer/whisper-models.json');
 const VERSION='v1.0.0';
 const BINARIES=Object.freeze({
  'darwin-arm64':['whisper-cpp-darwin-arm64.zip','d033bd3f590cad50f39957bf86354f87b44394cb001e3f78a7b47264358103e3'],
@@ -84,10 +85,10 @@ function createWhisperAutoInstaller({dataDir,notify=()=>{},platform=process.plat
   };
   return walk(binDir);
  }
- function status(){
+ function status(selected=model,min=1000000){
   const binary=findBinary([binaryName]);
-  return {installed:!!binary&&exists(model,1000000),binary,model,available:!!asset,
-   downloading:!!active,modelBytes:exists(model)?fs.statSync(model).size:0};
+  return {installed:!!binary&&exists(selected,min),binary,model:selected,available:!!asset,
+   downloading:!!active,modelBytes:exists(selected)?fs.statSync(selected).size:0};
  }
  // Repair partially installed v4.23.45 without downloading the same 1MB ZIP again.
  function normalizeBinary(){
@@ -120,13 +121,16 @@ function createWhisperAutoInstaller({dataDir,notify=()=>{},platform=process.plat
    child.once('close',code=>active!==token?finish(Error('Đã hủy')):code===0?finish():finish(Error(err||'Lỗi giải nén Whisper')));
   });
  }
- async function install(){
+ function catalog(){return {installing:!!active,models:CATALOG.map(({sha,url,...m})=>({...m,installed:exists(path.join(root,m.file),m.mb*900000)}))};}
+ async function install(id='base'){
+  const def=CATALOG.find(m=>m.id===id);if(!def)throw Error('Model Whisper không hợp lệ');
+  const selected=path.join(root,def.file),min=def.mb*900000;
   if(active)throw Error('Whisper đang được cài, không thể chạy 2 lần');
   if(!asset)throw Error('Chưa hỗ trợ CPU này. Chọn công cụ Whisper thủ công.');
   active={child:null};fs.mkdirSync(root,{recursive:true});
   try{
    normalizeBinary();
-   const latest=status();
+   const latest=status(selected,min);
    if(latest.installed)return latest;
    if(!latest.binary){
     report('Tải bộ chạy Whisper.cpp có kiểm tra SHA-256…');
@@ -148,12 +152,11 @@ function createWhisperAutoInstaller({dataDir,notify=()=>{},platform=process.plat
     try{await run(discovered,['--help']);}
     catch(e){throw Error('Bộ chạy Whisper không thực thi được trên máy này: '+String(e.message||e).slice(0,190));}
    }
-   if(!exists(model,1000000)){
-    report('Tải mô hình Whisper đa ngôn ngữ (~148 MB). Chỉ tải một lần…');
-    const temp=model+'.part';await download(MODEL_URL,temp,MODEL_SHA,report,170*1024*1024);
-    await fs.promises.rename(temp,model);
+   if(!exists(selected,min)){
+    report('Tải '+def.name+' (~'+def.mb+' MB). Chỉ tải một lần…');
+    const temp=selected+'.part';try{await download(def.url,temp,def.sha,report,Math.ceil(def.mb*1.2)*1000000);await fs.promises.rename(temp,selected);}finally{await fs.promises.rm(temp,{force:true}).catch(()=>{});}
    }
-   const complete=status();
+   const complete=status(selected,min);
    if(!complete.installed)throw Error('Thiếu công cụ hoặc mô hình Whisper sau khi cài.');
    if(platform!=='win32')fs.chmodSync(complete.binary,0o700);
    report('Whisper và mô hình đã cài xong, có thể dùng offline.');
@@ -162,6 +165,6 @@ function createWhisperAutoInstaller({dataDir,notify=()=>{},platform=process.plat
   finally{active=null;}
  }
  function cancel(){const s=active;active=null;if(s?.child)try{s.child.kill('SIGKILL');}catch{};return !!s;}
- return Object.freeze({status,install,cancel});
+ return Object.freeze({status,install,cancel,catalog});
 }
 module.exports={createWhisperAutoInstaller,BINARIES,MODEL_SHA,MODEL_URL,downloadFile};

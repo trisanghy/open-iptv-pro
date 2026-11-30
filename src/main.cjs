@@ -230,6 +230,14 @@ function setupIPC(){
     liveCaptionService.setFile('model',result.model);
     return {...result,caption:liveCaptionService.status()};
   });
+  ipcMain.handle('caption:modelCatalog',()=>({...whisperModelInstaller.catalog(),active:liveCaptionService.status().modelName}));
+  ipcMain.handle('caption:installModel',async(_e,id)=>{
+    if(typeof id!=='string')throw Error('Model không hợp lệ');
+    const result=await whisperModelInstaller.install(id);
+    if(!liveCaptionService.status().whisper)liveCaptionService.setFile('binary',result.binary);
+    liveCaptionService.setFile('model',result.model);
+    return {...result,caption:liveCaptionService.status()};
+  });
   ipcMain.handle('caption:testTranslation',async(_e,target)=>{
    if(!isValidTarget(target))throw Error('Ngôn ngữ dịch thử không hợp lệ');
    const translatedText=await captionTranslator.translateEnglish('Good morning, how are you today?',target);

@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('streamleaf',Object.freeze({
   ttsSynthesize:args=>ipcRenderer.invoke('tts:synthesize',args),
   ttsStop:()=>ipcRenderer.invoke('tts:stop'),
   ttsOnEvent:cb=>{const on=(_e,data)=>cb(data);ipcRenderer.on('tts:event',on);return ()=>ipcRenderer.removeListener('tts:event',on);},
+  captionModelCatalog:()=>ipcRenderer.invoke('caption:modelCatalog'),
+  captionInstallModel:id=>ipcRenderer.invoke('caption:installModel',id),
   captionAutoInstall:()=>ipcRenderer.invoke('caption:install'),
   captionTestTranslation:target=>ipcRenderer.invoke('caption:testTranslation',target),
   captionLanguageStatus:target=>ipcRenderer.invoke('caption:languageStatus',target),
