@@ -18,34 +18,16 @@
 <!-- Discover critical assets before the parser-blocking theme bootstrap. -->
 <link rel="preload" as="script" href="theme-boot.js?v=responsive-desktop-20261118j" fetchpriority="high"/>
 <link rel="preload" as="script" href="web-desktop-viewport-fix.js?v=desktop-phone-rollback-20261120b" fetchpriority="high"/>
-<link rel="preload" as="script" href="app.js?v=early-discovery-20261130ac" fetchpriority="high"/>
-<link rel="preload" as="script" href="resume-last.js?v=early-discovery-20261130ac" fetchpriority="high"/>
+<link rel="preload" as="script" href="app.js?v=bundled-start-20261130ad" fetchpriority="high"/>
+<link rel="preload" as="script" href="resume-last.js?v=bundled-start-20261130ad" fetchpriority="high"/>
 <!-- Ordered deferred scripts: discover/fetch concurrently, execute after the DOM in original dependency order. -->
-<script defer src="app-icons.js"></script>
-<script defer src="webview-bridge.js"></script>
-<script defer fetchpriority="high" src="core-browser.js"></script>
-<script defer src="collector-core.js"></script>
-<script defer src="advanced-core.js?v=collector-merge-repair-20261119a"></script>
-<script defer src="doctor-v2-core.js"></script>
-<script defer src="doctor-v3-core.js"></script>
+<script defer fetchpriority="high" src="web-start-core-20261130ad.js"></script>
 <script defer src="epg.js?v=epg-film-titles-20261120a"></script>
 <script defer fetchpriority="high" src="favorites-core.js?v=fast-start-20261130y"></script>
 <script defer src="source-edit.js?v=playlist-input-20261119c"></script>
-<script defer src="channel-order.js"></script>
-<script defer src="startup-policy.js"></script>
-<script defer src="playback-route-policy.js"></script>
-<script defer src="playback-preference.js"></script>
-<script defer src="manual-stream-selection.js"></script>
-<script defer src="browser-channel-check.js"></script>
-<script defer src="web-channel-snapshot.js?v=fast-start-20261130y"></script>
-<script defer src="web-autoplay.js"></script>
-<script defer src="source-use-consent-v1.js?v=discovery-web-20261120a"></script>
-<script defer src="web-mobile-player.js?v=web-audit-20261130f"></script>
-<script defer src="web-snapshot-batch.js?v=snapshot-all-20261119b"></script>
-<script defer fetchpriority="high" src="web-recent-channels.js?v=recent-controls-20261119a"></script>
-<script defer src="web-channel-search.js?v=unified-search-20261123a"></script>
-<script defer fetchpriority="high" src="web-playback-libs.js?v=fast-start-20261130y"></script>
-<script defer fetchpriority="high" src="app.js?v=early-discovery-20261130ac"></script>
+<script defer fetchpriority="high" src="web-start-policy-20261130ad.js"></script>
+<script defer fetchpriority="high" src="web-start-controls-20261130ad.js"></script>
+<script defer fetchpriority="high" src="app.js?v=bundled-start-20261130ad"></script>
 <script defer src="web-cast-icons.js?v=dual-links-20261122a"></script>
 <script defer src="web-cast-sender.js?v=cast-native-picker-20261123c"></script>
 <script defer src="cast-ui.js?v=cast-native-picker-20261123c"></script>
@@ -54,7 +36,7 @@
 <script defer src="features.js?v=fast-start-20261130z"></script>
 <script defer src="web-advanced-health-codec.js?v=advanced-health-compact-20261120a"></script>
 <script defer fetchpriority="high" src="advanced.js?v=web-audit-rounds-20261130h"></script>
-<script defer fetchpriority="high" src="resume-last.js?v=early-discovery-20261130ac"></script>
+<script defer fetchpriority="high" src="resume-last.js?v=bundled-start-20261130ad"></script>
 <script defer src="languages.bundle.js?v=20261119-locales"></script>
 <script defer src="web-generated-locales.js?v=offline-native-20261119a"></script>
 <script defer src="web-language-supplement.js?v=b0b1275775454468"></script>
