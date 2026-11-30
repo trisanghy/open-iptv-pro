@@ -8,8 +8,8 @@
   /* Keep the complete source-shaped stage inside the available screen height.
      CSS min() lets portrait, square, and 4:3 streams remain centered. */
   --iptv-video-height-cap: min(78vh, max(180px, calc(100vh - 210px)), 900px);
-  aspect-ratio: var(--iptv-video-ratio) !important;
-  width: min(100%, calc(var(--iptv-video-height-cap) * var(--iptv-video-ratio-number))) !important;
+  aspect-ratio: var(--iptv-stage-ratio,var(--iptv-video-ratio)) !important;
+  width: min(100%, calc(var(--iptv-video-height-cap) * var(--iptv-stage-ratio-number,var(--iptv-video-ratio-number)))) !important;
   height: auto !important;
   min-height: 0 !important;
   max-height: none !important;
@@ -41,3 +41,10 @@
 }
 /* Fullscreen remains full-screen; contain preserves the entire picture. */
 #playerBox:fullscreen { aspect-ratio: auto !important; width: 100vw !important; height: 100vh !important; margin: 0 !important; }
+
+/* Keep a standard frame for explicit crop/stretch/original-size choices.
+   Automatic source sizing remains the default for Vừa khung. */
+#page-tv #playerBox[data-video-fit]:not([data-video-fit="contain"]){
+ --iptv-stage-ratio:16 / 9;
+ --iptv-stage-ratio-number:1.777778;
+}
