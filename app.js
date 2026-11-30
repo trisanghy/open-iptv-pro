@@ -20,6 +20,52 @@
    const matches=same.filter(other=>id?normalize(other.tvgId)===id||!other.tvgId:ids.size<=1);
    return dedup([winners.get(identity(c)+'|'+original),...matches.map(other=>other.logo)],original).slice(0,3);
   };
+  // Exact channel aliases only: avoid confusing regional feeds or rebranded services.
+  const knownLogoGroups=[
+   [['vtv1','vtv1hd','vtv1.vn'],['https://upload.wikimedia.org/wikipedia/commons/6/66/VTV1_logo_2013_final.svg']],
+   [['vtv2','vtv2hd','vtv2.vn'],['https://upload.wikimedia.org/wikipedia/commons/d/d5/VTV2_logo_2013_final.svg']],
+   [['vtv3','vtv3hd','vtv3.vn'],['https://upload.wikimedia.org/wikipedia/commons/4/48/VTV3_logo_2013_final.svg']],
+   [['vtv4','vtv4hd','vtv4.vn'],['https://upload.wikimedia.org/wikipedia/vi/2/21/VTV4_HD.png']],
+   [['vtv5','vtv5hd','vtv5.vn'],['https://upload.wikimedia.org/wikipedia/commons/9/98/VTV5_logo_2013_final.svg','https://static.wikia.nocookie.net/logos/images/9/92/VTV5_HD_logo.png/revision/latest']],
+   [['vtv7','vtv7hd','vtv7.vn'],['https://upload.wikimedia.org/wikipedia/commons/c/c4/VTV7_logo_2016_final.svg','https://i.ibb.co/Z89vrHX/VTV7-cc.webp']],
+   [['vtv8','vtv8hd','vtv8.vn'],['https://upload.wikimedia.org/wikipedia/commons/2/25/VTV8_logo_2016_final.svg']],
+   [['vtv9','vtv9hd','vtv9.vn'],['https://upload.wikimedia.org/wikipedia/commons/2/21/VTV9_logo_2013_final.svg']],
+   [['vtv5 tây nam bộ','vtv5hdtnb','vtv5taynambo.vn'],['https://upload.wikimedia.org/wikipedia/commons/d/df/Vtv5tnb_logo.svg']],
+   [['vtv5 tây nguyên','vtv5hdtn','vtv5taynguyen.vn'],['https://static.wikia.nocookie.net/logos/images/3/3a/VTV5_T%C3%A2y_Nguy%C3%AAn_HD_logo.png/revision/latest']],
+   [['htv1','htv1hd','htv1.vn'],['https://static.wikia.nocookie.net/logos/images/e/e5/HTV1_screenbug_logo.png/revision/latest']],
+   [['htv2','htv2hd','htv2.vn'],['https://upload.wikimedia.org/wikipedia/vi/d/db/HTV2_Channel_Logo.png']],
+   [['htv3','htv3hd','htv3.vn'],['https://upload.wikimedia.org/wikipedia/vi/f/f2/HTV3_logo_2019.webp']],
+   [['htv key','htvkey','htvkey.vn'],['https://upload.wikimedia.org/wikipedia/commons/9/9e/Logo_HTV_Key.png']],
+   [['htv7','htv7hd','htv7.vn'],['https://upload.wikimedia.org/wikipedia/vi/4/4c/HTV7Logomoi.png']],
+   [['htv9','htv9hd','htv9.vn'],['https://upload.wikimedia.org/wikipedia/commons/1/1e/HTV9Logomoi.png']],
+   [['ktv1','ktv1.vn','khánh hòa 1','khánh hòa'],['https://raw.githubusercontent.com/vuminhthanh12/vuminhthanh12/refs/heads/main/KTV1_KhanhHoa.png']],
+   [['gia lai','gialai','gialai.vn'],['https://raw.githubusercontent.com/vuminhthanh12/vuminhthanh12/refs/heads/main/GTVGIALAI.png']]
+  ];
+  const knownMap=new Map(knownLogoGroups.flatMap(([aliases,urls])=>aliases.map(alias=>[alias,urls])));
+  const mirrorURLs=url=>{
+   try{
+    const u=new URL(url);
+    if(u.hostname==='raw.githubusercontent.com'){
+     const match=u.pathname.match(/^\/([^/]+)\/([^/]+)\/(?:refs\/heads\/)?([^/]+)\/(.+)$/);
+     if(match)return ['https://cdn.jsdelivr.net/gh/'+match[1]+'/'+match[2]+'@'+match[3]+'/'+match[4]];
+    }
+    if(u.hostname==='cdn.jsdelivr.net'){
+     const match=u.pathname.match(/^\/gh\/([^/]+)\/([^/@]+)@([^/]+)\/(.+)$/);
+     if(match)return ['https://raw.githubusercontent.com/'+match[1]+'/'+match[2]+'/'+match[3]+'/'+match[4]];
+    }
+   }catch{}
+   return [];
+  };
+  const knownAlternatives=(channel,original)=>{
+   const id=normalize(channel?.tvgId),name=normalize(channel?.name).replace(/\s+(?:hd|fhd|uhd|4k)$/,'');
+   // If a recognized ID and name disagree, don't guess.
+   const byID=knownMap.get(id),byName=knownMap.get(name);
+   const foreign=id.match(/\.([a-z]{2})$/)?.[1];
+   const known=byID&&byName&&byID!==byName?[]:byID||(foreign&&foreign!=='vn'?[]:byName)||[];
+   const repaired=repairedLogoURLs.get(original);
+   const seeds=[...known,repaired].filter(safeURL);
+   return dedup([...mirrorURLs(original),...seeds,...seeds.flatMap(mirrorURLs)],original);
+  };
   const getCatalog=()=>{
    if(catalogPromise)return catalogPromise;
    if(catalogFailedAt&&Date.now()-catalogFailedAt<60000)return Promise.resolve(null);
@@ -47,7 +93,7 @@
    const test=new Image();let done=false,timer;
    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);test.onload=test.onerror=null;if(!ok)test.removeAttribute('src');resolve(ok?url:null);};
    test.onload=()=>finish(test.naturalWidth>0);test.onerror=()=>finish(false);test.decoding='async';test.referrerPolicy='no-referrer';
-   timer=setTimeout(()=>finish(false),8000);test.src=url;
+   timer=setTimeout(()=>finish(false),6000);test.src=url;
    if(test.complete&&test.naturalWidth>0)finish(true);
   });
   const firstValid=urls=>new Promise(resolve=>{
@@ -73,10 +119,21 @@
      if(done||searching||exhausted)return;
      searching=true;
      try{
-      const local=localAlternatives(channel,url);
-      let alternative=await firstValid(local);
+      const tried=new Set([url]);
+      const tryGroup=async urls=>{
+       const fresh=urls.filter(u=>!tried.has(u));
+       fresh.forEach(u=>tried.add(u));
+       return firstValid(fresh);
+      };
+      // Start independent known sources alongside local alternatives, then catalog.
+      const local=localAlternatives(channel,url),known=knownAlternatives(channel,url);
+      let alternative=await tryGroup([...new Set([...local,...known])].slice(0,6));
       if(done)return;
-      if(!alternative){const remote=await catalogAlternatives(channel,url);if(done)return;alternative=await firstValid(remote.filter(u=>!local.includes(u)));}
+      if(!alternative){
+       const remote=await catalogAlternatives(channel,url);if(done)return;
+       alternative=await tryGroup(remote);if(done)return;
+       if(!alternative)alternative=await tryGroup(remote.flatMap(mirrorURLs));
+      }
       if(done)return;
       if(alternative&&img.isConnected){finish(true,alternative);return;}
      }catch{}
