@@ -60,7 +60,7 @@
   const g=gesture;if(!g)return;
   if(highlight){highlight.classList.remove('touch-sort-before','touch-sort-after','touch-sort-into');highlight=null;}
   g.drop=null;
-  if(!target||!target.isConnected)return;
+  if(!target||!target.isConnected||channelList.dataset.aiView==='true'&&channelList.contains(target))return;
   const isRow=target.classList.contains('channel-item');
   if(g.kind==='folder'&&isRow)return;
   const group=target.dataset.group;
