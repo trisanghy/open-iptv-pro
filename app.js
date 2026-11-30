@@ -64,6 +64,7 @@
  }
  function textStatus(t){$('#footerText').textContent=t;$('#miniStatus').textContent=t;}
  function toast(message,type='ok'){const node=document.createElement('div');node.className='toast'+(type==='error'?' err':type==='warn'?' warn':'');node.textContent=message;$('#toastArea').append(node);setTimeout(()=>node.remove(),5500);}
+ const MOBILE_TAB_DURATION=555;
  let mobilePageMotion=null,mobileRouteGeneration=0;
  let mobileRouteTimer=null;
  function animateMobilePage(p,last){
@@ -81,16 +82,15 @@
   const motion=heading.animate([
    {opacity:.73,transform:'translate3d('+offset+'px,0,0)'},
    {opacity:1,transform:'translate3d(0,0,0)'}],
-   {duration:185,easing:'cubic-bezier(.2,.78,.22,1)'});
+   {duration:MOBILE_TAB_DURATION,easing:'cubic-bezier(.2,.78,.22,1)'});
   mobilePageMotion={cancel(){motion.cancel();}};
  }
- function scheduleMobileRouteWork(p,last){
+ function scheduleMobileRouteWork(p,last,prepared=false){
   const token=++mobileRouteGeneration;
   if(mobileRouteTimer!==null){clearTimeout(mobileRouteTimer);mobileRouteTimer=null;}
   const run=()=>{
    if(token!==mobileRouteGeneration||page!==p)return;
-   renderOnNavigation(p);
-   window.IPTVExtras?.onPage?.(p);
+   if(!prepared){renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);}
    window.IPTVProAdvanced?.onPage?.(p,last);
    window.IPTVDVR?.onPage?.(p);
    window.IPTVCollectorUI?.refresh?.();
@@ -98,11 +98,11 @@
   const mobile=document.documentElement.dataset.iptvDevice==='mobile'&&!document.hidden;
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(mobile&&last!==p&&typeof requestAnimationFrame==='function'){
-   // The first paint and 185ms transition must finish before synchronous
-   // Favorites/Sources/EPG work. A newer tab cancels this scheduled render.
+   // Logo-bearing views are prepared before motion. Other work stays deferred;
+   // a newer tab cancels this scheduled work.
    requestAnimationFrame(()=>{
     if(token!==mobileRouteGeneration)return;
-    mobileRouteTimer=setTimeout(()=>{mobileRouteTimer=null;run();},reduced?0:190);
+    mobileRouteTimer=setTimeout(()=>{mobileRouteTimer=null;run();},reduced?0:MOBILE_TAB_DURATION+5);
    });
   }else run();
  }
@@ -115,7 +115,9 @@
   $$('.page').forEach(x=>x.classList.remove('active-page'));
   $('#page-'+p)?.classList.add('active-page');
   $('#pageTitle').textContent=({tv:'Xem truyền hình',fav:'Kênh yêu thích',shots:'Ảnh chụp kênh',sources:'Quản lý nguồn',discovery:'Smart Discovery',doctor:'Smart IPTV Doctor 3.0',health:'Sức khỏe kênh',folders:'Thư mục kênh',epg:'Lịch phát sóng EPG',settings:'Cài đặt'})[p]||'Open IPTV Pro';
-  animateMobilePage(p,last);scheduleMobileRouteWork(p,last);
+  const prepare=document.documentElement.dataset.iptvDevice==='mobile'&&!document.hidden&&last!==p&&['fav','epg'].includes(p);
+  if(prepare){renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);}
+  animateMobilePage(p,last);scheduleMobileRouteWork(p,last,prepare);
  }
  function renderOnNavigation(p){
   // Source changes still call render(); changing pages only refreshes the opened view.
@@ -579,9 +581,15 @@
   }
   target.append(fragment);
  }
+ let favoriteViewSignature=null;
  function renderFavorites(){
-  const target=$('#favoriteList');target.replaceChildren();
+  const target=$('#favoriteList');
   const favorites=favCore.visible(store);
+  const mobile=document.documentElement.dataset.iptvDevice==='mobile';
+  const signature=mobile?favorites.flatMap(c=>{const shot=store.snapshots[c.url];return [c.id,c.url,c.name,c.group,c.logo,store.sources.find(s=>s.id===c.sourceId)?.name,snapshotSrc(shot),shot?.data];}):null;
+  if(signature&&favoriteViewSignature&&target.childElementCount&&signature.length===favoriteViewSignature.length&&signature.every((v,i)=>v===favoriteViewSignature[i]))return;
+  favoriteViewSignature=signature;
+  target.replaceChildren();
   if(!favorites.length){target.innerHTML='<div class="empty-list">Không có kênh yêu thích từ các nguồn đang bật. Khi thêm lại một nguồn có kênh đã lưu, kênh sẽ tự xuất hiện.</div>';return;}
   favorites.forEach(c=>{const div=document.createElement('div');div.className='fav-card';div.dataset.channelId=c.id;
    div.innerHTML=`<div class="chan-logo ${snapshotSrc(store.snapshots[c.url])?'snapshot-thumb':''}">${channelThumb(c)}</div><div><h3>${escape(c.name)}</h3><small>${escape(c.group)} · ${escape(store.sources.find(s=>s.id===c.sourceId)?.name||'Nguồn IPTV')}</small></div><button type="button" class="fav-unstar" aria-pressed="true" title="Bỏ yêu thích">★</button>`;
