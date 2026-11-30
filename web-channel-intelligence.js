@@ -123,6 +123,8 @@
   }
   const panel=doc.createElement('section');panel.id='webChannelIntelligence';panel.className='web-ai-panel';panel.hidden=false;
   const hint=doc.createElement('p');hint.className='web-ai-hint';
+  const info=doc.createElement('div');info.className='web-hub-info';
+  const count=doc.createElement('small');count.className='web-hub-count';count.setAttribute('role','status');info.append(hint,count);
   const bar=doc.createElement('div');bar.className='web-ai-bar';
   const search=doc.createElement('input');search.type='search';search.placeholder='Tìm kênh / chương trình EPG…';search.setAttribute('aria-label','Tìm kênh không dấu, sửa lỗi gõ và tìm chương trình EPG');search.setAttribute('aria-describedby','webAiSearchFeedback');search.autocomplete='off';
   bar.append(search);
@@ -139,7 +141,7 @@
   controls.append(groups,sortSelect,viewSelect);options.append(summary,controls);
   const grid=doc.createElement('div');grid.className='web-ai-grid';
   const more=button('Hiển thị thêm','web-hub-more');
-  panel.append(hint,bar,feedback,chips,options,grid,more);main.append(panel);
+  panel.append(info,bar,feedback,chips,options,grid,more);main.append(panel);
   const state=()=>root.IPTVState,store=()=>state()?.getStore?.()||{};
   const favorites=()=>root.OpenIPTVFavorites?.visible?.(store())||[];
   let active='channels',selected='Tất cả',limit=48,analysis=null,timer=null,version='',renderSerial=0,inputTimer=null,lastGuide=null,lastRenderKey='',groupName='',sort='source',view='grid';
@@ -224,11 +226,12 @@
    chips.replaceChildren();
    for(const item of ['Tất cả',...themes.filter(t=>rows.some(r=>r.category===t))]){
     const chip=button(item,'web-hub-chip'+(item===selected?' active':''));
-    chip.setAttribute('aria-pressed',String(item===selected));chip.addEventListener('click',()=>{selected=item;limit=48;render();});
+    chip.setAttribute('aria-pressed',String(item===selected));chip.addEventListener('click',()=>{selected=item;limit=48;grid.scrollTop=0;render();});
     chips.append(chip);
    }
    const matches=filterRows(rows,{query:search.value,selected,guide,engine:root.OpenIPTVChannelSearch});
    const filtered=matches.rows;
+   count.textContent=Math.min(limit,filtered.length)+' / '+filtered.length+' '+(locale()==='vi'?'kênh':'channels');
    feedback.textContent=search.value.trim()?(matches.approximate?'Đã sửa lỗi gõ · Kết quả gần đúng.':matches.usedEPG?'Tìm thấy chương trình trong EPG.':filtered.length?'':(programmes.length?'Không có kết quả phù hợp.':'Chưa có EPG khớp; chỉ tìm được theo tên kênh và nhóm.')):'';
    const prevTop=grid.scrollTop;grid.replaceChildren();grid.dataset.totalChannels=String(filtered.length);
    if(!filtered.length){
@@ -248,7 +251,7 @@
    batch();
    more.hidden=filtered.length<=limit;more.textContent='Hiển thị thêm ('+Math.min(48,filtered.length-limit)+')';
   }
-  search.addEventListener('input',()=>{limit=48;if(inputTimer)root.clearTimeout(inputTimer);inputTimer=root.setTimeout(()=>{inputTimer=null;render();},110);});
+  search.addEventListener('input',()=>{limit=48;grid.scrollTop=0;if(inputTimer)root.clearTimeout(inputTimer);inputTimer=root.setTimeout(()=>{inputTimer=null;render();},110);});
   more.addEventListener('click',()=>{limit+=48;render();});
   groups.addEventListener('change',()=>{groupName=groups.value;limit=48;grid.scrollTop=0;render();});
   sortSelect.addEventListener('change',()=>{sort=sortSelect.value;limit=48;grid.scrollTop=0;render();});
