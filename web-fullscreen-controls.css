@@ -239,9 +239,13 @@ html body #page-tv #playerBox:is(:fullscreen,.mobile-theater)>#fsChannelsPanel:n
 html body #page-tv #playerBox #fsChannelsPanel #webChannelHub{
  display:flex!important;margin:0!important;width:100%!important;min-height:0;flex:1;
 }
-#page-tv #fsChannelsPanel #webChannelHub .web-hub-main{
+/* The outer dialog is the only frame; the shared hub has no nested card. */
+html body #page-tv #playerBox #fsChannelsPanel #webChannelHub .web-hub-main{
  flex:1;min-height:0;min-width:0;
+ border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
 }
+#page-tv #fsChannelsPanel #webChannelIntelligence{padding-inline:4px}
+#page-tv #fsChannelsPanel #webChannelHub .web-hub-tabs{padding-inline:4px}
 #page-tv #fsChannelsPanel #webChannelIntelligence{
  display:flex;flex:1;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;
 }
@@ -250,14 +254,16 @@ html body #page-tv #playerBox #fsChannelsPanel #webChannelHub{
  flex:1 1 0;min-height:80px;max-height:none!important;overflow-y:auto;align-content:start;
  scrollbar-gutter:stable;scroll-behavior:auto;overscroll-behavior:contain;
 }
-#page-tv #fsChannelsPanel .web-ai-grid .web-hub-play:focus-visible{
- outline:2px solid var(--fs-accent)!important;outline-offset:-3px!important;border-radius:10px;
+/* One focus indicator, independent from the currently playing channel. */
+html body #page-tv #playerBox #fsChannelsPanel .web-ai-grid .web-hub-play:focus-visible{
+ outline:none!important;box-shadow:none!important;
 }
-#page-tv #fsChannelsPanel .web-hub-tile:has(.web-hub-play:focus-visible){
- border-color:var(--fs-accent)!important;background:var(--fs-selected)!important;
+html body #page-tv #playerBox #fsChannelsPanel .web-hub-tile:has(.web-hub-play:focus-visible){
+ outline:2px solid var(--fs-accent)!important;outline-offset:-3px!important;
+ border-color:var(--fs-accent)!important;
 }
-#page-tv #fsChannelsPanel .web-hub-tab:focus-visible{
- outline:2px solid var(--fs-accent)!important;outline-offset:-3px!important;border-radius:5px;
+html body #page-tv #playerBox #fsChannelsPanel :is(.web-hub-tab,.web-hub-chip,.web-hub-more,summary,input,select,#fsChannelsClose,.web-hub-favorite):focus-visible{
+ outline:2px solid var(--fs-accent)!important;outline-offset:-2px!important;
 }
 html body #page-tv #playerBox:is(:fullscreen,.mobile-theater):has(>#fsChannelsPanel:not([hidden]))>.fullscreen-ux{
  opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;
