@@ -75,5 +75,27 @@
     "description": "Bản đầy đủ",
     "sha": "64d182b440b98d5203c4f9bd541544d84c605196c4f7b845dfa11fb23594d1e2",
     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3.bin"
+  },
+  {
+    "id": "pho-small",
+    "name": "PhoWhisper Small Q5",
+    "file": "ggml-phowhisper-small-q5_0.bin",
+    "mb": 175,
+    "ram": 4,
+    "cores": 4,
+    "description": "Chuyên tiếng Việt · GGML cộng đồng",
+    "sha": "4ecf5391f52b62029284300ccbfdf9dd420c1af1b144acbb1be5d22e62e24496",
+    "url": "https://huggingface.co/nhgpv11/PhoWhisper-ggml/resolve/main/ggml-phowhisper-small-q5_0.bin"
+  },
+  {
+    "id": "pho-medium",
+    "name": "PhoWhisper Medium Q5",
+    "file": "ggml-phowhisper-medium-q5_0.bin",
+    "mb": 539,
+    "ram": 8,
+    "cores": 4,
+    "description": "Chuyên tiếng Việt · GGML cộng đồng",
+    "sha": "e2cd4ceda28646fc74e48f171fad8ebd75e0ab06817d70349bc42ae2335bfc27",
+    "url": "https://huggingface.co/nhgpv11/PhoWhisper-ggml/resolve/main/ggml-phowhisper-medium-q5_0.bin"
   }
 ]

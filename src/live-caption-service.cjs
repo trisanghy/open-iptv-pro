@@ -3,6 +3,7 @@
 // No cloud transcription. Audio chunks exist only in os.tmpdir and are removed after use.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawn}=require('node:child_process');
+const {onnxCommand}=require('./asr-onnx.cjs');
 const {createContinuousCapture}=require('./continuous-capture.cjs');
 const {routeLiveSegment}=require('./live-translate-router.cjs');
 const exists=p=>{try{return !!p&&fs.statSync(p).isFile();}catch{return false;}};
@@ -20,18 +21,18 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
  const bin=()=>findWhisper([cfg.binary,env.OPEN_IPTV_WHISPER_BIN,path.join(dir,platform==='win32'?'whisper-cli.exe':'whisper-cli')],platform,env);
  const model=()=>[cfg.model,env.OPEN_IPTV_WHISPER_MODEL,path.join(dir,'ggml-base.bin')].find(p=>{try{return exists(p)&&fs.statSync(p).size>1000000;}catch{return false;}})||null;
  function englishArgs(args){
-  if(!path.basename(args[1]).includes('turbo'))return [...args,'-tr'];
+  if(!/turbo|phowhisper|\.onnx$/i.test(path.basename(args[1])))return [...args,'-tr'];
   const base=path.join(dir,'auto','ggml-base.bin');
   if(!exists(base))throw Error('Turbo không hỗ trợ dịch trực tiếp. Tải Whisper Base hoặc chọn bộ dịch văn bản.');
   const out=[...args,'-tr'];out[1]=base;return out;
  }
  function status(){
   const ff=!!getFFmpeg(),wb=!!bin(),md=!!model();
-  return {available:ff&&wb&&md,ffmpeg:ff,whisper:wb,model:md,running:!!current,target:'en',modelName:model()?path.basename(model()):'',reason:!ff?'Thiếu FFmpeg':!wb?'Chưa cài whisper-cli':!md?'Chưa chọn mô hình Whisper GGML (.bin)':''};
+  return {available:ff&&wb&&md,ffmpeg:ff,whisper:wb,model:md,running:!!current,target:'en',modelName:model()?(model().endsWith('.onnx')?path.basename(path.dirname(model())):path.basename(model())):'',reason:!ff?'Thiếu FFmpeg':!wb?'Chưa cài whisper-cli':!md?'Chưa chọn mô hình Whisper GGML (.bin)':''};
  }
- function setFile(kind,p){
+ function setFile(kind,p,allowOnnx=false){
   if(!['model','binary'].includes(kind)||!exists(p))throw Error('Không tìm thấy tệp đã chọn');
-  if(kind==='model'&&(!/\.bin$/i.test(p)||fs.statSync(p).size<1000000))throw Error('Cần mô hình GGML Whisper .bin hợp lệ');
+  if(kind==='model'&&((!/\.bin$/i.test(p)&&!(allowOnnx&&onnxCommand(dataDir,p,'')))||fs.statSync(p).size<1000000))throw Error('Cần mô hình GGML Whisper .bin hợp lệ');
   if(kind==='binary'&&!/^(whisper-cli|whisper-cli\.exe)$/i.test(path.basename(p)))throw Error('Cần chọn whisper-cli hoặc whisper-cli.exe');
   fs.mkdirSync(dir,{recursive:true});
   cfg[kind]=path.resolve(p);
@@ -44,6 +45,12 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
   return true;
  }
  function exec(exe,args,s,timeoutMs){
+  const modelIndex=args.indexOf('-m'),wavIndex=args.indexOf('-f');
+  if(modelIndex>=0&&wavIndex>=0&&!args.includes('-tr')){
+   const selected=args[modelIndex+1],alt=onnxCommand(dataDir,selected,args[wavIndex+1]);
+   if(alt){exe=alt.exe;args=alt.args;timeoutMs=120000;}
+   else if(/phowhisper/i.test(path.basename(selected))){args=[...args];args[args.indexOf('-l')+1]='vi';s.detectedLang='vi';}
+  }
   return new Promise((resolve,reject)=>{
    if(current!==s)return reject(Error('Đã dừng'));
    let child;try{child=spawnProc(exe,args,{shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});}catch(e){return reject(e);}

@@ -36,6 +36,7 @@ const {createLocalSpeechService}=require('./local-tts-service.cjs');
 const {createAutoModelInstaller}=require('./local-ai-autoinstall.cjs');
 const {resolveBundledFFprobe}=require('./local-audio-toolchain.cjs');
 const {createCaptionTranslator,isValidTarget}=require('./caption-translator.cjs');
+const {createOnnxAsr}=require('./asr-onnx.cjs');
 const {createWhisperAutoInstaller}=require('./whisper-autoinstall.cjs');
 const secret=randomBytes(20).toString('hex');
 let webWindow, server, port, timeshift, playbackFallback, updates, dvr;
@@ -230,13 +231,25 @@ function setupIPC(){
     liveCaptionService.setFile('model',result.model);
     return {...result,caption:liveCaptionService.status()};
   });
-  ipcMain.handle('caption:modelCatalog',()=>({...whisperModelInstaller.catalog(),active:liveCaptionService.status().modelName}));
+  const onnx=createOnnxAsr({dataDir:app.getPath('userData'),prepareUv:()=>localModelInstaller.prepareUv(),notify:event=>{if(webWindow&&!webWindow.isDestroyed())webWindow.webContents.send('caption:event',event);}});
+  ipcMain.handle('caption:modelCatalog',()=>{const w=whisperModelInstaller.catalog(),a=onnx.catalog();return {models:[...w.models,...a.models],installing:w.installing||a.installing,active:liveCaptionService.status().modelName};});
+  let asrInstalling=false;
   ipcMain.handle('caption:installModel',async(_e,id)=>{
     if(typeof id!=='string')throw Error('Model không hợp lệ');
-    const result=await whisperModelInstaller.install(id);
-    if(!liveCaptionService.status().whisper)liveCaptionService.setFile('binary',result.binary);
-    liveCaptionService.setFile('model',result.model);
-    return {...result,caption:liveCaptionService.status()};
+    if(asrInstalling)throw Error('Đang cài model nhận diện');asrInstalling=true;
+    try{
+     if(onnx.catalog().models.some(m=>m.id===id)){
+      const result=await whisperModelInstaller.install('base'); // retain multilingual translation fallback
+      const model=await onnx.install(id);
+      if(!liveCaptionService.status().whisper)liveCaptionService.setFile('binary',result.binary);
+      liveCaptionService.setFile('model',model,true);
+      return {installed:true,caption:liveCaptionService.status()};
+     }
+     const result=await whisperModelInstaller.install(id);
+     if(!liveCaptionService.status().whisper)liveCaptionService.setFile('binary',result.binary);
+     liveCaptionService.setFile('model',result.model);
+     return {...result,caption:liveCaptionService.status()};
+    }finally{asrInstalling=false;}
   });
   ipcMain.handle('caption:testTranslation',async(_e,target)=>{
    if(!isValidTarget(target))throw Error('Ngôn ngữ dịch thử không hợp lệ');
