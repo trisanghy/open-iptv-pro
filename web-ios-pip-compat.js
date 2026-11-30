@@ -135,7 +135,12 @@
   const moreClosing=()=>moreOverlay()?.dataset?.motion==='closing';
   const inPiP=v=>!!v&&(doc.pictureInPictureElement===v||v.webkitPresentationMode==='picture-in-picture');
   const onTV=()=>page()==='tv'&&!moreOpen()&&doc.visibilityState!=='hidden';
-  let pending=null,routeIntent=null,resumeWhenBack=false;
+  let pending=null,routeIntent=null,resumeWhenBack=false,resumeTimer=null,routeEpoch=0;
+  function setRouteIntent(next){
+   if(routeIntent===next)return;
+   routeIntent=next;routeEpoch++;
+   if(resumeTimer!==null){root.clearTimeout?.(resumeTimer);resumeTimer=null;}
+  }
   function resume(gesture=false){
    if(!resumeWhenBack||doc.visibilityState==='hidden'||root.OpenIPTVBackgroundAudio?.active)return false;
    if(!gesture&&!onTV())return false;
@@ -155,17 +160,21 @@
   }
   function returnToTV(gesture=false){
    // A stopped video returning from iOS Home needs no PiP teardown or resume.
-   if(!inPiP(video())&&!pending&&!resumeWhenBack){routeIntent='tv';return;}
-   routeIntent='tv';
+   if(!inPiP(video())&&!pending&&!resumeWhenBack){setRouteIntent('tv');return;}
+   setRouteIntent('tv');
+   const epoch=routeEpoch;
    const leaving=closePiP();
    // The inline video may be paused during native PiP teardown.
    // Resume on the TV tap (user activation), then verify after the exit.
    resume(gesture);
-   void Promise.resolve(leaving).then(()=>{if(routeIntent==='tv'&&onTV())resume();});
-   if(resumeWhenBack&&typeof root.setTimeout==='function')
-    root.setTimeout(()=>{
-     if(routeIntent==='tv'&&onTV()){resume();resumeWhenBack=false;}
+   void Promise.resolve(leaving).then(()=>{if(epoch===routeEpoch&&onTV())resume();});
+   if(resumeWhenBack&&typeof root.setTimeout==='function'){
+    if(resumeTimer!==null)root.clearTimeout?.(resumeTimer);
+    resumeTimer=root.setTimeout(()=>{
+     resumeTimer=null;
+     if(epoch===routeEpoch&&onTV()){resume();resumeWhenBack=false;}
     },600);
+   }
   }
   function startPiP(){
    const v=video();
@@ -199,7 +208,7 @@
    }
    if(t.id==='iptvMobileMoreTrigger'){
     if(page()==='tv'){
-     if(!moreOpen()||moreClosing()){routeIntent='more';startPiP();}
+     if(!moreOpen()||moreClosing()){setRouteIntent('more');startPiP();}
      // A regular close is handled when the sheet is actually hidden.
     }
     return;
@@ -212,11 +221,11 @@
    }
    if(destination===page()&&!moreOpen())return;
    if(root.IPTVProAdvanced?.canEnterPage?.(destination)===false)return;
-   routeIntent=destination;
+   setRouteIntent(destination);
    startPiP();
   },true);
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden'){routeIntent='background';startPiP();}
+   if(doc.visibilityState==='hidden'){setRouteIntent('background');startPiP();}
    else if(onTV())returnToTV();
   });
   root.addEventListener?.('pageshow',()=>{if(onTV())returnToTV();});
@@ -225,7 +234,7 @@
    const observer=new root.MutationObserver(()=>{
     if(doc.visibilityState==='hidden')return;
     if(onTV())returnToTV();
-    else{routeIntent=moreOpen()?'more':page();startPiP();}
+    else{setRouteIntent(moreOpen()?'more':page());startPiP();}
    });
    observer.observe(tv,{attributes:true,attributeFilter:['class']});
    const overlay=moreOverlay();
