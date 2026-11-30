@@ -35,7 +35,7 @@
   // Release list rows removed by a rerender; newly inserted cards are observed again.
   const cleanup=()=>{for(const [img] of waiting)if(!img.isConnected){observer?.unobserve(img);waiting.delete(img);pending.delete(img);}};
   let cleanupTimer=0;
-  const mutation=new MutationObserver(()=>{if(waiting.size&&!cleanupTimer)cleanupTimer=setTimeout(()=>{cleanupTimer=0;cleanup();},100);});
+  const mutation=new MutationObserver(()=>{if(waiting.size&&!cleanupTimer)cleanupTimer=setTimeout(()=>{cleanupTimer=0;cleanup();},1500);});
   mutation.observe(document.documentElement,{childList:true,subtree:true});
   window.OpenIPTVSlowLogo={
    matches:slowLogoHost,
