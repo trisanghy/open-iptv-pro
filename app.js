@@ -1642,7 +1642,7 @@
    if(isAIList())renderList();
    restoreListScroll({top:Math.max(0,Math.min(1000000,Number(rememberedList.top)||0)),left:0});
   };
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreInitialList,{once:true});
+  if(document.readyState!=='complete'&&!window.OpenIPTVChannelIntelligence)document.addEventListener('DOMContentLoaded',restoreInitialList,{once:true});
   else setTimeout(restoreInitialList,0);
   list.addEventListener('scroll',()=>{if(timer!==null)clearTimeout(timer);timer=setTimeout(()=>{timer=null;rememberChannelList();},150);},{passive:true});
   window.addEventListener('pagehide',rememberChannelList);
