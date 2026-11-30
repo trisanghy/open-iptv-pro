@@ -34,8 +34,11 @@
   const picker=$('fsChannelsPanel'),host=$('fsChannelHubHost');let home=null;
   function moveHub(open){
    const hub=$('webChannelHub');if(!hub||!host)return;
+   const grid=hub.querySelector('.web-ai-grid'),top=grid?.scrollTop||0;
+   doc.dispatchEvent(new CustomEvent('openiptv:hub-before-move'));
    if(open&&!home){home=doc.createComment('channel hub home');hub.before(home);host.append(hub);}
    else if(!open&&home){home.replaceWith(hub);home=null;}
+   if(grid)grid.scrollTop=top;
    doc.dispatchEvent(new CustomEvent('openiptv:hub-location',{detail:{fullscreen:open}}));
   }
   function closeOrOpen(name){
