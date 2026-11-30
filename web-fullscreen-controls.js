@@ -31,10 +31,17 @@
   const $=id=>doc.getElementById(id),menus=[['fsEpgInline','fsEpgPanel'],['fsChannelsBtn','fsChannelsPanel'],['fsFitBtn','fsFitPanel'],['fsLinkBtn','fsLinkPanel']];
   const fit=$('videoFit'),links=$('manualStreamSelect'),video=$('video');
   const active=()=>doc.fullscreenElement===box||box.classList.contains('mobile-theater');
-  let channelLimit=60,searchTimer=null;
+  const picker=$('fsChannelsPanel'),host=$('fsChannelHubHost');let home=null;
+  function moveHub(open){
+   const hub=$('webChannelHub');if(!hub||!host)return;
+   if(open&&!home){home=doc.createComment('channel hub home');hub.before(home);host.append(hub);}
+   else if(!open&&home){home.replaceWith(hub);home=null;}
+   doc.dispatchEvent(new CustomEvent('openiptv:hub-location',{detail:{fullscreen:open}}));
+  }
   function closeOrOpen(name){
-   if(name!=='fsChannelsPanel'&&searchTimer!==null){w.clearTimeout(searchTimer);searchTimer=null;}
+   if(name!=='fsChannelsPanel'&&home)moveHub(false);
    for(const [button,panel] of menus){$(panel).hidden=panel!==name;$(button).setAttribute('aria-expanded',String(panel===name));}
+   if(name==='fsChannelsPanel')moveHub(true);
    box.classList.remove('player-idle');
   }
   function renderEPG(){
@@ -58,28 +65,6 @@
     row.append(time,copy);list.append(row);
    }
   }
-  function renderChannels(){
-   const api=w.IPTVState,host=$('fsChannelItems'),more=$('fsChannelMore');
-   const channels=channelChoices(api,$('fsChannelSearch').value,w.IPTVExtras?.getGuide?.(),w.OpenIPTVChannelSearch);
-   const current=api?.getCurrent?.()?.id;
-   $('fsChannelCount').textContent=channels.length+' kênh';
-   host.replaceChildren();
-   const fragment=doc.createDocumentFragment();
-   if(!channels.length){const empty=doc.createElement('p');empty.textContent='Không có kênh phù hợp';fragment.append(empty);}
-   for(const ch of channels.slice(0,channelLimit)){
-    const b=doc.createElement('button'),copy=doc.createElement('span'),name=doc.createElement('b'),group=doc.createElement('small'),tick=doc.createElement('span');
-    b.type='button';b.className='fs-choice fs-channel-choice';b.setAttribute('aria-pressed',String(ch.id===current));
-    name.textContent=ch.name||'Kênh';group.textContent=ch.group||'';copy.append(name,group);tick.textContent=ch.id===current?'✓':'';
-    b.append(copy,tick);b.addEventListener('click',()=>{closeOrOpen('');if(ch.id!==current)void api?.playChannel?.(ch.id);});fragment.append(b);
-   }
-   host.append(fragment);more.hidden=channels.length<=channelLimit;
-   more.textContent='Hiển thị thêm ('+Math.min(60,Math.max(0,channels.length-channelLimit))+')';
-  }
-  $('fsChannelSearch').addEventListener('input',()=>{
-   channelLimit=60;if(searchTimer!==null)w.clearTimeout(searchTimer);
-   searchTimer=w.setTimeout(()=>{searchTimer=null;if(!$('fsChannelsPanel').hidden)renderChannels();},100);
-  });
-  $('fsChannelMore').addEventListener('click',()=>{channelLimit+=60;renderChannels();});
   function displayChoices(source,hostId,callback){
    const host=$(hostId);host.replaceChildren();const opts=listChoices(source);
    if(!opts.length){const p=doc.createElement('p');p.textContent='Không có lựa chọn khả dụng';host.append(p);return;}
@@ -106,9 +91,11 @@
   for(const [id,panel] of menus)$(id).addEventListener('click',()=>{
    if(!$(panel).hidden){closeOrOpen('');return;}
    if(panel==='fsEpgPanel')renderEPG();if(panel==='fsFitPanel')renderFit();if(panel==='fsLinkPanel')renderLinks();
-   if(panel==='fsChannelsPanel'){$('fsChannelSearch').value='';channelLimit=60;renderChannels();}
    closeOrOpen(panel);
   });
+  $('fsChannelsClose').addEventListener('click',()=>closeOrOpen(''));
+  picker.addEventListener('click',e=>{if(e.target===picker)closeOrOpen('');});
+  doc.addEventListener('openiptv:hub-channel-selected',()=>{if(!picker.hidden)closeOrOpen('');});
   $('fsFavBtn').addEventListener('click',()=>{$('favCurrentBtn')?.click();sync();});
   $('fsMuteBtn').addEventListener('click',()=>$('webVolumeMute')?.click());
   $('fsPipBtn').addEventListener('click',()=>$('pipBtn')?.click());
@@ -123,7 +110,8 @@
    else navigate();
   });
   doc.addEventListener('fullscreenchange',()=>{closeOrOpen('');if(active())sync();});
-  doc.addEventListener('pointerdown',e=>{if(active()&&!bar.contains(e.target))closeOrOpen('');});
+  if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!active()&&!picker.hidden)closeOrOpen('');}).observe(box,{attributes:true,attributeFilter:['class']});
+  doc.addEventListener('pointerdown',e=>{if(active()&&!bar.contains(e.target)&&!picker.contains(e.target))closeOrOpen('');});
   doc.addEventListener('keydown',e=>{
    if(e.key==='Escape'&&active()&&menus.some(([,p])=>!$(p).hidden)){
     e.preventDefault();e.stopImmediatePropagation?.();closeOrOpen('');
