@@ -71,24 +71,26 @@
    if(next){pop.hidden=false;btn.setAttribute('aria-expanded','true');box.classList.remove('player-idle');box.classList.add('fs-web-menu-open');}
   }
   const fitStorageKey='open-iptv-pro-fullscreen-aspect';
-  let screenFit='16:9';
-  try{const saved=win.localStorage?.getItem(fitStorageKey);if(Object.hasOwn(ratios,saved)||saved==='crop'||saved==='screen')screenFit=saved;}catch{}
+  let screenFit=$('videoFit')?.value||'contain';
+  try{const saved=win.localStorage?.getItem(fitStorageKey);if(Object.hasOwn(ratios,saved)||['contain','cover','fill','none','crop','screen'].includes(saved))screenFit=saved;}catch{}
 
-  const fitItems=[['16:9','16:9 (Mặc định)'],['4:3','4:3'],['16:10','16:10'],['21:9','21:9'],
-   ['crop','Lấp đầy (cắt cạnh)'],['screen','Vừa màn hình']];
+  const commonFits=['contain','cover','fill','none'];
+  const fitItems=[['contain','Vừa khung'],['cover','Lấp đầy (cắt cạnh)'],['fill','Kéo giãn'],['none','Kích thước gốc'],['16:9','16:9'],['4:3','4:3'],['16:10','16:10'],['21:9','21:9']];
+  if(screenFit==='crop')screenFit='cover';if(screenFit==='screen')screenFit='contain';
   function updateVideoFit(){
    if(doc.fullscreenElement!==box)return;
    const measured=fitSize(box.clientWidth||win.innerWidth,box.clientHeight||win.innerHeight,screenFit);
    box.style.setProperty('--fs-web-video-width',measured.width+'px');
    box.style.setProperty('--fs-web-video-height',measured.height+'px');
-   box.style.setProperty('--fs-web-object-fit',screenFit==='crop'?'cover':screenFit==='screen'?'contain':screenFit==='16:9'?'contain':'cover');
+   box.style.setProperty('--fs-web-object-fit',commonFits.includes(screenFit)?screenFit:screenFit==='16:9'?'contain':'cover');
   }
+  $('videoFit')?.addEventListener('change',e=>{if(commonFits.includes(e.target.value)){screenFit=e.target.value;try{win.localStorage?.setItem(fitStorageKey,screenFit);}catch{}updateVideoFit();}});
   function renderFits(){
    fitPop.replaceChildren();
    for(const [value,label] of fitItems){
     const selected=screenFit===value,btn=button('fs-web-option'+(selected?' selected':''),label,label);
     btn.setAttribute('aria-pressed',String(selected));
-    btn.addEventListener('click',()=>{screenFit=value;try{win.localStorage?.setItem(fitStorageKey,value);}catch{}renderFits();updateVideoFit();closeMenus();});
+    btn.addEventListener('click',()=>{screenFit=value;try{win.localStorage?.setItem(fitStorageKey,value);}catch{}if(commonFits.includes(value)){const main=$('videoFit');if(main&&main.value!==value){main.value=value;main.dispatchEvent(new win.Event('change',{bubbles:true}));}}renderFits();updateVideoFit();closeMenus();});
     fitPop.append(btn);
    }
   }
