@@ -215,32 +215,55 @@ html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fs
  html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fsEpgPanel{left:9px!important;right:9px!important;width:auto!important}
 }
 
-/* Shared channel chooser is a sibling of the toolbar, so toolbar button
-   sizing and idle transforms cannot affect the hub. */
+/* Fixed-size chooser: tabs never change the dialog geometry. Reserve the
+   actual toolbar height so the footer cannot cover the final channel row. */
 #page-tv #playerBox>#fsChannelsPanel[hidden]{display:none!important}
 html body #page-tv #playerBox:is(:fullscreen,.mobile-theater)>#fsChannelsPanel:not([hidden]){
- position:absolute!important;inset:0!important;z-index:120!important;
+ position:absolute!important;inset:0 0 var(--fs-toolbar-reserve,80px)!important;z-index:11000!important;
  display:flex!important;align-items:center;justify-content:center;
  padding:clamp(8px,2vw,26px);box-sizing:border-box;
  background:rgba(0,0,0,.55);pointer-events:auto;overflow:hidden;
 }
 #page-tv #fsChannelsPanel .fs-channel-dialog-inner{
- width:min(1200px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;
+ width:min(1200px,100%);height:100%;max-height:100%;min-height:0;
+ display:flex;flex-direction:column;overflow:hidden;
  background:var(--fs-card);color:var(--fs-ink);border:1px solid var(--fs-edge);
  border-radius:14px;padding:12px;box-sizing:border-box;
 }
 #page-tv #fsChannelsPanel .fs-channel-dialog-inner>header{
- display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;
+ display:flex;flex:none;align-items:center;justify-content:space-between;margin:0 0 8px;
  padding:0 4px 6px;border:0;
 }
 #page-tv #fsChannelsClose{width:36px;height:36px;border:1px solid var(--fs-edge);border-radius:8px;background:var(--fs-control);color:var(--fs-ink);font-size:22px;cursor:pointer}
+#page-tv #fsChannelHubHost{flex:1;min-height:0;min-width:0;display:flex;overflow:hidden}
 html body #page-tv #playerBox #fsChannelsPanel #webChannelHub{
- display:grid!important;margin:0!important;width:100%!important;
+ display:flex!important;margin:0!important;width:100%!important;min-height:0;flex:1;
 }
+#page-tv #fsChannelsPanel #webChannelHub .web-hub-main{
+ flex:1;min-height:0;min-width:0;
+}
+#page-tv #fsChannelsPanel #webChannelIntelligence{
+ display:flex;flex:1;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;
+}
+#page-tv #fsChannelsPanel #webChannelIntelligence>:not(.web-ai-grid){flex-shrink:0}
 #page-tv #fsChannelsPanel #webChannelHub .web-ai-grid{
- max-height:min(52vh,600px);overflow-y:auto;
+ flex:1 1 0;min-height:80px;max-height:none!important;overflow-y:auto;align-content:start;
+ scrollbar-gutter:stable;scroll-behavior:auto;overscroll-behavior:contain;
+}
+#page-tv #fsChannelsPanel .web-ai-grid .web-hub-play:focus-visible{
+ outline:2px solid var(--fs-accent)!important;outline-offset:-3px!important;border-radius:10px;
+}
+#page-tv #fsChannelsPanel .web-hub-tile:has(.web-hub-play:focus-visible){
+ border-color:var(--fs-accent)!important;background:var(--fs-selected)!important;
+}
+#page-tv #fsChannelsPanel .web-hub-tab:focus-visible{
+ outline:2px solid var(--fs-accent)!important;outline-offset:-3px!important;border-radius:5px;
+}
+html body #page-tv #playerBox:is(:fullscreen,.mobile-theater):has(>#fsChannelsPanel:not([hidden]))>.fullscreen-ux{
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;
 }
 @media(max-height:480px){
- #page-tv #fsChannelsPanel #webChannelHub .web-ai-grid{max-height:45vh}
  #page-tv #fsChannelsPanel .fs-channel-dialog-inner{padding:6px}
+ #page-tv #fsChannelsPanel #webChannelIntelligence{padding:7px}
+ #page-tv #fsChannelsPanel #webChannelHub .web-ai-grid{min-height:60px}
 }
