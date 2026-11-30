@@ -534,8 +534,26 @@ function boot(){const box=$('playerBox'),bar=$('fullscreenUX'),epg=$('fsWebEPG')
 const active=()=>doc.fullscreenElement===box;
 const channel=doc.createElement('button');channel.type='button';channel.id='fsChannelsBtn';channel.className='fs-web-button fs-web-action';channel.textContent='Chuyển kênh';channel.setAttribute('aria-expanded','false');channel.setAttribute('aria-controls','fsChannelsPanel');epg.after(channel);
 const group=epg.closest('.fs-web-actions');if(group)group.before(epg);epg.classList.add('desktop-fs-epg');epg.setAttribute('aria-label','EPG · Lịch phát sóng');epg.innerHTML='<span class="fs-epg-now"><b id="fsEpgNowName">Chưa có EPG</b><span id="fsEpgNowTime"></span></span><span id="fsEpgLiveProgress" hidden><progress id="fsEpgLiveTrack" max="100" value="0"></progress><span class="fs-epg-labels"><span id="fsEpgLiveElapsed"></span><span id="fsEpgLiveRemaining"></span></span></span><small id="fsEpgNextName" hidden></small>';
-const update=()=>{const pairs=[['epgNowName','fsEpgNowName'],['epgNowTime','fsEpgNowTime'],['epgLiveElapsed','fsEpgLiveElapsed'],['epgLiveRemaining','fsEpgLiveRemaining'],['epgNextName','fsEpgNextName']];for(const [a,b] of pairs){const value=$(a)?.textContent||'';const text=a==='epgNextName'&&value?'Tiếp: '+value:value;if($(b).textContent!==text)$(b).textContent=text;}const track=$('epgLiveTrack'),p=$('epgLiveProgress');$('fsEpgLiveProgress').hidden=!track||!p||p.hidden;$('fsEpgLiveTrack').value=Number(track?.value)||0;$('fsEpgNextName').hidden=!$('fsEpgNextName').textContent;};
-if(typeof MutationObserver==='function'){const ob=new MutationObserver(update);for(const id of ['epgNowName','epgNowTime','epgLiveProgress','epgNextName']){const el=$(id);if(el)ob.observe(el,{childList:true,subtree:true,characterData:true,attributes:true});}}update();
+const update=()=>{
+ if(!active())return;
+ const text=(...ids)=>ids.map(id=>$(id)?.textContent||'').find(Boolean)||'';
+ const set=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
+ const currentName=text('epgNowName','ipvpNowTitle'),nextName=text('epgNextName','ipvpNextTitle');
+ const title=(name,detail)=>[name,detail].filter(Boolean).join(' · ');
+ set('fsEpgNowName',title(currentName,text('epgNowDescription'))||'Chưa có EPG');
+ set('fsEpgNowTime',text('epgNowTime','ipvpNowTime'));
+ set('fsEpgNextName',nextName?'Tiếp: '+title(nextName,text('epgNextDescription')):'');
+ const track=$('epgLiveTrack'),p=$('epgLiveProgress');
+ $('fsEpgLiveProgress').hidden=!track||!p||p.hidden;$('fsEpgLiveTrack').value=Number(track?.value)||0;
+ $('fsEpgNextName').hidden=!nextName||text('epgNextTime','ipvpNextTime')==='—';
+ let item=null;try{const guide=w.IPTVExtras?.getGuide?.(),ch=w.IPTVState?.getCurrent?.();if(guide&&ch)item=w.IPTVGuide?.current?.(guide,ch,Date.now())?.now;}catch{}
+ const now=Date.now(),valid=item&&Number.isFinite(item.start)&&Number.isFinite(item.end)&&item.start<=now&&now<item.end;
+ const format=minutes=>minutes>=60?Math.floor(minutes/60)+' giờ '+minutes%60+' phút':minutes+' phút';
+ set('fsEpgLiveElapsed',valid?'Đã phát '+format(Math.floor((now-item.start)/60000)):'');
+ set('fsEpgLiveRemaining',valid?'Còn '+format(Math.ceil((item.end-now)/60000)):'');
+};
+if(typeof MutationObserver==='function'){const ob=new MutationObserver(update);for(const id of ['epgNowName','epgNowTime','epgNowDescription','epgLiveProgress','epgNextName','epgNextDescription','ipvpNowTitle','ipvpNowTime','ipvpNextTitle','ipvpNextTime']){const el=$(id);if(el)ob.observe(el,{childList:true,subtree:true,characterData:true,attributes:true});}}
+doc.addEventListener('fullscreenchange',update);doc.addEventListener('openiptv:media-info',update);w.setInterval(update,15000);update();
 const picker=doc.createElement('section');picker.id='fsChannelsPanel';picker.hidden=true;picker.className='fs-channel-dialog';picker.setAttribute('role','dialog');picker.setAttribute('aria-modal','true');picker.setAttribute('aria-label','Chuyển kênh');picker.innerHTML='<div class="fs-channel-dialog-inner"><header><b>Chuyển kênh</b><button id="fsChannelsClose" type="button" aria-label="Đóng">×</button></header><div id="fsChannelHubHost"></div></div>';box.append(picker);const host=$('fsChannelHubHost');let home=null,focusPending=false,editing=null;
   const focusInGrid=target=>{
    if(!target)return;target.focus({preventScroll:true});
@@ -626,4 +644,4 @@ channel.addEventListener('click',()=>{if(!active())return;closeOrOpen(picker.hid
   },true);
 
 }
-if($('fsWebEPG')||$('fsEPG')&&w.IPTVState)boot();else doc.addEventListener('openiptv:renderer-ready',boot,{once:true});})();
+if($('fsWebEPG')||($('fsEPG')&&$('fullscreenUX')?.dataset.webFullscreenReady==='true'))boot();else doc.addEventListener('openiptv:renderer-ready',boot,{once:true});})();
