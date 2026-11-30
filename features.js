@@ -339,6 +339,7 @@
  // Expanded channels persist through the minute-by-minute EPG refresh.
  const expandedEPGChannels=new Set();
  let expandedEPGDay='';
+ let epgViewGuide=null,epgViewSignature=null;
  function epgKnownLogo(channel){
   const name=String(channel.name||'').replace(/\s*\((?:Nguồn|Source)\s*\d+\)\s*$/i,'').trim().toLocaleLowerCase('vi-VN');
   const known={"vtv1":"VTV1.png","vtv2":"VTV2.png","vtv3":"VTV3.png","vtv4":"VTV4.png","vtv5":"VTV5.png","vtv5 tây nam bộ":"VTV5_TNB.png","vtv5 tây nguyên":"VTV5_TN.png","vtv6":"VTV6.png","vtv7":"VTV7.png","vtv8":"VTV8.png","vtv9":"VTV9.png","vtv10":"VTV10.png","vietnam today":"VTV_VietnamToday.png"};
@@ -374,7 +375,7 @@
    end:new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()};
  }
  function renderEPG(){
-  const root=$('#epgGuide');if(!root)return;root.replaceChildren();
+  const root=$('#epgGuide');if(!root)return;
   const clock=Date.now(),day=currentEPGDay(clock),dayKey=String(day.start);
   if(expandedEPGDay!==dayKey){expandedEPGChannels.clear();expandedEPGDay=dayKey;}
   const filter=String($('#epgSearch')?.value||'').trim().toLocaleLowerCase('vi-VN');
@@ -382,6 +383,15 @@
   const matched=channels.filter(c=>!filter||(String(c.name||'')+' '+String(c.tvgId||'')).toLocaleLowerCase('vi-VN').includes(filter))
    .map(c=>({channel:c,items:guideLib.find(guide,c).filter(p=>Number.isFinite(p.start)&&Number.isFinite(p.end)&&p.start<day.end&&p.end>day.start)
     .sort((a,b)=>a.start-b.start)})).filter(x=>x.items.length);
+  // Preserve decoded logos and expanded rows on mobile when the guide,
+  // visible channels, filter and programme boundaries have not changed.
+  const mobile=document.documentElement.dataset.iptvDevice==='mobile';
+  const signature=mobile?JSON.stringify([dayKey,filter,updatedAt,guide.offsetMinutes,guide.manualMappings,
+   channels.map(c=>[c.id,c.url,c.name,c.tvgId,c.logo,c.catchupSource]),
+   matched.map(({channel,items})=>[channel.id,items.length,items.findIndex(p=>p.start<=clock&&p.end>clock),items.filter(p=>p.end<clock).length])]):null;
+  if(mobile&&root.childElementCount&&epgViewGuide===guide&&epgViewSignature===signature)return;
+  epgViewGuide=mobile?guide:null;epgViewSignature=signature;
+  root.replaceChildren();
   const count=matched.reduce((n,x)=>n+x.items.length,0);
   const dayLabel=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(clock));
   const summary=$('#epgSummary');
