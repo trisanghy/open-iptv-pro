@@ -68,6 +68,7 @@
     const lastId = available.some(ch => ch.id === savedId) ? savedId : (available[0]?.id || '');
     if (!lastId) return;
     started = true;
+    window.performance?.mark?.('oip:resume-requested');
     video.defaultMuted = !audioEnabled();
     video.muted = !audioEnabled();
     video.preload = 'auto';
