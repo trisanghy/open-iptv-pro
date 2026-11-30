@@ -289,7 +289,8 @@
    const play=button('','web-hub-play');play.setAttribute('aria-label','Phát '+c.name);
    const art=doc.createElement('span');art.className='web-hub-art';art.textContent=String(c.name||'TV').slice(0,3).toUpperCase();
    if(typeof c.logo==='string'&&/^https?:\/\//i.test(c.logo)){
-    const img=doc.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.setAttribute('fetchpriority','low');
+    const img=doc.createElement('img');// Request displayed logos concurrently through the browser scheduler; keep decoding off the render path.
+     img.alt='';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.setAttribute('fetchpriority','auto');
     img.onerror=()=>{if(img.parentNode===art)art.textContent=String(c.name||'TV').slice(0,3).toUpperCase();};
     art.replaceChildren(img);img.src=c.logo;
    }
