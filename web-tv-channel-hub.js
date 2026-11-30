@@ -173,7 +173,7 @@
    let index=0;
    tiles.setAttribute('aria-busy','true');
    const appendBatch=()=>{
-    if(renderId!==tileRenderId)return;
+    if(renderId!==tileRenderId||doc.hidden||!doc.getElementById('page-tv')?.classList.contains('active-page')){if(renderId===tileRenderId){lastRenderSignature='';tiles.removeAttribute('aria-busy');}return;}
     const frag=doc.createDocumentFragment(),end=Math.min(index+BATCH_SIZE,channels.length);
     for(;index<end;index++)frag.append(tile(channels[index]));
     tiles.append(frag);
@@ -212,7 +212,9 @@
     if(tiles.childNodes.length)tiles.replaceChildren();
     return;
    }
-   if(!api())return;
+   if(!api()||doc.hidden||!doc.getElementById('page-tv')?.classList.contains('active-page')){
+    ++tileRenderId;lastRenderSignature='';tiles.removeAttribute('aria-busy');return;
+   }
    if(hub.classList.contains('web-ai-active'))return;
    const all=allChannels(),s=store(),searchGuide=search.trim()?root.IPTVExtras?.getGuide?.()||null:null;
    const signature=renderSignature(all,s,[tab,chip,groupName,sort,view,search,expanded],currentLang());
