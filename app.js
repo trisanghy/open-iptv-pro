@@ -93,16 +93,16 @@
    if(!prepared){renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);}
    window.IPTVProAdvanced?.onPage?.(p,last);
    window.IPTVDVR?.onPage?.(p);
-   window.IPTVCollectorUI?.refresh?.();
+   if(p==='sources')window.IPTVCollectorUI?.refresh?.();
   };
   const mobile=document.documentElement.dataset.iptvDevice==='mobile'&&!document.hidden;
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if(mobile&&last!==p&&typeof requestAnimationFrame==='function'){
+  if(mobile&&!reduced&&last!==p&&typeof requestAnimationFrame==='function'){
    // Logo-bearing views are prepared before motion. Other work stays deferred;
    // a newer tab cancels this scheduled work.
    requestAnimationFrame(()=>{
     if(token!==mobileRouteGeneration)return;
-    mobileRouteTimer=setTimeout(()=>{mobileRouteTimer=null;run();},reduced?0:MOBILE_TAB_DURATION+5);
+    mobileRouteTimer=setTimeout(()=>{mobileRouteTimer=null;run();},MOBILE_TAB_DURATION+5);
    });
   }else run();
  }
@@ -121,6 +121,11 @@
   });
   // Preserve the active page on repeated taps; avoid waking PiP observers.
   $$('.page').forEach(x=>x.classList.toggle('active-page',x===target));
+  // Media cleanup is never deferred or cancelled by decorative animation.
+  if(last!==p){
+   window.IPTVProAdvanced?.onRouteChange?.(p,last);
+   document.dispatchEvent(new CustomEvent('openiptv:routechange',{detail:{page:p,previous:last}}));
+  }
   $('#pageTitle').textContent=({tv:'Xem truyền hình',fav:'Kênh yêu thích',shots:'Ảnh chụp kênh',sources:'Quản lý nguồn',discovery:'Smart Discovery',doctor:'Smart IPTV Doctor 3.0',health:'Sức khỏe kênh',folders:'Thư mục kênh',epg:'Lịch phát sóng EPG',settings:'Cài đặt'})[p]||'Open IPTV Pro';
   const prepare=document.documentElement.dataset.iptvDevice==='mobile'&&!document.hidden&&last!==p&&['fav','epg'].includes(p);
   if(prepare){renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);}
