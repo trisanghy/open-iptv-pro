@@ -287,18 +287,29 @@
    root.append(row);
  });}
  function renderLiveProgress(item,clock){
-  const root=$('#epgLiveProgress'),bar=$('#epgLiveTrack');
-  if(!root||!bar)return;
   const valid=Number.isFinite(item?.start)&&Number.isFinite(item?.end)&&item.end>item.start&&clock>=item.start&&clock<item.end;
-  root.hidden=!valid;
-  if(!valid){bar.value=0;bar.removeAttribute('aria-valuetext');$('#epgLiveElapsed').textContent='';$('#epgLiveRemaining').textContent='';return;}
-  const elapsed=clock-item.start,remaining=item.end-clock;
-  const percent=Math.max(0,Math.min(100,elapsed/(item.end-item.start)*100));
+  const elapsed=valid?clock-item.start:0,remaining=valid?item.end-clock:0;
+  const percent=valid?Math.max(0,Math.min(100,elapsed/(item.end-item.start)*100)):0;
   const format=minutes=>minutes>=60?Math.floor(minutes/60)+' giờ '+minutes%60+' phút':minutes+' phút';
-  const left='Đã phát '+format(Math.floor(elapsed/60000));
-  const right='Còn '+format(Math.ceil(remaining/60000));
-  bar.value=percent;bar.setAttribute('aria-valuetext',left+', '+right);
-  $('#epgLiveElapsed').textContent=left;$('#epgLiveRemaining').textContent=right;
+  const left=valid?'Đã phát '+format(Math.floor(elapsed/60000)):'';
+  const right=valid?'Còn '+format(Math.ceil(remaining/60000)):'';
+  for(const prefix of ['epgLive','fsEpgLive']){
+   const root=$('#'+prefix+'Progress'),bar=$('#'+prefix+'Track');
+   if(!root||!bar)continue;
+   root.hidden=!valid;bar.value=percent;
+   if(valid)bar.setAttribute('aria-valuetext',left+', '+right);else bar.removeAttribute('aria-valuetext');
+   $('#'+prefix+'Elapsed').textContent=left;$('#'+prefix+'Remaining').textContent=right;
+  }
+ }
+ function renderFullscreenProgramme(now,next,title,detail,time){
+  const name=$('#fsEpgNowName'),schedule=$('#fsEpgNowTime'),following=$('#fsEpgNextName');
+  if(!name||!schedule||!following)return;
+  const label=now?[title(now),detail(now)].filter(Boolean).join(' · '):'Chưa có EPG';
+  name.textContent=label;name.title=label;
+  schedule.textContent=now?time(now.start)+' – '+time(now.end):'';
+  following.textContent=next?'Tiếp: '+[title(next),detail(next)].filter(Boolean).join(' · '):'';
+  following.title=following.textContent;
+  following.hidden=!next;
  }
  function renderNow(){
   const target=$('#epgNowText');if(!target)return;
@@ -322,13 +333,14 @@
    element.textContent=detail;element.hidden=!detail;element.title=detail;
   };
   if(!c){
-   renderLiveProgress(null,Date.now());
+   renderLiveProgress(null,Date.now());renderFullscreenProgramme(null,null,displayTitle,detailText,time);
+   if($('#fsEpgNowName'))$('#fsEpgNowName').textContent='Chưa chọn kênh';
    target.textContent='Chọn kênh để xem chương trình hiện tại';
    if(nowName)nowName.textContent='Chưa chọn kênh';if(nowTime)nowTime.textContent='—';
    if(nextName)nextName.textContent='Chưa có lịch tiếp theo';if(nextTime)nextTime.textContent='—';renderDetail(nowDetails,null);renderDetail(nextDetails,null);return;
   }
   const clock=Date.now(),{now,next}=guideLib.current(guide,c,clock);
-  renderLiveProgress(now,clock);
+  renderLiveProgress(now,clock);renderFullscreenProgramme(now,next,displayTitle,detailText,time);
   target.textContent=now?`${time(now.start)}–${time(now.end)} · ${displayTitle(now)}${detailText(now)?' — '+detailText(now):''}${next?'  |  Tiếp: '+displayTitle(next)+(detailText(next)?' — '+detailText(next):''):''}`:'Chưa có EPG khớp với '+c.name;
   if(nowName){nowName.textContent=displayTitle(now)||'Chưa có EPG';nowName.title=now?.title||'Chưa có thông tin chương trình';}
   if(nowTime)nowTime.textContent=now?`${time(now.start)} – ${time(now.end)}`:'—';
