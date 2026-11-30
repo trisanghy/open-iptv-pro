@@ -1,5 +1,5 @@
-/* Mobile-only: long press anywhere on a folder or channel for 800ms.
-   No drag handles, no extra three-line icons. A normal swipe still scrolls. */
+/* Touch sorting: hold a folder or channel for 700ms.
+   A normal swipe cancels the hold; dedicated logo/icon handles reserve touch. */
 html[data-iptv-device="mobile"] body #page-tv #channelList .channel-move{
  display:none!important;
 }
