@@ -130,7 +130,9 @@
   const video=()=>doc.getElementById?.('video');
   const page=()=>doc.querySelector?.('.sidebar .nav[data-page].active')?.dataset?.page||
     (doc.getElementById?.('page-tv')?.classList?.contains?.('active-page')?'tv':null);
-  const moreOpen=()=>doc.getElementById?.('iptvMobileMoreOverlay')?.hidden===false;
+  const moreOverlay=()=>doc.getElementById?.('iptvMobileMoreOverlay');
+  const moreOpen=()=>moreOverlay()?.hidden===false;
+  const moreClosing=()=>moreOverlay()?.dataset?.motion==='closing';
   const inPiP=v=>!!v&&(doc.pictureInPictureElement===v||v.webkitPresentationMode==='picture-in-picture');
   const onTV=()=>page()==='tv'&&!moreOpen()&&doc.visibilityState!=='hidden';
   let pending=null,routeIntent=null,resumeWhenBack=false;
@@ -184,16 +186,21 @@
   doc.addEventListener('click',event=>{
    const t=event.target?.closest?.('.nav[data-page], [data-mobile-more-page], [data-mobile-more-close], [data-mobile-more-click], #iptvMobileMoreTrigger');
    if(!t)return;
-   // The More backdrop, close button and utility actions also return to TV.
-   // Resume during their *click* so Safari retains user activation.
-   if(t.dataset?.mobileMoreClose!==undefined||t.dataset?.mobileMoreClick!==undefined){
+   // Utility actions can return to TV immediately; ordinary sheet closure
+   // waits until the visual transition is complete.
+   if(t.dataset?.mobileMoreClose!==undefined){
+    // Keep native PiP stable throughout the closing animation. The hidden
+    // observer restores inline playback only when the sheet really closes.
+    return;
+   }
+   if(t.dataset?.mobileMoreClick!==undefined){
     if(page()==='tv'&&moreOpen())returnToTV(true);
     return;
    }
    if(t.id==='iptvMobileMoreTrigger'){
     if(page()==='tv'){
-     if(moreOpen())returnToTV(true);
-     else{routeIntent='more';startPiP();}
+     if(!moreOpen()||moreClosing()){routeIntent='more';startPiP();}
+     // A regular close is handled when the sheet is actually hidden.
     }
     return;
    }
@@ -221,7 +228,7 @@
     else{routeIntent=moreOpen()?'more':page();startPiP();}
    });
    observer.observe(tv,{attributes:true,attributeFilter:['class']});
-   const overlay=doc.getElementById?.('iptvMobileMoreOverlay');
+   const overlay=moreOverlay();
    if(overlay)observer.observe(overlay,{attributes:true,attributeFilter:['hidden']});
   }
   const v=video();
