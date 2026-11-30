@@ -1,0 +1,700 @@
+/* Generated from the following original Web UI stylesheets, in cascade order.
+ * Regenerate this bundle whenever any listed source changes.
+ * player-ux.css 6bfb87d12ae81b0ffdda4da8850d6230a1ae3d51
+ * settings-v42317.css 23856ca7f6a0ee7a9827cd9339561113ef88afc4
+ * sidebar-link-picker-v42329.css 6d97197db00eba62541926d0f8789bff9977abd5
+ * video-layout-fix-v42330.css 9536ce41016a324d9220c45d33e1a3bf89ee983d
+ * channel-panel-compact-v42333.css c75323f3f0b150222d69e82d1aab0301276e5a31
+ * sidebar-channel-align-v42334.css 9be3e557fffdabf37f6214327fd1ad17c70e79fb
+ * player-two-row-v42335.css f78223ec26429cf6e03fdcc169950e4aec29e2fd
+ */
+
+/* --- player-ux.css --- */
+/* Core player controls: identical circular action buttons across ALL 11 themes. */
+#page-tv .controls :is(#prevBtn,#playBtn,#stopBtn,#nextBtn,#shotBtn,#fullscreenBtn){
+ width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+ flex:0 0 42px!important;padding:0!important;border-radius:50%!important;
+ display:inline-grid!important;place-items:center!important;line-height:1!important;
+ box-sizing:border-box!important;font-size:19px!important;transform:none!important;
+}
+#page-tv .controls #playBtn{font-size:22px!important;font-weight:700!important}
+#page-tv .controls{align-items:center!important}
+#page-tv .controls :is(#prevBtn,#playBtn,#stopBtn,#nextBtn):focus-visible{outline:2px solid var(--accent,#ff4e9e);outline-offset:3px}
+.video-seekbar{display:flex;align-items:center;gap:10px;padding:13px 5px 2px;font-size:12px;min-width:0;color:var(--text,#eee)}
+.video-seekbar[hidden]{display:none!important}
+.video-seekbar input[type=range]{flex:1;width:auto;min-width:60px;accent-color:var(--accent,#ff4e9e)}
+.video-seek-hint{font-size:11px;opacity:.75;white-space:nowrap}
+.fullscreen-ux{display:none!important}
+.player-box:fullscreen{padding:0!important;background:#000!important}
+.player-box:fullscreen video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:var(--iptv-video-fit,contain)!important}
+.player-box:fullscreen .fullscreen-ux{
+ display:flex!important;position:absolute!important;z-index:300!important;
+ bottom:max(18px,env(safe-area-inset-bottom,0px))!important;left:3%!important;right:3%!important;
+ align-items:center!important;gap:12px!important;min-height:64px!important;padding:10px 16px!important;
+ background:rgba(10,12,20,.77)!important;backdrop-filter:blur(18px)!important;
+ border:1px solid rgba(255,255,255,.17)!important;border-radius:20px!important;
+ transition:opacity .2s ease, transform .2s ease!important;opacity:1!important;pointer-events:auto!important;
+ color:#fff!important;
+}
+.player-box:fullscreen .fullscreen-ux button{
+ width:42px!important;height:42px!important;min-width:42px!important;border-radius:50%!important;
+ background:rgba(255,255,255,.12)!important;border:0!important;color:white!important;font-size:18px!important;
+ padding:0!important;display:grid!important;place-items:center!important;cursor:pointer!important;
+}
+.player-box:fullscreen .fullscreen-ux #fsPlay{background:var(--accent,#ff4e9e)!important;color:#151018!important}
+.player-box:fullscreen .fullscreen-ux #fsSeek{flex:1!important;width:auto!important;min-width:40px!important;accent-color:var(--accent,#ff4e9e)!important}
+.player-box:fullscreen .fullscreen-ux .fs-channel{max-width:22vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700}
+.player-box:fullscreen .fullscreen-ux .fs-clock{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.player-box:fullscreen.player-idle .fullscreen-ux{opacity:0!important;pointer-events:none!important;transform:translateY(12px)!important}
+.player-box:fullscreen.player-idle{cursor:none!important}
+.player-box:fullscreen .empty-player{pointer-events:auto}
+@media(max-width:1050px){
+ #page-tv .controls :is(#prevBtn,#playBtn,#stopBtn,#nextBtn,#shotBtn,#fullscreenBtn){width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex-basis:36px!important}
+ .video-seek-hint{display:none}
+ .player-box:fullscreen .fullscreen-ux{gap:7px!important;left:1%!important;right:1%!important}
+ .player-box:fullscreen .fullscreen-ux .fs-channel{display:none}
+}
+
+
+/* --- settings-v42317.css --- */
+
+/* v4.23.20 - single Color Wheel; standard appearance mode boxes and persistent sidebar toggle. */
+#appearanceSettings .settings-accordion-content {display:block}
+#appearanceSettings .appearance-switch{margin:13px 0 12px}
+.accent-settings{border-top:1px solid var(--edge);margin-top:18px;padding-top:18px}
+.accent-settings-heading{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.accent-settings-heading strong{font-size:15px}
+.accent-settings-heading small{color:var(--muted);font-size:12px}
+/* HSV wheel is shared with the existing native color picker and saved accent setting. */
+.appearance-wheel-controls{display:flex;align-items:center;gap:28px;max-width:850px;padding:19px 20px;border:1px solid var(--edge);background:var(--surface);border-radius:16px}
+.appearance-wheel-controls .color-wheel{width:210px;height:210px;flex:0 0 210px;outline-offset:8px}
+.appearance-wheel-controls .wheel-hole{inset:42px!important}
+.appearance-wheel-controls .color-choices{gap:13px;min-width:200px;max-width:500px}
+.appearance-wheel-controls .color-choices label{color:var(--text)}
+.appearance-wheel-controls .color-choices button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.appearance-wheel-controls .color-presets{display:flex;gap:8px;flex-wrap:wrap}
+.appearance-wheel-controls .color-presets button{width:31px;height:31px;min-height:31px;min-width:31px;border:2px solid transparent;box-shadow:inset 0 0 0 1px #fff4,0 0 0 1px var(--edge);border-radius:50%;transition:transform .12s ease}
+.appearance-wheel-controls .color-presets button:hover{transform:scale(1.10)}
+.appearance-wheel-controls .color-presets button.selected{border-color:var(--text);box-shadow:0 0 0 2px var(--accent)}
+.appearance-wheel-controls .color-choices>small{margin:0;font-size:12px;color:var(--muted)}
+.appearance-wheel-controls .accent-preview-sample{display:flex;align-items:center;gap:12px;min-width:220px;max-width:100%;border:1px solid var(--accent-preview,#bc7cff);border-radius:11px;background:color-mix(in srgb,var(--accent-preview,#bc7cff) 12%,var(--surface2));padding:12px 15px}
+.appearance-wheel-controls .accent-preview-sample>span{display:grid;place-items:center;width:37px;height:37px;background:var(--accent-preview,#bc7cff);color:#15151f;border-radius:9px}
+.appearance-wheel-controls .accent-preview-sample strong,.appearance-wheel-controls .accent-preview-sample small{display:block}
+.appearance-wheel-controls .accent-preview-sample small{margin-top:4px;color:var(--muted)}
+.appearance-wheel-controls .accent-custom-label input[type=color]{width:56px;height:38px;cursor:pointer}
+@media(max-width:730px){.appearance-wheel-controls{flex-direction:column;align-items:stretch}.appearance-wheel-controls .color-wheel{margin:auto}.appearance-wheel-controls .color-choices{max-width:none}}
+.configuration-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.settings-choice-group{min-width:0;display:flex;align-content:flex-start;flex-wrap:wrap;gap:7px;background:var(--surface);border:1px solid var(--edge);border-radius:12px;padding:14px}
+.settings-choice-group legend{font-weight:750;float:left;width:100%;padding:0;margin-bottom:10px}
+.settings-choice-group label{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--edge);border-radius:9px;padding:9px 11px;background:var(--surface2);color:var(--text);min-width:47px;white-space:nowrap}
+/* Keep native radio focus and screen-reader behavior without painting a second oversized box.
+   Theme-wide input rules previously made these black overlapping blocks. */
+.settings-card .settings-choice-group label{position:relative;min-width:0;flex:0 1 auto;}
+.settings-card .settings-choice-group input[type="radio"]{position:absolute!important;left:50%!important;top:50%!important;width:1px!important;height:1px!important;min-width:1px!important;max-width:1px!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;appearance:none!important;pointer-events:none!important;clip-path:inset(50%)!important;overflow:hidden!important}
+.settings-card .settings-choice-group label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.settings-card .settings-choice-group label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--surface2));font-weight:750}
+.settings-card .settings-choice-group label:has(input:checked)::after{content:'✓';font-size:12px;color:var(--accent);margin-left:3px}
+
+.settings-choice-group label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--surface2));font-weight:750}
+.settings-choice-group label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.settings-choice-group small{display:block;flex:1 0 100%;font-size:11px;color:var(--muted);margin-top:7px}
+@media(max-width:1250px){.configuration-choices{grid-template-columns:1fr}}
+@media(max-width:690px){.configuration-choices{grid-template-columns:1fr}}
+
+/* 4.23.19: sidebar can be collapsed regardless of visual preset, including horizontal modes. */
+html[data-sidebar-visible="false"] .app-shell > #appSidebar{display:none!important}
+html[data-sidebar-visible="false"] #sidebarToggleBtn{left:0!important;right:auto!important;top:50%;}
+html[data-ui-style="cinema"] #sidebarToggleBtn,
+html[data-ui-style="glass"] #sidebarToggleBtn,
+html[data-ui-style="swiss"] #sidebarToggleBtn{top:11px;left:auto!important;right:8px!important;transform:none;border-radius:10px;width:33px;height:35px;border:1px solid var(--edge)}
+html[data-sidebar-visible="false"][data-ui-style="cinema"] #sidebarToggleBtn,
+html[data-sidebar-visible="false"][data-ui-style="glass"] #sidebarToggleBtn,
+html[data-sidebar-visible="false"][data-ui-style="swiss"] #sidebarToggleBtn{left:8px!important;right:auto!important;top:8px;}
+/* Appearance selection follows the single Color Wheel accent, no independent box color preference. */
+#appearanceSettings .appearance-display-boxes label:has(input:checked){border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 18%,var(--surface2))!important;color:var(--text)!important}
+#appearanceSettings .appearance-display-boxes input:checked{accent-color:var(--accent)!important}
+@media(max-width:760px){.configuration-choices{grid-template-columns:1fr!important}.settings-choice-group{padding:12px!important}}
+
+
+/* --- sidebar-link-picker-v42329.css --- */
+/* v4.23.29 • Rust-style icon rail: never hide sidebar; hamburger stays inside it. */
+#appShell > #appSidebar {
+ position:relative!important;
+ transition:width .16s ease,min-width .16s ease;
+}
+#appSidebar > #sidebarToggleBtn {
+ position:absolute!important; z-index:50!important; top:19px!important; right:12px!important;
+ left:auto!important; transform:none!important; width:43px!important; height:43px!important;
+ padding:0!important; display:grid!important; place-items:center!important;
+ font-size:21px!important; line-height:1!important; font-weight:600!important;
+ background:var(--surface2,#142535)!important; border:1px solid var(--edge,#2b4151)!important;
+ border-radius:13px!important; color:var(--text,#e9f2ff)!important;
+ box-shadow:none!important;
+}
+#appSidebar > #sidebarToggleBtn:hover {border-color:var(--accent,#bc7cff)!important; background:color-mix(in srgb,var(--accent,#bc7cff) 12%,var(--surface2,#142535))!important}
+#appSidebar > #sidebarToggleBtn:focus-visible {outline:2px solid var(--accent,#bc7cff);outline-offset:3px}
+html[data-sidebar-visible="true"]:not([data-ui-style="cinema"]):not([data-ui-style="glass"]):not([data-ui-style="swiss"]) #appSidebar {
+ width:280px!important;min-width:280px!important;flex:0 0 280px!important;
+}
+html[data-sidebar-visible="true"] #appSidebar .brand {padding-right:45px!important; min-height:72px;}
+html[data-sidebar-visible="true"] #appSidebar .brand > div:last-child {min-width:0!important; overflow:hidden!important;}
+html[data-sidebar-visible="true"] #appSidebar .brand b {font-size:clamp(14px,1.25vw,19px)!important;white-space:nowrap;}
+html[data-sidebar-visible="true"] #appSidebar .brand small {letter-spacing:0.7px!important;white-space:nowrap;}
+/* Keep the existing SVG icon semantics and apply the colorful Rust-style tiles. */
+#appSidebar .nav > .macos-nav-symbol {display:grid!important;place-items:center!important;flex:0 0 35px!important;width:35px!important;height:35px!important;border-radius:11px!important;background:rgba(var(--nav-rgb,160,180,220),.14)!important;color:rgb(var(--nav-rgb,160,180,220))!important}
+#appSidebar .nav .apple-ui-symbol {width:21px!important;height:21px!important}
+html[data-sidebar-visible="false"] .app-shell {flex-direction:row!important}
+html[data-sidebar-visible="false"] .app-shell > #appSidebar {
+ display:flex!important;flex:none!important;flex-direction:column!important;
+ width:78px!important;min-width:78px!important;max-width:78px!important;
+ height:100vh!important;min-height:100vh!important;
+ padding:14px 0 14px!important; gap:4px!important; align-items:center!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ border-right:1px solid var(--edge,#263745)!important;
+ border-bottom:0!important;
+ scrollbar-width:none;
+}
+html[data-sidebar-visible="false"] #appSidebar::-webkit-scrollbar {display:none}
+html[data-sidebar-visible="false"] #appSidebar > #sidebarToggleBtn {
+ left:50%!important;right:auto!important;top:16px!important;
+ transform:translateX(-50%)!important;
+ width:45px!important;height:45px!important;
+}
+html[data-sidebar-visible="false"] #appSidebar .brand,
+html[data-sidebar-visible="false"] #appSidebar .aside-caption,
+html[data-sidebar-visible="false"] #appSidebar .sidebar-bottom {display:none!important}
+html[data-sidebar-visible="false"] #appSidebar .nav {
+ display:flex!important;justify-content:center!important;align-items:center!important;
+ flex:none!important;width:50px!important;min-width:50px!important;
+ height:50px!important;min-height:50px!important;
+ margin:0 auto 14px!important;padding:0!important;
+ border-radius:10px!important;
+ font-size:0!important;line-height:0!important;letter-spacing:0!important;gap:0!important;
+ overflow:hidden!important;white-space:nowrap!important;
+}
+html[data-sidebar-visible="false"] #appSidebar .nav[data-page="tv"] {margin-top:60px!important}
+html[data-sidebar-visible="false"] #appSidebar .nav > .macos-nav-symbol {
+ width:36px!important;height:36px!important;flex:0 0 36px!important;
+ line-height:normal!important;font-size:18px!important;
+}
+html[data-sidebar-visible="false"] #appSidebar .nav > small {display:none!important}
+html[data-sidebar-visible="false"] #appSidebar .nav.active {
+ background:color-mix(in srgb,var(--accent,#bc7cff) 16%,var(--surface2,#142535))!important;
+ border:1px solid color-mix(in srgb,var(--accent,#bc7cff) 48%,transparent)!important;
+}
+html[data-sidebar-visible="false"] #appSidebar + .main {min-width:0!important;flex:1 1 auto!important}
+/* In normally-horizontal themes, the compact icon rail still remains vertical. */
+html[data-sidebar-visible="false"] #appSidebar .nav {text-align:center!important}
+/* The chosen stream control belongs in the top metadata row, before the star. */
+.player-control-card .playing-info {display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important}
+.player-control-card .playing-channel-text {min-width:0!important;flex:1 1 180px!important;overflow:hidden}
+.player-control-card .playing-channel-text b,.player-control-card .playing-channel-text small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.player-control-card .manual-link-picker {display:flex;align-items:center;gap:9px;min-width:0;flex:0 1 300px;margin-left:auto}
+.player-control-card .manual-link-picker label {font-size:12px;font-weight:650;color:var(--muted,#9db1c0);white-space:nowrap}
+.player-control-card #manualStreamSelect {
+ min-width:120px;width:100%;max-width:320px;height:39px;padding:7px 27px 7px 10px;
+ border:1px solid var(--edge,#354957);border-radius:10px;
+ background:var(--surface2,#172432);color:var(--text,#f0f4fa);
+ font-size:12px;cursor:pointer;text-overflow:ellipsis;
+}
+.player-control-card #manualStreamSelect:disabled {opacity:.52;cursor:not-allowed}
+.player-control-card #manualStreamSelect:focus-visible {outline:2px solid var(--accent,#bc7cff);outline-offset:2px}
+.player-control-card .favorite-current {flex:0 0 auto;margin-left:0!important}
+@media(max-width:1060px) {
+ .player-control-card .manual-link-picker {flex-basis:205px}
+ .player-control-card .manual-link-picker label {display:none}
+}
+@media(max-width:760px) {
+ .player-control-card .playing-info {flex-wrap:wrap}
+ .player-control-card .manual-link-picker {flex:1 1 100%;order:3;margin-left:0}
+ .player-control-card .manual-link-picker label {display:inline}
+ .player-control-card .favorite-current {margin-left:auto!important}
+}
+
+html[data-sidebar-visible="false"] #appSidebar .nav > .macos-nav-symbol {border-radius:8px!important;}
+html[data-sidebar-visible="false"] #appSidebar > #sidebarToggleBtn {border-radius:10px!important;font-size:15px!important;}
+
+/* v4.23.34 collapsed sidebar tuning */
+html[data-sidebar-visible="false"] #appSidebar{align-items:center!important;justify-content:flex-start!important;}
+html[data-sidebar-visible="false"] #appSidebar > #sidebarToggleBtn{display:grid!important;place-items:center!important;margin:0 auto!important;font-size:18px!important;}
+html[data-sidebar-visible="false"] #appSidebar .nav{margin-left:auto!important;margin-right:auto!important;display:grid!important;place-items:center!important;}
+html[data-sidebar-visible="false"] #appSidebar .nav > .macos-nav-symbol{display:grid!important;place-items:center!important;margin:0 auto!important;}
+html[data-sidebar-visible="false"] #appSidebar .nav.active{box-shadow:none!important;}
+
+
+/* --- video-layout-fix-v42330.css --- */
+/* v4.23.30 - zero-obstruction video surfaces and sidebar toggle adjacent to logo */
+/* A separate regular control panel for all presets, rather than controls on video. */
+#page-tv .player-control-card { position:relative!important; inset:auto!important; z-index:auto!important; flex:0 0 auto!important; min-width:0!important; max-width:100%!important; transform:none!important; }
+#page-tv .watch-panel { min-width:0!important; }
+#page-tv .player-box { isolation:isolate; }
+#page-tv .player-box > .player-control-card { display:none!important; } /* Guard against an older theme reparenting DOM. */
+#page-tv .player-control-card .controls { flex-wrap:wrap!important; gap:clamp(6px,.75vw,12px)!important; row-gap:8px!important; min-width:0!important; }
+#page-tv .player-control-card .view-mode {min-width:0; max-width:100%;}
+#page-tv .player-control-card .view-mode select {max-width:100%;}
+#page-tv .player-control-card .manual-link-picker { min-width:0!important; }
+#page-tv .player-control-card .manual-link-picker select { max-width:100%!important; }
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .player-control-card {
+ grid-area:controls!important; position:relative!important; inset:auto!important;
+ width:100%!important; height:auto!important; z-index:auto!important;
+ border-radius:var(--ui-radius,14px)!important;
+ background:var(--ui-card,#172030)!important; border:1px solid var(--ui-stroke,#354050)!important;
+ box-shadow:none!important; backdrop-filter:none!important; color:var(--text,#eaf2f7)!important;
+}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .player-box { max-width:100%!important; min-width:0!important; overflow:hidden!important; }
+/* Horizontal-navigation presets: position ☰ immediately after logo, NOT at end/on top of a nav item. */
+html[data-sidebar-visible="true"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="swiss"]) #appSidebar > #sidebarToggleBtn {
+ position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+ transform:none!important;flex:0 0 42px!important;width:42px!important;height:42px!important;
+ margin:0 12px 0 0!important;order:0!important;align-self:center!important;
+}
+html[data-sidebar-visible="true"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="swiss"]) #appSidebar .brand {
+ flex:0 0 auto!important; min-width:0!important; padding-right:12px!important; padding-bottom:0!important; min-height:0!important;
+}
+html[data-sidebar-visible="true"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="swiss"]) #appSidebar .nav {flex:0 0 auto!important;}
+/* Fullscreen: video occupies its OWN zone above an auto-hiding bottom toolbar.
+   When the toolbar appears video is resized, never covered. */
+#playerBox:fullscreen {
+ --fullscreen-toolbar-height:clamp(64px,9vh,82px);
+ display:block!important; background:#000!important; border:0!important;
+ width:100vw!important;height:100vh!important;max-height:none!important;
+ min-height:0!important;aspect-ratio:auto!important;overflow:hidden!important;
+}
+#playerBox:fullscreen > video {
+ left:0!important;top:0!important;right:0!important;bottom:auto!important;
+ width:100%!important;height:calc(100% - var(--fullscreen-toolbar-height))!important;
+ max-height:none!important;object-fit:var(--iptv-video-fit,contain)!important;transition:height .18s ease!important;
+}
+#playerBox:fullscreen > .fullscreen-ux {
+ position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
+ width:100%!important;height:var(--fullscreen-toolbar-height)!important;min-height:0!important;
+ padding:8px clamp(12px,2vw,30px)!important;margin:0!important;border:0!important;
+ border-top:1px solid #ffffff2b!important;border-radius:0!important;background:#10151f!important;
+ box-shadow:none!important;backdrop-filter:none!important;transition:opacity .18s ease!important;
+}
+#playerBox:fullscreen.player-idle > .fullscreen-ux {opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:none!important;}
+#playerBox:fullscreen.player-idle > video {height:100%!important;}
+/* Fullscreen itself may be launched in any theme. Show only the ONE dedicated control strip. */
+#playerBox:fullscreen > .player-control-card {display:none!important;}
+#playerBox:fullscreen .empty-player {max-height:calc(100% - var(--fullscreen-toolbar-height))!important;}
+@media(max-width:720px){
+ #page-tv .player-control-card .controls {gap:7px!important;}
+ #playerBox:fullscreen .fullscreen-ux {gap:6px!important;padding-inline:10px!important;}
+ #playerBox:fullscreen .fullscreen-ux button {width:35px!important;height:35px!important;min-width:35px!important;}
+}
+/* Broadcast Studio historically redeclares its screenshot rack after base grid.
+   Its fifth row MUST include the control region, otherwise CSS creates a 4px
+   implicit grid column and the video effectively disappears. */
+html[data-ui-style="broadcast"] #page-tv .tv-layout {
+ grid-template-areas:
+  "channels strip guide"
+  "channels video guide"
+  "channels controls guide"
+  "channels time guide"
+  "channels tools tools"!important;
+ grid-template-rows:auto auto auto auto auto!important;
+}
+@media(max-width:1180px) and (min-width:761px){
+ html[data-ui-style="glass"] #page-tv .tv-layout {
+  grid-template-areas:"channels video" "channels controls" "channels guide" "channels time" "channels tools"!important;
+ }
+ html[data-ui-style="broadcast"] #page-tv .tv-layout {
+  grid-template-areas:"channels strip" "channels video" "channels controls" "channels guide" "channels time" "channels tools"!important;
+  grid-template-rows:auto auto auto auto auto auto!important;
+ }
+}
+@media(max-width:760px){
+ html[data-ui-style="cinema"] #page-tv .tv-layout {
+  grid-template-areas:"video" "controls" "guide" "strip" "time" "tools"!important;
+  grid-template-rows:auto!important;
+ }
+ html:is([data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .tv-layout {display:flex!important;flex-direction:column!important;}
+ html:is([data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv :is(.channel-panel,.player-box,.player-control-card,.advanced-timebar,.theme-guide-panel,.compact-tools,.theme-channel-strip) {
+  width:100%!important;max-width:100%!important;flex:0 0 auto!important;
+ }
+}
+
+
+/* --- channel-panel-compact-v42333.css --- */
+/* v4.23.33 — collapsed channel-list drawer: slim integrated edge tab.
+   Applied last so old style presets cannot reintroduce the 54px blank rail.
+   The video and playback controls remain separate DOM siblings. */
+#page-tv .tv-layout{position:relative;min-width:0;}
+#channelPanelShowBtn{
+  display:none; position:absolute; z-index:8; top:14px; left:0;
+  width:14px; height:118px; padding:0;
+  border-radius:0 10px 10px 0;
+  border:1px solid var(--edge,#324352); border-left:0;
+  background:var(--surface2,#142535);
+  color:var(--text,#eef6ff);
+  font-size:28px; font-weight:700; line-height:1;
+  box-shadow:none; transform:none;
+  align-items:center; justify-content:center;
+  transition:background-color .15s ease,border-color .15s ease;
+}
+#channelPanelShowBtn:hover{background:color-mix(in srgb,var(--accent,#bc7cff) 13%,var(--surface2,#142535));border-color:var(--accent,#bc7cff);}
+#channelPanelShowBtn:focus-visible{outline:2px solid var(--accent,#bc7cff);outline-offset:2px;}
+/* Critical: no extra grid column or width left behind by a hidden channel list. */
+html[data-channel-panel-visible="false"] #page-tv .channel-panel{display:none!important;}
+html[data-channel-panel-visible="false"] #page-tv .tv-layout{
+  grid-template-columns:minmax(0,1fr)!important;
+  padding-left:6px!important; /* only a slim reopening tab remains */
+  min-width:0!important;
+  gap:12px!important;
+}
+
+html[data-channel-panel-visible="false"] #page-tv .watch-panel{
+  min-width:0!important; max-width:100%!important; width:100%!important;
+}
+html[data-channel-panel-visible="false"] #page-tv .player-box{
+  width:100%!important;
+  max-width:none!important;
+  min-height:clamp(360px,58vh,680px)!important;
+  max-height:calc(100vh - 170px)!important;
+}
+html[data-channel-panel-visible="false"] #page-tv .player-control-card,
+html[data-channel-panel-visible="false"] #page-tv .advanced-timebar,
+html[data-channel-panel-visible="false"] #page-tv .theme-guide-panel{max-width:none!important;}
+
+html[data-channel-panel-visible="false"] #channelPanelShowBtn{display:flex!important;}
+/* Standard two-column skins: hidden panel goes away, video gets sole column. */
+html[data-channel-panel-visible="false"]:not([data-ui-style="cinema"]):not([data-ui-style="glass"]):not([data-ui-style="broadcast"]):not([data-ui-style="bento"]) #page-tv .tv-layout{
+  grid-template-areas:none!important;
+}
+html[data-channel-panel-visible="false"]:not([data-ui-style="cinema"]):not([data-ui-style="glass"]):not([data-ui-style="broadcast"]):not([data-ui-style="bento"]) #page-tv .watch-panel{
+  grid-column:1!important; grid-row:1!important;
+}
+/* Bento has a real strip above the video; keep it, without the absent channel column. */
+html[data-channel-panel-visible="false"][data-ui-style="bento"] #page-tv .tv-layout{
+  display:grid!important;grid-template-areas:"strip" "video"!important;
+  grid-template-rows:auto minmax(0,1fr)!important;
+}
+html[data-channel-panel-visible="false"][data-ui-style="bento"] #page-tv .theme-channel-strip{
+  grid-area:strip!important;grid-column:1!important;grid-row:1!important;
+}
+html[data-channel-panel-visible="false"][data-ui-style="bento"] #page-tv .watch-panel{
+  grid-area:video!important;grid-column:1!important;grid-row:2!important;
+}
+/* Cinema/Glass/Broadcast use display:contents for the watch-panel. Keep each
+   child in its own named area; NO extra empty tracks and NO control overlay. */
+html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .tv-layout{
+  display:grid!important;
+  grid-template-areas:"video" "controls" "guide" "strip" "time" "tools"!important;
+  grid-template-rows:auto auto auto auto auto auto!important;
+  align-items:start!important;
+}
+html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .watch-panel{
+  display:contents!important;
+}
+html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .player-box{
+  grid-area:video!important; min-width:0!important; max-width:100%!important;
+}
+html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .player-control-card{grid-area:controls!important;}
+html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .advanced-timebar{grid-area:time!important;}
+html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .theme-guide-panel{grid-area:guide!important;}
+html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .theme-channel-strip{grid-area:strip!important;}
+/* Responsive: keep single-column layout even when old CSS switches to flex. */
+@media(max-width:760px){
+ html[data-channel-panel-visible="false"]:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .tv-layout{display:grid!important;flex-direction:initial!important;}
+ html[data-channel-panel-visible="false"] #channelPanelShowBtn{height:54px;top:10px;}
+}
+/* Cinema's preexisting 'Tất cả kênh' drawer remains available, including
+   when the separate channel-panel preference is collapsed. */
+html[data-channel-panel-visible="false"][data-ui-style="cinema"][data-theme-channel-drawer="open"] #page-tv .channel-panel{
+  display:flex!important;
+}
+@media(prefers-reduced-motion:reduce){#channelPanelShowBtn{transition:none;}}
+
+/* v4.23.34 overrides: maximize playback area and keep only a hairline drawer tab */
+html[data-channel-panel-visible="false"] #page-tv .content,
+html[data-channel-panel-visible="false"] .content{padding-left:10px!important;}
+html[data-channel-panel-visible="false"] #channelPanelShowBtn{left:0!important;top:10px!important;}
+html[data-channel-panel-visible="false"] #page-tv .watch-panel > *{width:100%!important;max-width:none!important;}
+html[data-channel-panel-visible="false"] #page-tv .player-box video{width:100%!important;height:100%!important;}
+@media(max-width:760px){
+ html[data-channel-panel-visible="false"] #page-tv .player-box{min-height:280px!important;max-height:calc(100vh - 140px)!important;}
+ html[data-channel-panel-visible="false"] #channelPanelShowBtn{height:88px!important;width:12px!important;font-size:22px!important;}
+}
+
+
+/* --- sidebar-channel-align-v42334.css --- */
+/* v4.23.34 UI alignment patch 2 — compact channel drawer + regular sidebar.
+   Applied last. Do not insert controls inside the video element. */
+:root { --compact-sidebar-width:78px; --channel-button-size:45px; }
+
+/* Collapsed navigation: equal icon tiles and consistent vertical rhythm. */
+html[data-sidebar-visible="false"] #appShell > #appSidebar {
+  width:var(--compact-sidebar-width)!important;
+  min-width:var(--compact-sidebar-width)!important;
+  max-width:var(--compact-sidebar-width)!important;
+  padding:14px 0 10px!important;
+  gap:2px!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+}
+html[data-sidebar-visible="false"] #appSidebar > #sidebarToggleBtn {
+  top:16px!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  width:var(--channel-button-size)!important;
+  height:var(--channel-button-size)!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+  margin:0!important;
+  border-radius:12px!important;
+  font-size:19px!important;
+}
+html[data-sidebar-visible="false"] #appSidebar .nav {
+  width:50px!important;
+  min-width:50px!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  flex:0 0 48px!important;
+  padding:0!important;
+  margin:0 auto 5px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  border-radius:12px!important;
+}
+html[data-sidebar-visible="false"] #appSidebar .nav[data-page="tv"] { margin-top:61px!important; }
+html[data-sidebar-visible="false"] #appSidebar .nav > .macos-nav-symbol {
+  width:36px!important;
+  height:36px!important;
+  flex:0 0 36px!important;
+  display:grid!important;
+  place-items:center!important;
+  margin:0!important;
+  padding:0!important;
+  border-radius:9px!important;
+}
+html[data-sidebar-visible="false"] #appSidebar .nav .apple-ui-symbol {
+  width:24px!important;
+  height:24px!important;
+  display:block!important;
+  margin:auto!important;
+}
+
+/* Channel list header: compact, aligned and with equally sized actions. */
+#page-tv .channel-panel .panel-header {padding:14px 14px 10px!important;gap:10px!important;}
+#page-tv .channel-panel .panel-header-actions {display:flex!important;align-items:center!important;gap:6px!important; flex:0 0 auto!important;}
+#page-tv .channel-panel .panel-header h2 {line-height:1.3!important;margin:0!important;}
+#page-tv .channel-panel .panel-header p {margin:4px 0 0!important;}
+#page-tv .channel-panel :is(#channelPanelHideBtn,#refreshAllBtn) {
+  display:grid!important;
+  place-items:center!important;
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  min-height:38px!important;
+  border-radius:11px!important;
+  padding:0!important;
+  flex:0 0 38px!important;
+}
+#page-tv .channel-panel #refreshAllBtn .macos-button-icon {display:grid;place-items:center;margin:0;}
+
+/* In the hidden-list state the button uses its own slim column, never the video.
+   Its *vertical* position and height are synchronized to the ☰ control by JS.
+   This avoids 118px-tall handles and top offsets that break in other themes. */
+html[data-channel-panel-visible="false"] #page-tv .channel-panel {display:none!important;}
+html[data-channel-panel-visible="false"] #page-tv .tv-layout {
+  position:relative!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  padding-left:52px!important;
+  min-width:0!important;
+}
+html[data-channel-panel-visible="false"] #page-tv .watch-panel {min-width:0!important;max-width:100%!important;}
+html[data-channel-panel-visible="false"] #page-tv .player-box {width:100%!important;max-width:none!important;}
+html[data-channel-panel-visible="false"] #channelPanelShowBtn {
+  display:grid!important;
+  place-items:center!important;
+  position:absolute!important;
+  z-index:18!important;
+  top:var(--channel-tab-y,-2px)!important;
+  left:0!important;
+  width:var(--channel-button-size)!important;
+  height:var(--channel-button-size)!important;
+  min-width:var(--channel-button-size)!important;
+  min-height:var(--channel-button-size)!important;
+  max-width:var(--channel-button-size)!important;
+  max-height:var(--channel-button-size)!important;
+  padding:0!important;
+  margin:0!important;
+  border:1px solid var(--edge,#324352)!important;
+  border-radius:12px!important;
+  font-size:26px!important;
+  line-height:1!important;
+  color:var(--text,#eff6ff)!important;
+  background:var(--surface2,#142535)!important;
+  transform:none!important;
+  box-shadow:none!important;
+}
+html[data-channel-panel-visible="false"] #channelPanelShowBtn:hover {
+  border-color:var(--accent,#bc7cff)!important;
+  background:color-mix(in srgb,var(--accent,#bc7cff) 13%,var(--surface2,#142535))!important;
+}
+html[data-channel-panel-visible="false"] #channelPanelShowBtn:focus-visible {
+  outline:2px solid var(--accent,#bc7cff)!important;
+  outline-offset:2px!important;
+}
+/* Avoid the old responsive rule expanding the handle to 88px. */
+@media(max-width:760px){
+ html[data-channel-panel-visible="false"] #channelPanelShowBtn {height:var(--channel-button-size)!important;width:var(--channel-button-size)!important; font-size:26px!important;}
+ html[data-channel-panel-visible="false"] #page-tv .tv-layout {padding-left:52px!important;}
+}
+
+
+/* --- player-two-row-v42335.css --- */
+/* Open IPTV Pro v4.23.35 — approved two-row playback toolbar.
+   All real controls remain outside the video surface, in their existing DOM context.
+   Override older theme/density rules only within the new player toolbar. */
+#page-tv .player-control-card {
+  min-width:0!important; width:100%!important; padding:0!important; overflow:visible!important;
+  display:block!important; border-radius:17px!important;
+}
+#page-tv .control-layout-top, #page-tv .control-layout-bottom {box-sizing:border-box;min-width:0; width:100%;}
+#page-tv .control-layout-top {
+  display:grid!important;
+  grid-template-columns:minmax(170px,1.08fr) minmax(205px,1fr) minmax(225px,.99fr);
+  gap:0;align-items:center;min-height:78px;padding:6px 12px;
+  border-bottom:1px solid var(--edge,#2c3e49);
+}
+#page-tv .control-layout-top .playing-info {
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:12px!important;margin:0!important;
+  padding:5px 12px!important;border:0!important;min-width:0!important;
+  border-right:1px solid var(--edge,#2c3e49)!important;
+}
+#page-tv .control-layout-top .playing-info .small-lcd {flex:0 0 44px!important;width:44px!important;height:44px!important;}
+#page-tv .control-layout-top .playing-info .playing-channel-text {flex:1 1 auto!important;min-width:0!important;}
+#page-tv .control-layout-top .playing-info .playing-channel-text b {font-size:clamp(14px,1.15vw,18px)!important;}
+#page-tv .control-layout-top .playing-info .playing-channel-text small {font-size:clamp(10px,.9vw,12px)!important;}
+#page-tv .controls.transport-controls {
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-evenly!important;
+  gap:clamp(5px,.8vw,15px)!important;padding:2px 13px!important;margin:0!important;min-width:0!important;
+  border-right:1px solid var(--edge,#2c3e49)!important;
+}
+#page-tv .controls.transport-controls :is(#prevBtn,#stopBtn,#nextBtn) {
+  display:grid!important;place-items:center!important;
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  flex:0 0 40px!important;padding:0!important;border:0!important;border-radius:12px!important;
+  font-size:20px!important;background:transparent!important;color:var(--text,#eaf2f7)!important;
+}
+#page-tv .controls.transport-controls #playBtn {
+  display:grid!important;place-items:center!important;
+  width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
+  flex:0 0 56px!important;padding:0!important;
+  border-radius:50%!important;border:0!important;
+  background:var(--accent,#c888f6)!important;color:#1c152a!important;
+  font-size:22px!important;font-weight:800!important;
+}
+#page-tv .controls.transport-controls button:hover {filter:brightness(1.1);}
+#page-tv .output-controls {display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:clamp(4px,.75vw,13px)!important;padding:2px 10px!important;min-width:0!important;white-space:nowrap;}
+#page-tv .output-controls .control-sm {flex:0 0 auto!important;border-radius:11px!important;padding:8px 10px!important;min-height:38px!important;font-size:clamp(11px,.9vw,14px)!important;color:var(--text,#dce8ef)!important;background:transparent!important;}
+#page-tv .output-controls #castBtn {min-width:0!important;}
+#page-tv .output-controls :is(#pipBtn,#fullscreenBtn) {border:1px solid var(--edge,#2c3e49)!important;background:color-mix(in srgb,var(--surface2,#172432) 80%,transparent)!important;}
+
+#page-tv .control-layout-bottom {
+  display:grid!important;grid-template-columns:minmax(235px,1.6fr) minmax(135px,.6fr) minmax(175px,1fr) 47px;
+  gap:clamp(7px,.8vw,15px);align-items:center;min-height:77px;padding:12px 16px;
+}
+#page-tv .player-control-card #epgCurrent {
+  display:flex!important;align-items:center!important;gap:clamp(7px,1vw,16px)!important;
+  min-width:0!important;margin:0!important;padding:0 12px 0 0!important;
+  border:0!important;border-right:1px solid var(--edge,#2c3e49)!important;
+  border-radius:0!important;box-shadow:none!important;background:transparent!important;
+  color:var(--text,#edf3fa)!important;
+}
+#page-tv .player-control-card .epg-current-item,
+#page-tv .player-control-card .epg-next-item {min-width:0!important;flex:1 1 42%;display:flex;flex-direction:column;gap:5px;overflow:hidden;}
+#page-tv .player-control-card .epg-next-item {flex:1 1 55%;border-left:1px solid var(--edge,#2c3e49);padding-left:clamp(7px,1vw,16px);}
+#page-tv .player-control-card #epgCurrent :is(b,small) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}
+#page-tv .player-control-card #epgCurrent b {font-size:clamp(12px,1vw,16px)!important;color:var(--text,#edf3fa)!important;font-weight:720;}
+#page-tv .player-control-card #epgCurrent small {font-size:clamp(10px,.84vw,12px);color:var(--muted,#99aebe)!important;}
+#page-tv .player-control-card #openGuideBtn {display:grid;place-items:center;flex:0 0 30px;min-width:30px!important;width:30px;height:35px;border:1px solid var(--edge,#2c3e49);border-radius:9px;background:transparent;color:var(--text,#eaf2f7);font-size:19px;cursor:pointer;}
+#page-tv .player-control-card .view-mode {display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;padding:0!important;margin:0!important;white-space:nowrap;}
+#page-tv .player-control-card .view-mode span {font-size:clamp(10px,.9vw,13px)!important;}
+#page-tv .player-control-card .view-mode select {width:100%!important;min-width:64px!important;max-width:150px!important;height:36px!important;}
+#page-tv .player-control-card .manual-link-picker {display:flex!important;align-items:center!important;gap:8px!important;flex:initial!important;margin:0!important;min-width:0!important;padding:0!important;order:initial!important;}
+#page-tv .player-control-card .manual-link-picker label {display:inline!important;font-size:clamp(10px,.9vw,13px)!important;}
+#page-tv .player-control-card #manualStreamSelect {height:40px!important;max-width:none!important;min-width:0!important;width:100%!important;flex:1 1 auto!important;}
+#page-tv .player-control-card #favCurrentBtn {flex:0 0 45px!important;min-width:45px!important;width:45px!important;height:45px!important;margin:0!important;padding:0!important;border:1px solid #b28c41!important;border-radius:12px!important;color:#f7c664!important;font-size:29px!important;display:grid!important;place-items:center!important;}
+#page-tv .player-control-card .playback-extra {border-top:1px solid var(--edge,#2c3e49);min-width:0!important;}
+#page-tv .player-control-card .playback-extra summary {padding:7px 18px!important;cursor:pointer;font-size:11px!important;color:var(--muted,#9eb0bc)!important;list-style:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;}
+#page-tv .player-control-card .playback-extra summary::-webkit-details-marker {display:none;}
+#page-tv .player-control-card .playback-extra summary:hover {color:var(--text,#eaf2f7)!important;}
+#page-tv .player-control-card .playback-extra-inner {display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 18px 14px!important;border-top:1px solid var(--edge,#2c3e49);}
+#page-tv .player-control-card .playback-extra-inner label {font-size:12px;}
+#page-tv .player-control-card .playback-extra-inner input {max-width:170px!important;}
+#page-tv .player-control-card .playback-extra-inner button {font-size:12px!important;border:1px solid var(--edge,#2c3e49)!important;border-radius:8px;background:var(--surface2,#172432)!important;padding:7px 11px!important;}
+#page-tv .player-control-card #videoSeekWrap {padding:9px 15px 14px;}
+
+/* Responsive: never clip buttons or force the control panel over the picture. */
+@media (max-width:1450px){
+ #page-tv .control-layout-top{grid-template-columns:minmax(155px,1fr) minmax(200px,.85fr) minmax(205px,.92fr);}
+ #page-tv .control-layout-bottom{grid-template-columns:minmax(210px,1.5fr) minmax(125px,.75fr) minmax(165px,1fr) 45px;}
+ #page-tv .player-control-card .manual-link-picker label {display:none!important;}
+}
+@media (max-width:1000px){
+ #page-tv .control-layout-top{grid-template-columns:minmax(155px,1fr) minmax(195px,1fr);row-gap:8px;}
+ #page-tv .output-controls{grid-column:1/-1;justify-content:flex-end!important;border-top:1px solid var(--edge,#2c3e49);padding-top:8px!important;}
+ #page-tv .control-layout-bottom{grid-template-columns:minmax(190px,1.3fr) minmax(130px,.65fr) 45px;row-gap:10px;}
+ #page-tv .player-control-card .manual-link-picker{grid-column:1/3;grid-row:2;}
+ #page-tv .player-control-card #favCurrentBtn{grid-column:3;grid-row:2;}
+ #page-tv .player-control-card .view-mode{grid-column:2;grid-row:1;}
+ #page-tv .player-control-card #epgCurrent{grid-column:1;grid-row:1;}
+}
+@media (max-width:640px){
+ #page-tv .control-layout-top{grid-template-columns:1fr;}
+ #page-tv .control-layout-top .playing-info{border-right:0!important;border-bottom:1px solid var(--edge,#2c3e49)!important;}
+ #page-tv .controls.transport-controls{border-right:0!important;}
+ #page-tv .output-controls{grid-column:1;justify-content:space-around!important;}
+ #page-tv .control-layout-bottom{grid-template-columns:minmax(0,1fr) 45px;padding:10px!important;}
+ #page-tv .player-control-card #epgCurrent{grid-column:1/-1;grid-row:1;border-right:0!important;padding:0!important;}
+ #page-tv .player-control-card .view-mode{grid-column:1/-1;grid-row:2;}
+ #page-tv .player-control-card .manual-link-picker{grid-column:1;grid-row:3;}
+ #page-tv .player-control-card #favCurrentBtn{grid-column:2;grid-row:3;}
+}
+/* Width-aware layout: account for the channel list and every theme's side panels. */
+#page-tv .player-control-card {container-type:inline-size!important;}
+#page-tv .control-layout-top > *,#page-tv .control-layout-bottom > * {min-width:0!important;}
+@container (max-width:930px){
+ #page-tv .control-layout-top {grid-template-columns:minmax(0,1fr) minmax(210px,1fr);gap:0;}
+ #page-tv .control-layout-top .playing-info{grid-column:1;grid-row:1;}
+ #page-tv .controls.transport-controls{grid-column:2;grid-row:1;border-right:0!important;padding:0 4px!important;}
+ #page-tv .output-controls{grid-column:1/-1;grid-row:2;justify-content:flex-end!important;border-top:1px solid var(--edge,#2c3e49);padding-top:5px!important;}
+ #page-tv .control-layout-bottom {grid-template-columns:minmax(0,1fr) minmax(115px,.55fr) 45px;gap:9px;}
+ #page-tv .player-control-card #epgCurrent{grid-column:1;grid-row:1;}
+ #page-tv .player-control-card .view-mode{grid-column:2;grid-row:1;}
+ #page-tv .player-control-card .manual-link-picker{grid-column:1/3;grid-row:2;}
+ #page-tv .player-control-card #favCurrentBtn{grid-column:3;grid-row:2;}
+}
+@container (max-width:620px){
+ #page-tv .control-layout-top {grid-template-columns:minmax(0,1fr)!important;}
+ #page-tv .control-layout-top .playing-info {grid-column:1!important;grid-row:1!important;border-right:0!important;border-bottom:1px solid var(--edge,#2c3e49)!important;}
+ #page-tv .controls.transport-controls {grid-column:1!important;grid-row:2!important;justify-content:space-evenly!important;padding:7px 4px!important;}
+ #page-tv .output-controls {grid-column:1!important;grid-row:3!important;justify-content:space-between!important;flex-wrap:wrap;}
+ #page-tv .control-layout-bottom {grid-template-columns:minmax(0,1fr) 45px!important;gap:10px!important;}
+ #page-tv .player-control-card #epgCurrent{grid-column:1/-1!important;grid-row:1!important;border-right:0!important;padding:0!important;}
+ #page-tv .player-control-card .view-mode{grid-column:1/-1!important;grid-row:2!important;}
+ #page-tv .player-control-card .manual-link-picker{grid-column:1!important;grid-row:3!important;}
+ #page-tv .player-control-card #favCurrentBtn{grid-column:2!important;grid-row:3!important;}
+}
+@container (max-width:420px){
+ #page-tv .player-control-card #epgCurrent{flex-wrap:wrap;}
+ #page-tv .player-control-card .epg-current-item,#page-tv .player-control-card .epg-next-item{flex:1 1 100%!important;border-left:0!important;padding-left:0!important;}
+ #page-tv .player-control-card #openGuideBtn{position:absolute;right:10px;top:10px;}
+ #page-tv .player-control-card #epgCurrent{position:relative;padding-right:37px!important;}
+ #page-tv .controls.transport-controls :is(#prevBtn,#stopBtn,#nextBtn){width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex-basis:34px!important;}
+ #page-tv .controls.transport-controls #playBtn{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex-basis:48px!important;}
+}
+/* Leave room for both approved toolbar rows without losing the maximum viable video area. */
+html[data-channel-panel-visible="false"] #page-tv .player-box {
+  min-height:min(290px,45vh)!important;
+  max-height:calc(100vh - 260px)!important;
+}
+
