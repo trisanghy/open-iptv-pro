@@ -147,3 +147,54 @@ html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fs-epg-descriptio
  white-space:normal!important;max-height:4.2em!important;
  color:var(--fs-muted)!important;font:450 12px/1.4 system-ui,sans-serif!important;
 }
+
+/* Inline programme status fills the former blank toolbar area. It is not
+   the video seek control: the latter remains available for catch-up/DVR. */
+#page-tv #playerBox #fsEpgInline{display:none}
+html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fsEpgInline{
+ display:flex;flex:1 1 280px;min-width:0;max-width:100%;flex-direction:column;gap:4px;
+ margin-inline:clamp(2px,.7vw,12px);color:var(--fs-ink);
+}
+#page-tv #fsEpgInline .fs-epg-now{
+ display:flex;align-items:baseline;gap:8px;min-width:0;
+}
+#page-tv #fsEpgNowName,#page-tv #fsEpgNextName{
+ min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#page-tv #fsEpgNowName{flex:1;font-size:12px;line-height:1.2;font-weight:700}
+#page-tv #fsEpgNowTime{flex:none;font-size:10px;color:var(--fs-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#page-tv #fsEpgNextName{font-size:10px;color:var(--fs-muted);line-height:1.2}
+#page-tv #fsEpgNextName[hidden],#page-tv #fsEpgLiveProgress[hidden]{display:none!important}
+#page-tv #fsEpgLiveProgress{display:grid;gap:3px;min-width:0}
+#page-tv #fsEpgLiveTrack{
+ appearance:none;-webkit-appearance:none;display:block;width:100%;height:4px;
+ overflow:hidden;border:0;border-radius:999px;background:var(--fs-edge);
+ accent-color:var(--fs-accent);
+}
+#page-tv #fsEpgLiveTrack::-webkit-progress-bar{background:var(--fs-edge);border-radius:999px}
+#page-tv #fsEpgLiveTrack::-webkit-progress-value{background:var(--fs-accent);border-radius:999px}
+#page-tv #fsEpgLiveTrack::-moz-progress-bar{background:var(--fs-accent);border-radius:999px}
+#page-tv #fsEpgInline .fs-epg-labels{
+ display:flex;justify-content:space-between;gap:4px;color:var(--fs-muted);
+ font-size:10px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fsSeek[hidden]{display:none!important}
+html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fsSeek:not([hidden]){
+ flex:1 1 100px!important;min-width:40px!important;max-width:18vw!important;
+}
+@media(max-width:1050px){
+ #page-tv #fsEpgNowTime,#page-tv #fsEpgNextName{display:none}
+}
+@media(max-width:760px){
+ #page-tv #fsEpgLiveElapsed{display:none}
+ #page-tv #fsEpgInline .fs-epg-labels{justify-content:flex-end}
+}
+@media(max-width:660px){
+ html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fsEpgInline{flex-basis:80px;margin-inline:0;gap:3px}
+ #page-tv #fsEpgNowName{font-size:11px}
+ #page-tv #fsEpgInline .fs-epg-labels{font-size:9px}
+}
+@media(max-width:420px){
+ html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fsEpgInline{flex-basis:54px}
+ html body #page-tv #playerBox:is(:fullscreen,.mobile-theater) .fullscreen-ux #fsSeek:not([hidden]){flex-basis:40px!important}
+}
