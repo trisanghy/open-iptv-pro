@@ -427,7 +427,8 @@
    };
    const nativeHls=!!node.canPlayType?.('application/vnd.apple.mpegurl');
    if(isHls(url)&&!nativeHls){
-    const Hls=win.Hls;
+    const Hls=win.Hls||await win.OpenIPTVPlaybackLibs?.load?.('hls');
+    if(token!==transition)throw Error('Đã chuyển kênh.');
     if(!Hls?.isSupported?.())throw Error('Trình duyệt không hỗ trợ HLS âm thanh nền cho nguồn này.');
     const instance=new Hls({enableWorker:false,maxBufferLength:10,maxMaxBufferLength:20});
     hls=instance;
@@ -449,8 +450,10 @@
     return;
    }
    if(isDash(url)){
-    if(!win.dashjs?.MediaPlayer)throw Error('Nguồn DASH này không hỗ trợ nghe nền trên trình duyệt.');
-    dash=win.dashjs.MediaPlayer().create();dash.initialize(node,url,false);
+    const Dash=win.dashjs||await win.OpenIPTVPlaybackLibs?.load?.('dash');
+    if(token!==transition)throw Error('Đã chuyển kênh.');
+    if(!Dash?.MediaPlayer)throw Error('Nguồn DASH này không hỗ trợ nghe nền trên trình duyệt.');
+    dash=Dash.MediaPlayer().create();dash.initialize(node,url,false);
     await play();
     return;
    }
