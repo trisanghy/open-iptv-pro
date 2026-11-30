@@ -18,44 +18,8 @@
 <!-- Discover critical assets before the parser-blocking theme bootstrap. -->
 <link rel="preload" as="script" href="theme-boot.js?v=responsive-desktop-20261118j" fetchpriority="high"/>
 <link rel="preload" as="script" href="web-desktop-viewport-fix.js?v=desktop-phone-rollback-20261120b" fetchpriority="high"/>
-<link rel="preload" as="script" href="app.js?v=priority-start-20261130ab" fetchpriority="high"/>
-<link rel="preload" as="script" href="resume-last.js?v=priority-start-20261130ab" fetchpriority="high"/>
-<script src="theme-boot.js?v=responsive-desktop-20261118j"></script><script async src="web-startup-diagnostics.js?v=20261130b"></script><script src="web-desktop-viewport-fix.js?v=desktop-phone-rollback-20261120b"></script><link rel="stylesheet" href="styles.css?v=video-fit-20261130k"/><link rel="stylesheet" href="web-ui-base-bundle-20261130ab.css"/><link rel="stylesheet" href="player-ux.css?v=video-fit-20261130k"/><link rel="stylesheet" href="settings-v42317.css"/><link rel="stylesheet" href="sidebar-link-picker-v42329.css"/><link rel="stylesheet" href="video-layout-fix-v42330.css?v=video-fit-20261130k"/><link rel="stylesheet" href="channel-panel-compact-v42333.css"/><link rel="stylesheet" href="sidebar-channel-align-v42334.css"/><link rel="stylesheet" href="player-two-row-v42335.css"/><link rel="stylesheet" href="video-aspect-v42337.css?v=video-fit-20261130k"/><link rel="stylesheet" href="player-toolbar-restore-v42338.css"/><link rel="stylesheet" href="web-only.css?v=cast-visible-20261122a"/><link rel="stylesheet" href="web-volume.css"/><link rel="stylesheet" href="cloud-sync.css?v=ios-visual-caret-20261121a"/><link rel="manifest" href="manifest.webmanifest"/><link rel="stylesheet" href="source-use-consent-v1.css"/><link rel="stylesheet" href="web-mobile-player.css?v=video-fit-20261130k"/><link rel="stylesheet" href="web-mobile-tab-transitions.css?v=web-audit-20261130f"/><link rel="stylesheet" href="web-player-icons.css?v=single-icon-first-paint-20261119a"/><link rel="stylesheet" href="web-tv-wide.css?v=video-fit-20261130k"/><link rel="stylesheet" href="web-mobile-controls-polish.css?v=quick-icons-unified-20261119b"/><link rel="stylesheet" href="web-mobile-volume.css?v=mobile-volume-popover-20261119a"/><link rel="stylesheet" href="web-desktop-download.css?v=android-cta-theme-20261122c"/><link rel="stylesheet" href="web-compact-toolbar.css?v=recent-controls-20261119a"/><link rel="stylesheet" href="web-background-audio.css?v=lock-artwork-20261119e"/><link rel="stylesheet" href="web-ios-audio-recovery.css?v=top-silent-20261119d"/><link rel="stylesheet" href="web-tv-channel-hub.css?v=tv-hub-20261119c"/><link rel="stylesheet" href="web-channel-intelligence.css?v=filter-picker-20261130v"/><link rel="stylesheet" href="web-channel-search.css?v=search-epg-20261123a"/><link rel="stylesheet" href="web-fullscreen-controls.css?v=fullscreen-free-nav-20261130u"/><link rel="stylesheet" href="web-mobile-tablet-controls.css?v=tablet-controls-20261119c"/><link rel="stylesheet" href="web-ios-pip-compat.css?v=pip-tab-resume-20261120b"/><link rel="stylesheet" href="web-mobile-touch-sort.css?v=touch-desktop-sort-20261127b"/><link rel="stylesheet" href="web-epg-day.css?v=epg-logo-20261120b"/><link rel="stylesheet" href="web-desktop-viewport-fix.css?v=desktop-phone-rollback-20261120b"/><link rel="stylesheet" href="web-smart-discovery-compact.css?v=discovery-compact-20261120a"/><link rel="stylesheet" href="web-source-repair-layout.css?v=source-repair-layout-20261120a"/><link rel="stylesheet" href="web-light-consistency-20261122.css?v=light-contrast-20261122c"/><link rel="stylesheet" href="web-three-theme-consistency-20261122.css?v=three-theme-desktop-mobile-20261122a"/><link rel="stylesheet" href="web-cast-v2.css?v=airplay-chrome-20261123b"/><link rel="stylesheet" href="web-tv-cockpit.css?v=cast-close-and-disconnect-20261122c"/><link rel="stylesheet" href="web-access-links.css?v=dual-links-20261122a"/><style>
-#page-tv #epgCurrent .epg-live-progress{grid-column:1/-1;grid-row:3;min-width:0;width:100%;margin-top:4px;display:grid;gap:4px}
-#page-tv #epgCurrent .epg-live-progress[hidden]{display:none!important}
-#page-tv #epgCurrent .epg-live-track{appearance:none;-webkit-appearance:none;display:block;width:100%;height:5px;border:0;border-radius:999px;overflow:hidden;background:var(--edge,#34475a);accent-color:var(--ui-primary,var(--accent,#b779f5))}
-#page-tv #epgCurrent .epg-live-track::-webkit-progress-bar{background:var(--edge,#34475a);border-radius:999px}
-#page-tv #epgCurrent .epg-live-track::-webkit-progress-value{background:var(--ui-primary,var(--accent,#b779f5));border-radius:999px}
-#page-tv #epgCurrent .epg-live-track::-moz-progress-bar{background:var(--ui-primary,var(--accent,#b779f5));border-radius:999px}
-#page-tv #epgCurrent .epg-live-labels{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted,#99aebe);font-size:10px;font-variant-numeric:tabular-nums;line-height:1.3}
-#page-tv #epgCurrent .epg-live-labels span{white-space:nowrap}
-
-/* Desktop player: two-thirds EPG, one-third for the stacked selectors
-   and their adjacent actions. Retain the existing mobile toolbar. */
-@container (min-width:721px){
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card > .control-layout-bottom{
-  grid-template-columns:minmax(0,calc(66.6667% - 4px)) minmax(0,1fr) 40px!important;
-  grid-template-rows:minmax(40px,auto) minmax(40px,auto)!important;
-  column-gap:6px!important;row-gap:5px!important;align-items:center!important;
- }
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > #epgCurrent.epg-current-card{
-  grid-area:1/1/3/2!important;align-self:center!important;box-sizing:border-box!important;
- }
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > .view-mode{grid-area:1/2/2/3!important}
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > .manual-link-picker{grid-area:2/2/3/3!important}
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > #webBackgroundAudioToggle{grid-area:1/3/2/4!important}
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > #favCurrentBtn{grid-area:2/3/3/4!important;justify-self:center!important}
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom :is(.view-mode,.manual-link-picker) > :is(label,span){display:none!important}
- html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom :is(.view-mode,.manual-link-picker) > select{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;height:40px!important;min-height:40px!important;overflow:hidden!important;text-overflow:ellipsis!important}
-}
-
-/* Real panel-width motion on desktop; mobile uses short page transitions. */
-html[data-iptv-rolling="sidebar"] #appShell>#appSidebar{transition:none!important;overflow-x:hidden!important}
-html[data-iptv-rolling="sidebar"] #appSidebar .nav{white-space:nowrap!important}
-html[data-iptv-rolling="channels"] #page-tv .channel-panel{transition:none!important}
-html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
-@media(prefers-reduced-motion:reduce){html #appShell>#appSidebar{transition:none!important}}
-</style>
+<link rel="preload" as="script" href="app.js?v=early-discovery-20261130ac" fetchpriority="high"/>
+<link rel="preload" as="script" href="resume-last.js?v=early-discovery-20261130ac" fetchpriority="high"/>
 <!-- Ordered deferred scripts: discover/fetch concurrently, execute after the DOM in original dependency order. -->
 <script defer src="app-icons.js"></script>
 <script defer src="webview-bridge.js"></script>
@@ -81,7 +45,7 @@ html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
 <script defer fetchpriority="high" src="web-recent-channels.js?v=recent-controls-20261119a"></script>
 <script defer src="web-channel-search.js?v=unified-search-20261123a"></script>
 <script defer fetchpriority="high" src="web-playback-libs.js?v=fast-start-20261130y"></script>
-<script defer fetchpriority="high" src="app.js?v=priority-start-20261130ab"></script>
+<script defer fetchpriority="high" src="app.js?v=early-discovery-20261130ac"></script>
 <script defer src="web-cast-icons.js?v=dual-links-20261122a"></script>
 <script defer src="web-cast-sender.js?v=cast-native-picker-20261123c"></script>
 <script defer src="cast-ui.js?v=cast-native-picker-20261123c"></script>
@@ -90,7 +54,7 @@ html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
 <script defer src="features.js?v=fast-start-20261130z"></script>
 <script defer src="web-advanced-health-codec.js?v=advanced-health-compact-20261120a"></script>
 <script defer fetchpriority="high" src="advanced.js?v=web-audit-rounds-20261130h"></script>
-<script defer fetchpriority="high" src="resume-last.js?v=priority-start-20261130ab"></script>
+<script defer fetchpriority="high" src="resume-last.js?v=early-discovery-20261130ac"></script>
 <script defer src="languages.bundle.js?v=20261119-locales"></script>
 <script defer src="web-generated-locales.js?v=offline-native-20261119a"></script>
 <script defer src="web-language-supplement.js?v=b0b1275775454468"></script>
@@ -126,6 +90,43 @@ html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
 <script defer src="web-ios-pip-compat.js?v=web-audit-rounds-20261130h"></script>
 <script defer src="web-mobile-touch-sort.js?v=inline-ai-list-20261130j"></script>
 <script defer src="web-access-links.js?v=web-audit-20261130f"></script>
+
+<script src="theme-boot.js?v=responsive-desktop-20261118j"></script><script async src="web-startup-diagnostics.js?v=20261130b"></script><script src="web-desktop-viewport-fix.js?v=desktop-phone-rollback-20261120b"></script><link rel="stylesheet" href="styles.css?v=video-fit-20261130k"/><link rel="stylesheet" href="web-ui-base-bundle-20261130ab.css"/><link rel="stylesheet" href="web-player-layout-bundle-20261130ac.css"/><link rel="stylesheet" href="video-aspect-v42337.css?v=video-fit-20261130k"/><link rel="stylesheet" href="player-toolbar-restore-v42338.css"/><link rel="stylesheet" href="web-only.css?v=cast-visible-20261122a"/><link rel="stylesheet" href="web-volume.css"/><link rel="stylesheet" href="cloud-sync.css?v=ios-visual-caret-20261121a"/><link rel="manifest" href="manifest.webmanifest"/><link rel="stylesheet" href="source-use-consent-v1.css"/><link rel="stylesheet" href="web-mobile-player.css?v=video-fit-20261130k"/><link rel="stylesheet" href="web-mobile-tab-transitions.css?v=web-audit-20261130f"/><link rel="stylesheet" href="web-player-icons.css?v=single-icon-first-paint-20261119a"/><link rel="stylesheet" href="web-tv-wide.css?v=video-fit-20261130k"/><link rel="stylesheet" href="web-mobile-controls-polish.css?v=quick-icons-unified-20261119b"/><link rel="stylesheet" href="web-mobile-volume.css?v=mobile-volume-popover-20261119a"/><link rel="stylesheet" href="web-desktop-download.css?v=android-cta-theme-20261122c"/><link rel="stylesheet" href="web-compact-toolbar.css?v=recent-controls-20261119a"/><link rel="stylesheet" href="web-background-audio.css?v=lock-artwork-20261119e"/><link rel="stylesheet" href="web-ios-audio-recovery.css?v=top-silent-20261119d"/><link rel="stylesheet" href="web-tv-channel-hub.css?v=tv-hub-20261119c"/><link rel="stylesheet" href="web-channel-intelligence.css?v=filter-picker-20261130v"/><link rel="stylesheet" href="web-channel-search.css?v=search-epg-20261123a"/><link rel="stylesheet" href="web-fullscreen-controls.css?v=fullscreen-free-nav-20261130u"/><link rel="stylesheet" href="web-mobile-tablet-controls.css?v=tablet-controls-20261119c"/><link rel="stylesheet" href="web-ios-pip-compat.css?v=pip-tab-resume-20261120b"/><link rel="stylesheet" href="web-mobile-touch-sort.css?v=touch-desktop-sort-20261127b"/><link rel="stylesheet" href="web-epg-day.css?v=epg-logo-20261120b"/><link rel="stylesheet" href="web-desktop-viewport-fix.css?v=desktop-phone-rollback-20261120b"/><link rel="stylesheet" href="web-smart-discovery-compact.css?v=discovery-compact-20261120a"/><link rel="stylesheet" href="web-source-repair-layout.css?v=source-repair-layout-20261120a"/><link rel="stylesheet" href="web-light-consistency-20261122.css?v=light-contrast-20261122c"/><link rel="stylesheet" href="web-three-theme-consistency-20261122.css?v=three-theme-desktop-mobile-20261122a"/><link rel="stylesheet" href="web-cast-v2.css?v=airplay-chrome-20261123b"/><link rel="stylesheet" href="web-tv-cockpit.css?v=cast-close-and-disconnect-20261122c"/><link rel="stylesheet" href="web-access-links.css?v=dual-links-20261122a"/><style>
+#page-tv #epgCurrent .epg-live-progress{grid-column:1/-1;grid-row:3;min-width:0;width:100%;margin-top:4px;display:grid;gap:4px}
+#page-tv #epgCurrent .epg-live-progress[hidden]{display:none!important}
+#page-tv #epgCurrent .epg-live-track{appearance:none;-webkit-appearance:none;display:block;width:100%;height:5px;border:0;border-radius:999px;overflow:hidden;background:var(--edge,#34475a);accent-color:var(--ui-primary,var(--accent,#b779f5))}
+#page-tv #epgCurrent .epg-live-track::-webkit-progress-bar{background:var(--edge,#34475a);border-radius:999px}
+#page-tv #epgCurrent .epg-live-track::-webkit-progress-value{background:var(--ui-primary,var(--accent,#b779f5));border-radius:999px}
+#page-tv #epgCurrent .epg-live-track::-moz-progress-bar{background:var(--ui-primary,var(--accent,#b779f5));border-radius:999px}
+#page-tv #epgCurrent .epg-live-labels{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted,#99aebe);font-size:10px;font-variant-numeric:tabular-nums;line-height:1.3}
+#page-tv #epgCurrent .epg-live-labels span{white-space:nowrap}
+
+/* Desktop player: two-thirds EPG, one-third for the stacked selectors
+   and their adjacent actions. Retain the existing mobile toolbar. */
+@container (min-width:721px){
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card > .control-layout-bottom{
+  grid-template-columns:minmax(0,calc(66.6667% - 4px)) minmax(0,1fr) 40px!important;
+  grid-template-rows:minmax(40px,auto) minmax(40px,auto)!important;
+  column-gap:6px!important;row-gap:5px!important;align-items:center!important;
+ }
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > #epgCurrent.epg-current-card{
+  grid-area:1/1/3/2!important;align-self:center!important;box-sizing:border-box!important;
+ }
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > .view-mode{grid-area:1/2/2/3!important}
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > .manual-link-picker{grid-area:2/2/3/3!important}
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > #webBackgroundAudioToggle{grid-area:1/3/2/4!important}
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom > #favCurrentBtn{grid-area:2/3/3/4!important;justify-self:center!important}
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom :is(.view-mode,.manual-link-picker) > :is(label,span){display:none!important}
+ html:root:not([data-iptv-device="mobile"]) body #page-tv .player-control-card .control-layout-bottom :is(.view-mode,.manual-link-picker) > select{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;height:40px!important;min-height:40px!important;overflow:hidden!important;text-overflow:ellipsis!important}
+}
+
+/* Real panel-width motion on desktop; mobile uses short page transitions. */
+html[data-iptv-rolling="sidebar"] #appShell>#appSidebar{transition:none!important;overflow-x:hidden!important}
+html[data-iptv-rolling="sidebar"] #appSidebar .nav{white-space:nowrap!important}
+html[data-iptv-rolling="channels"] #page-tv .channel-panel{transition:none!important}
+html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
+@media(prefers-reduced-motion:reduce){html #appShell>#appSidebar{transition:none!important}}
+</style>
 </head>
 <body>
 <div class="app-shell" id="appShell">
