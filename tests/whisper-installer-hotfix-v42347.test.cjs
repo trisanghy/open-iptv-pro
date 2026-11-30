@@ -11,7 +11,7 @@ for(const [platform,arch,alias,expected] of [
   const folder=path.join(root,'live-caption','auto','binary');
   fs.mkdirSync(folder,{recursive:true});
   const oldFile=path.join(folder,alias);fs.writeFileSync(oldFile,Buffer.alloc(52000,65));
-  fs.writeFileSync(path.join(root,'live-caption','auto','ggml-base.bin'),Buffer.alloc(1100000,42));
+  const model=path.join(root,'live-caption','auto','ggml-base.bin');fs.writeFileSync(model,'');fs.truncateSync(model,147951465); // sparse fixture with actual Base size
   let downloads=0;
   try{
    const installer=createWhisperAutoInstaller({dataDir:root,platform,arch,download:async()=>{downloads++;throw Error('Unexpected re-download');}});
@@ -35,4 +35,17 @@ test('v4.23.60 installer normalizes binary and source version is synchronized',(
  assert.match(text,/normalizeBinary/);
  assert.match(text,/fs\.renameSync\(source,destination\)/);
  assert.match(JSON.parse(fs.readFileSync(path.join(__dirname,'../package.json'),'utf8')).version,/^4\.23\.\d+$/);
+});
+
+test('selected model downloads once, then uses cached model without removing Base',async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'whisper-catalog-'));
+ try{
+  const auto=path.join(root,'live-caption','auto'),bin=path.join(auto,'binary');fs.mkdirSync(bin,{recursive:true});fs.writeFileSync(path.join(bin,'whisper-cli'),Buffer.alloc(52000));
+  const base=path.join(auto,'ggml-base.bin');fs.writeFileSync(base,'');fs.truncateSync(base,147951465);
+  let downloads=0;const installer=createWhisperAutoInstaller({dataDir:root,platform:'darwin',arch:'arm64',download:async(url,destination,hash)=>{downloads++;assert.match(url,/ggml-small.bin$/);assert.equal(hash.length,64);fs.writeFileSync(destination,'');fs.truncateSync(destination,487601967);}});
+  await assert.rejects(installer.install('../bad'),/không hợp lệ/);
+  const a=await installer.install('small');assert.equal(path.basename(a.model),'ggml-small.bin');assert.equal(downloads,1);
+  assert.equal(installer.catalog().models.find(m=>m.id==='small').installed,true);
+  await installer.install('small');assert.equal(downloads,1);assert.ok(fs.existsSync(base));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
