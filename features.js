@@ -789,7 +789,10 @@
  // Restore and refresh the guide after the first frame, or after a bounded wait.
  // A stalled/no-source player must never prevent EPG from loading indefinitely.
  const startupGuide=()=>{
-  void restoreGuideCache().finally(()=>{
+  const restore=restoreGuideCache();
+  let deadline;
+  void Promise.race([restore,new Promise(resolve=>{deadline=window.setTimeout(resolve,1200);})]).finally(()=>{
+   clearTimeout(deadline);
    if(epgRequestedInSession||loading||!config.autoRefreshEPGOnStartup)return;
    if(!ctx.getChannels().length){$('#epgAutoHint').textContent='Chưa có kênh M3U; EPG sẽ tải khi có danh sách kênh.';return;}
    void refreshEPG({startup:true}).catch(e=>{ctx.toast('Tự tải EPG gặp lỗi: '+String(e?.message||e),'warn');});
