@@ -71,7 +71,7 @@
   button.className='mobile-more-action';
   button.innerHTML='<svg class="mobile-more-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 1 0-7.1-7.1l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg>Liên kết Web / TV';
   button.addEventListener('click',()=>{
-   d.querySelector('#iptvMobileMoreOverlay .mobile-more-close')?.click();
+   d.getElementById('iptvMobileMoreOverlay')?.dispatchEvent(new Event('openiptv:close-more'));
    openMobile();
   });
   grid.appendChild(button);
