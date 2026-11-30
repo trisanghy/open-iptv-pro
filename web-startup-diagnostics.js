@@ -10,7 +10,12 @@
   const marks=performance.getEntriesByType('mark').filter(x=>x.name.startsWith('oip:')).map(x=>x.name+' '+round(x.startTime)+' ms');
   const slow=performance.getEntriesByType('resource').filter(x=>x.duration>300).sort((a,b)=>b.duration-a.duration).slice(0,12).map(x=>safeName(x.name)+' '+x.initiatorType+' start '+round(x.startTime)+' ms / '+round(x.duration)+' ms / TTFB '+(x.responseStart>0?round(x.responseStart-x.requestStart):'n/a')+' ms / cache '+(x.transferSize===0&&x.decodedBodySize>0?'yes':'?'));
   const version=[...document.scripts].find(x=>/\/app\.js(?:\?|$)/.test(x.src))?.src.split('?')[1]||'pending';
-  return ['Open IPTV Pro startup diagnostic','Build: '+version,'Elapsed: '+round(performance.now())+' ms','DOM: '+document.readyState,'Navigation: '+(nav?['DNS '+round(nav.domainLookupEnd-nav.domainLookupStart),'TCP '+round(nav.connectEnd-nav.connectStart),'TTFB '+round(nav.responseStart-nav.requestStart),'HTML end '+round(nav.responseEnd),'DCL '+round(nav.domContentLoadedEventEnd),'Load '+round(nav.loadEventEnd)].join(' | '):'unavailable'),'Video: '+(v?'readyState '+v.readyState+' / paused '+v.paused+' / '+v.videoWidth+'x'+v.videoHeight:'not created'),...marks,'Slow resources:',...slow].join('\n');
+  const scripts=performance.getEntriesByType('resource').filter(x=>x.initiatorType==='script');
+  const ranges=scripts.map(x=>[x.startTime,x.responseEnd]).sort((a,b)=>a[0]-b[0]);
+  let busy=0,end=0;for(const [start,finish] of ranges){busy+=Math.max(0,finish-Math.max(start,end));end=Math.max(end,finish);}
+  const app=window.IPTVState,store=app?.getStore?.();
+  const state=store?'saved '+(store.channels?.length||0)+' / enabled '+(app.getChannels?.()?.length||0)+' / resume '+(store.autoResumeLastChannel!==false?'on':'off'):'not initialized';
+  return ['Open IPTV Pro startup diagnostic','Build: '+version,'Elapsed: '+round(performance.now())+' ms','DOM: '+document.readyState,'Channels: '+state,'Script downloads: '+scripts.length+' / first start '+round(ranges[0]?.[0])+' ms / last end '+round(end)+' ms / active network '+round(busy)+' ms','Navigation: '+(nav?['DNS '+round(nav.domainLookupEnd-nav.domainLookupStart),'TCP '+round(nav.connectEnd-nav.connectStart),'TTFB '+round(nav.responseStart-nav.requestStart),'HTML end '+round(nav.responseEnd),'DCL '+round(nav.domContentLoadedEventEnd),'Load '+round(nav.loadEventEnd)].join(' | '):'unavailable'),'Video: '+(v?'readyState '+v.readyState+' / paused '+v.paused+' / '+v.videoWidth+'x'+v.videoHeight:'not created'),...marks,'Slow resources:',...slow].join('\n');
  }
  function show(){
   if(!document.body)return;
