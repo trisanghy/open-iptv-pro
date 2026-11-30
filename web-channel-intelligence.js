@@ -137,7 +137,7 @@
   const doc=root.document,wrap=doc.createElement('div'),trigger=doc.createElement('button'),menu=doc.createElement('div');
   wrap.className='web-hub-select-wrap';trigger.type='button';trigger.className='web-hub-select-trigger';
   trigger.setAttribute('aria-label',select.getAttribute('aria-label')||'Bộ lọc');
-  trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+  trigger.setAttribute('role','combobox');trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
   menu.className='web-hub-select-menu';menu.id=select.id?select.id+'Menu':'webHubViewMenu';menu.setAttribute('role','listbox');menu.setAttribute('aria-label',trigger.getAttribute('aria-label'));menu.hidden=true;
   trigger.setAttribute('aria-controls',menu.id);
   select.hidden=true;select.tabIndex=-1;wrap.append(select,trigger);hub.append(menu);
@@ -159,7 +159,7 @@
    menu.style.top=above?'auto':(a.bottom-b.top+4)+'px';menu.style.bottom=above?(b.bottom-a.top+4)+'px':'auto';
   }
   function close(restore=false){
-   if(!opened)return;opened=false;menu.hidden=true;trigger.dataset.hubSelectOpen='false';trigger.setAttribute('aria-expanded','false');trigger.removeAttribute('aria-activedescendant');if(restore)trigger.focus({preventScroll:true});
+   if(!opened)return;opened=false;menu.hidden=true;trigger.dataset.hubSelectOpen='false';trigger.setAttribute('aria-expanded','false');trigger.removeAttribute('aria-activedescendant');if(restore)trigger.focus({preventScroll:true});hub.dispatchEvent(new Event('openiptv:filter-picker-closed'));
   }
   function choose(i){
    const option=choices[i];if(!option)return;
@@ -307,7 +307,7 @@
    tile.append(star);cardCache.set(id,{signature,channel:c,tile,play,category,star,epg});return tile;
   }
   function render(){
-   if(!visible())return;
+   if(!visible()||filterPickers.some(p=>p.isOpen()))return;
    syncTabState();
    const channels=state()?.getChannels?.()||[],s=store(),guide=root.IPTVExtras?.getGuide?.()||null,history=s.recentChannelIds||[];
    const fav=favorites(),programmes=guide?.programmes||[];
@@ -391,6 +391,7 @@
   groups.addEventListener('change',()=>{groupName=groups.value;limit=48;resetScroll();remember();render();});
   sortSelect.addEventListener('change',()=>{sort=sortSelect.value;limit=48;resetScroll();remember();render();});
   viewSelect.addEventListener('change',()=>{view=viewSelect.value;resetScroll();remember();render();});
+  hub.addEventListener('openiptv:filter-picker-closed',schedule);
   options.addEventListener('toggle',()=>{if(!options.open)closeFilterPickers();remember();});
   grid.addEventListener('scroll',()=>{if(restoreTop!==null||grid.hasAttribute('aria-busy')||!visible())return;if(scrollSaveTimer!==null)root.clearTimeout(scrollSaveTimer);scrollSaveTimer=root.setTimeout(()=>{scrollSaveTimer=null;if(restoreTop===null&&visible())remember();},120);},{passive:true});
   root.addEventListener('pagehide',remember);
@@ -400,7 +401,7 @@
   root.addEventListener('openiptv:favorites-changed',schedule);
   doc.addEventListener('openiptv:languagechange',()=>{syncTabState();schedule();});
   doc.addEventListener('openiptv:routechange',e=>{if(e.detail?.page==='tv')schedule();else{closeFilterPickers();invalidate();}});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)invalidate();else schedule();});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){closeFilterPickers();invalidate();}else schedule();});
   root.addEventListener('resize',()=>{if(visible())schedule();else invalidate();},{passive:true});
   root.setInterval(()=>{if(visible())schedule();},60000);
   syncTabState();schedule();
