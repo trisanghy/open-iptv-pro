@@ -1,0 +1,698 @@
+/* Generated from the following original Web UI stylesheets, in cascade order.
+ * Regenerate this bundle whenever any listed source changes.
+ * ui-styles.css 9a9c8e04418bda3700fc5dea9a74f14c58dd8d3e
+ * ui-fullsync.css 24aa0214bbb1a21bf94e6cbb985fd036ffa13a84
+ * ui-refined.css e7d346a03213a2c861112f9ad22d9d72888121a9
+ * ui-polish.css 6adc3ec08fb7cc9861761aca98b10864a497395d
+ */
+
+/* --- ui-styles.css --- */
+/* v4.23.11: original preset styles for Electron/Chromium. All selectors are visual-only.
+   Content, playlist, playback, DVR and IPC logic is shared across all five styles. */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#page-settings #uiStyleSettings{grid-column:1/-1}
+#uiStyleSettings .ui-style-choices{border:0;padding:0;margin:14px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:10px}
+#uiStyleSettings .ui-style-option{display:flex;position:relative;min-width:0;flex-direction:column;gap:5px;cursor:pointer;padding:9px;border:1px solid var(--edge);border-radius:12px;background:var(--surface2);transition:border-color .15s,transform .15s,box-shadow .15s}
+#uiStyleSettings .ui-style-option:hover{border-color:var(--accent);transform:translateY(-2px)}
+#uiStyleSettings .ui-style-option:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+#uiStyleSettings .ui-style-option:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+#uiStyleSettings .ui-style-option input{position:absolute;right:12px;bottom:35px;width:16px;height:16px;accent-color:var(--accent);margin:0}
+#uiStyleSettings .ui-style-title{font-weight:750;font-size:12px;padding-right:22px;color:var(--text)}
+#uiStyleSettings .ui-style-option small{font-size:10px;color:var(--muted);line-height:1.4;min-height:28px;max-width:100%}
+#uiStyleSettings .ui-style-mock{height:80px;display:grid;grid-template-columns:29% 1fr;grid-template-rows:1fr 1fr;gap:5px;padding:8px;overflow:hidden;border:1px solid #536071;background:#111928;border-radius:8px}
+#uiStyleSettings .ui-style-mock i{grid-row:span 2;background:#273243;border-radius:5px}
+#uiStyleSettings .ui-style-mock b{background:#46536a;border-radius:5px}
+#uiStyleSettings .ui-style-mock em{background:#bc7cff;border-radius:5px}
+#uiStyleSettings [data-style-card="minimal"] .ui-style-mock{background:#f8f8f8;border:1px solid #d1d1d1;border-radius:2px}
+#uiStyleSettings [data-style-card="minimal"] .ui-style-mock i{background:#dedede;border-radius:0}
+#uiStyleSettings [data-style-card="minimal"] .ui-style-mock b{background:#eeeeee;border-radius:0}
+#uiStyleSettings [data-style-card="minimal"] .ui-style-mock em{background:#242424;border-radius:0}
+#uiStyleSettings [data-style-card="material3"] .ui-style-mock{background:#eae6f3;border:0;border-radius:17px}
+#uiStyleSettings [data-style-card="material3"] .ui-style-mock i{background:#d3c9e5;border-radius:13px}
+#uiStyleSettings [data-style-card="material3"] .ui-style-mock b{background:#f7f1ff;border-radius:12px}
+#uiStyleSettings [data-style-card="material3"] .ui-style-mock em{background:#71619e;border-radius:22px}
+#uiStyleSettings [data-style-card="hig"] .ui-style-mock{background:#e9e9ec;border:1px solid #bbbfc5;border-radius:10px}
+#uiStyleSettings [data-style-card="hig"] .ui-style-mock i{background:#d0d0d7;border-radius:6px}
+#uiStyleSettings [data-style-card="hig"] .ui-style-mock b{background:#fff;border-radius:7px}
+#uiStyleSettings [data-style-card="hig"] .ui-style-mock em{background:#0a84ff;border-radius:7px}
+#uiStyleSettings [data-style-card="liquid"] .ui-style-mock{background:radial-gradient(circle at 85% 12%,#a8c3e6a3,transparent 56%),linear-gradient(140deg,#312847,#15283b);border-color:#9fbddd9c;border-radius:16px}
+#uiStyleSettings [data-style-card="liquid"] .ui-style-mock i{background:#f6f9ff3d;border:1px solid #fff6;border-radius:12px;backdrop-filter:blur(5px)}
+#uiStyleSettings [data-style-card="liquid"] .ui-style-mock b{background:#efffff30;border:1px solid #fff5;border-radius:13px}
+#uiStyleSettings [data-style-card="liquid"] .ui-style-mock em{background:#c1dcff88;border:1px solid #fff8;border-radius:20px}
+#uiStyleSettings .ui-style-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0}
+#uiStyleStatus{font-size:12px;color:var(--accent);font-weight:700}
+@media(max-width:700px){#uiStyleSettings .ui-style-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Shared reset across each alternative design. Originating theme colors continue to apply. */
+html:not([data-ui-style="current"]) body{transition:background .2s,color .2s}
+html:not([data-ui-style="current"]) .sidebar,
+html:not([data-ui-style="current"]) .topbar,
+html:not([data-ui-style="current"]) .footer{background:var(--ui-navigation,var(--surface))!important;border-color:var(--ui-stroke,var(--edge))!important}
+html:not([data-ui-style="current"]) :is(.channel-panel,.player-control-card,.quick-btn,.task-box,.source-card,.shot-card,.fav-card,.settings-card,.folder-card,.multi-tile,.doctor-metrics article,.modal-box,.source-merge-panel,.update-result,.epg-current-card,.dvr-panel,.dvr-job,.epg-row,.collector-progress,.source-merge-summary){
+ background:var(--ui-card,var(--surface))!important;border-color:var(--ui-stroke,var(--edge))!important;border-radius:var(--ui-radius,12px)!important;box-shadow:var(--ui-shadow,none)
+}
+html:not([data-ui-style="current"]) :is(.btn,.icon-btn,.control-sm,.control-main,.quick-btn,.nav,.nav.active,.folder-header,.filter-tab,.modal-input,select,.task-dock,.task-panel,.source-actions button,.folder-actions button){border-radius:var(--ui-control-radius,10px)!important}
+html:not([data-ui-style="current"]) :is(.btn-primary,.control-main){background:var(--ui-primary,var(--accent))!important;border-color:var(--ui-primary,var(--accent))!important;color:var(--ui-on-primary,#101923)!important;box-shadow:var(--ui-button-shadow,none)}
+html:not([data-ui-style="current"]) .btn-subtle{background:var(--ui-control,var(--surface2))!important;color:var(--text)!important;border-color:var(--ui-stroke,var(--edge))!important}
+html:not([data-ui-style="current"]) :is(.nav.active,.filter-tab.active,.channel-item.current){background:var(--ui-selection,color-mix(in srgb,var(--accent) 15%,var(--surface)))!important;border-color:var(--ui-stroke,var(--edge))!important;color:var(--text)!important}
+html:not([data-ui-style="current"]) :is(.source-hub-heading h2,.settings-card h2,.section-heading h1){letter-spacing:var(--ui-heading-spacing,-.3px)}
+html:not([data-ui-style="current"]) :is(.settings-accordion-heading,.settings-accordion-content){background:transparent!important}
+html:not([data-ui-style="current"]) #uiStyleSettings .ui-style-option:has(input:checked){border-color:var(--accent)!important}
+html:not([data-ui-style="current"]) :is(.player-box,.player-box video){background-color:#020306!important}
+
+/* Minimalism: low-decoration, flat surfaces, subtle separators, compact controls. */
+html[data-ui-style="minimal"]{--ui-radius:3px;--ui-control-radius:3px;--ui-heading-spacing:-.65px;--ui-stroke:color-mix(in srgb,var(--text) 13%,transparent);--ui-shadow:none;--ui-control:var(--surface);--ui-primary:var(--text);--ui-on-primary:var(--bg);--ui-selection:color-mix(in srgb,var(--text) 7%,var(--surface));--ui-navigation:var(--bg);--ui-card:var(--surface)}
+html[data-ui-style="minimal"] :is(.brand b,.section-heading h1){font-weight:700;letter-spacing:-.8px}
+html[data-ui-style="minimal"] .sidebar{padding-top:21px!important}
+html[data-ui-style="minimal"] .nav{font-weight:500;border:0!important;border-bottom:1px solid transparent!important}
+html[data-ui-style="minimal"] .nav.active{border-left:3px solid var(--accent)!important}
+html[data-ui-style="minimal"] .btn,.ui-style-option{box-shadow:none!important}
+html[data-ui-style="minimal"] :is(.channel-item,.quick-btn,.shot-card){transition:none!important}
+html[data-ui-style="minimal"] .topbar{height:68px}
+html[data-ui-style="minimal"] .brand-icon{border-radius:4px;box-shadow:none!important}
+html[data-ui-style="minimal"] .footer{box-shadow:none!important}
+html[data-ui-style="minimal"] :is(.task-dock-head,.source-hub-heading){background:transparent!important}
+
+/* Material Design 3 inspired: tonal surface hierarchy, large radii, filled and tonal buttons. */
+html[data-ui-style="material3"]{--ui-radius:22px;--ui-control-radius:24px;--ui-heading-spacing:-.35px;--ui-stroke:color-mix(in srgb,var(--accent) 22%,var(--edge));--ui-card:color-mix(in srgb,var(--accent) 5%,var(--surface));--ui-navigation:color-mix(in srgb,var(--accent) 9%,var(--surface));--ui-control:color-mix(in srgb,var(--accent) 14%,var(--surface2));--ui-primary:var(--accent);--ui-on-primary:#111018;--ui-selection:color-mix(in srgb,var(--accent) 22%,var(--surface));--ui-shadow:0 1px 3px #0002}
+html[data-ui-style="material3"] :is(.sidebar,.topbar){box-shadow:0 2px 15px #0001}
+html[data-ui-style="material3"] .nav{font-weight:650;height:48px;margin-bottom:4px;padding-left:15px}
+html[data-ui-style="material3"] .nav.active{border-color:transparent!important}
+html[data-ui-style="material3"] :is(.btn,.control-main){font-weight:750;letter-spacing:.15px;min-height:38px}
+html[data-ui-style="material3"] .btn-subtle:hover{background:color-mix(in srgb,var(--accent) 23%,var(--surface))!important}
+html[data-ui-style="material3"] :is(.channel-item,.filter-box,.settings-accordion-heading){border-radius:15px}
+html[data-ui-style="material3"] :is(.state-mark,.chan-logo,.brand-icon){border-radius:17px}
+html[data-ui-style="material3"] :is(.progress-bar,.task-meter){border-radius:30px}
+html[data-ui-style="material3"] .btn-primary:hover{filter:brightness(1.08)}
+html[data-ui-style="material3"] .channel-panel{padding:3px}
+
+/* HIG inspired: macOS-like chrome and typography, understated separators and focus. */
+html[data-ui-style="hig"]{--ui-radius:12px;--ui-control-radius:9px;--ui-heading-spacing:-.6px;--ui-stroke:color-mix(in srgb,var(--text) 16%,transparent);--ui-card:var(--surface);--ui-navigation:color-mix(in srgb,var(--surface) 90%,var(--bg));--ui-control:color-mix(in srgb,var(--text) 7%,var(--surface));--ui-primary:#0a84ff;--ui-on-primary:#ffffff;--ui-selection:color-mix(in srgb,#0a84ff 15%,var(--surface));--ui-shadow:0 1px 2px #0002}
+html[data-ui-style="hig"][data-theme="light"]{--ui-primary:#007aff;--ui-navigation:#f4f4f6;--ui-card:#fff;--ui-control:#e9eaed;--ui-stroke:#dadce1;--ui-on-primary:white;--ui-selection:#dceafb}
+html[data-ui-style="hig"] :is(.sidebar,.topbar,.footer){backdrop-filter:blur(9px)}
+html[data-ui-style="hig"] .brand b{font-weight:720;letter-spacing:-.8px}
+html[data-ui-style="hig"] .nav{font-weight:550;height:39px}
+html[data-ui-style="hig"] :is(.btn,.control-sm,.nav){transition:background .14s,color .14s}
+html[data-ui-style="hig"] .btn-primary{background:var(--ui-primary)!important;color:#fff!important}
+html[data-ui-style="hig"] .nav.active{color:var(--text)!important}
+html[data-ui-style="hig"] :is(.modal-input,select){border-radius:8px!important}
+html[data-ui-style="hig"] .control-main{background:var(--ui-primary)!important;color:#fff!important}
+html[data-ui-style="hig"] :is(button,input,select):focus-visible{outline:2px solid #0a84ff!important;outline-offset:2px}
+html[data-ui-style="hig"] .task-dock{border-radius:12px!important}
+
+/* Liquid Glass inspired: translucent FUNCTIONAL layer, opaque readable content layer.
+   Native Liquid Glass is not available via Electron CSS. Blur intentionally limited. */
+html[data-ui-style="liquid"]{--ui-radius:19px;--ui-control-radius:28px;--ui-heading-spacing:-.45px;--ui-stroke:color-mix(in srgb,#bfddff 24%,var(--edge));--ui-card:color-mix(in srgb,var(--surface) 93%,var(--accent));--ui-navigation:color-mix(in srgb,var(--surface) 78%,transparent);--ui-control:color-mix(in srgb,var(--surface3) 83%,#afcaff);--ui-primary:var(--accent);--ui-on-primary:#11151c;--ui-selection:color-mix(in srgb,var(--accent) 16%,var(--surface));--ui-shadow:0 8px 24px #0002}
+html[data-ui-style="liquid"] .app-shell{position:relative;isolation:isolate}
+html[data-ui-style="liquid"] :is(.sidebar,.topbar,.footer){backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);box-shadow:inset 0 1px #ffffff12,0 8px 22px #0002}
+html[data-ui-style="liquid"] .sidebar{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 13%,var(--ui-navigation)),var(--ui-navigation))!important}
+html[data-ui-style="liquid"] .topbar{background:linear-gradient(120deg,color-mix(in srgb,var(--surface) 76%,transparent),color-mix(in srgb,var(--accent) 8%,var(--surface)))!important}
+html[data-ui-style="liquid"] :is(.nav,.btn,.filter-tab,.control-sm,.state-mark){box-shadow:inset 0 1px #ffffff14}
+html[data-ui-style="liquid"] .nav.active{border-color:color-mix(in srgb,var(--accent) 45%,transparent)!important;box-shadow:inset 0 1px #fff3,0 3px 14px #0002}
+html[data-ui-style="liquid"] :is(.btn-primary,.control-main){background:linear-gradient(145deg,color-mix(in srgb,#fff 25%,var(--accent)),var(--accent))!important;border-color:color-mix(in srgb,#fff 20%,var(--accent))!important;box-shadow:inset 0 1px #fff7,0 6px 20px color-mix(in srgb,var(--accent) 25%,transparent)}
+html[data-ui-style="liquid"] .task-dock .task-dock-body{backdrop-filter:blur(12px)}
+html[data-ui-style="liquid"] .modal-box{box-shadow:0 22px 60px #0007,inset 0 1px #fff3}
+html[data-ui-style="liquid"] :is(.btn-subtle,.state-mark){border:1px solid color-mix(in srgb,#fff 17%,var(--edge))!important}
+html[data-ui-style="liquid"] :is(.player-box,.player-box video){background:#020307!important}
+
+/* AMOLED wins when requested, irrespective of selected design. */
+html[data-theme="amoled"][data-ui-style="minimal"],html[data-theme="amoled"][data-ui-style="material3"],html[data-theme="amoled"][data-ui-style="hig"],html[data-theme="amoled"][data-ui-style="liquid"]{--ui-navigation:#000;--ui-card:#080808;--ui-stroke:#2b2b2b;--ui-control:#111;--ui-selection:#171717;--ui-shadow:none}
+html[data-theme="amoled"][data-ui-style="liquid"] :is(.sidebar,.topbar,.footer){background:#000!important;backdrop-filter:none!important}
+@media(prefers-reduced-motion:reduce){#uiStyleSettings .ui-style-option,html:not([data-ui-style="current"]) :is(.btn,.nav){transition:none!important}}
+@media(prefers-reduced-transparency:reduce){html[data-ui-style="liquid"] :is(.sidebar,.topbar,.footer){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--surface)!important}}
+@media(forced-colors:active){#uiStyleSettings .ui-style-option:has(input:checked){outline:2px solid Highlight}html:not([data-ui-style="current"]) :is(.btn,.nav){forced-color-adjust:auto}}
+
+
+/* --- ui-fullsync.css --- */
+/* Open IPTV Pro 4.23.11 – theme system v2.
+   Real shared layout/density tokens used by every page, never separate players/IPC.
+   Original preset remains untouched except optional density adjustments. */
+:root{--density:1;--ui-gap:14px;--ui-padding:16px;--ui-nav-height:42px;--ui-channel-pad:10px;--ui-control-height:39px;--ui-grid-min:260px}
+html[data-ui-density="compact"]{--density:.80;--ui-gap:9px;--ui-padding:11px;--ui-nav-height:33px;--ui-channel-pad:6px;--ui-control-height:32px;--ui-grid-min:220px}
+html[data-ui-density="comfort"]{--density:1;--ui-gap:16px;--ui-padding:18px;--ui-nav-height:44px;--ui-channel-pad:12px;--ui-control-height:42px;--ui-grid-min:270px}
+/* Explicitly compact all existing work areas, not just the theme selector. */
+html[data-ui-density="compact"] :is(.content){padding:11px}
+html[data-ui-density="compact"] :is(.sidebar){padding:15px 9px}
+html[data-ui-density="compact"] :is(.brand){padding-bottom:13px;gap:8px}
+html[data-ui-density="compact"] :is(.aside-caption){margin:3px 0 5px}
+html[data-ui-density="compact"] :is(.aside-second){margin-top:12px}
+html[data-ui-density="compact"] :is(.topbar){height:56px;padding:0 16px}
+html[data-ui-density="compact"] :is(.nav){height:33px;min-height:33px;padding:0 10px;margin:1px 0;font-size:12px}
+html[data-ui-density="compact"] :is(.nav span){font-size:15px}
+html[data-ui-density="compact"] :is(.tv-layout,.watch-panel,.quick-grid,.settings-grid,.multi-grid){gap:9px}
+html[data-ui-density="compact"] :is(.panel-header,.player-control-card,.settings-card,.source-card,.shot-card,.fav-card,.epg-current-card,.advanced-timebar,.folder-card,.dvr-panel,.dvr-job,.task-box){padding:10px}
+html[data-ui-density="compact"] :is(.channel-item){padding:6px 7px;gap:6px}
+html[data-ui-density="compact"] :is(.channel-panel .chan-logo){width:34px;height:31px}
+html[data-ui-density="compact"] :is(.btn,.control-sm,.icon-btn){padding:7px 9px;font-size:11px}
+html[data-ui-density="compact"] :is(.control-main){height:35px;width:39px}
+html[data-ui-density="compact"] :is(.controls){gap:6px;flex-wrap:wrap}
+html[data-ui-density="compact"] :is(.filter-box){margin:5px 8px;padding:0 8px}
+html[data-ui-density="compact"] :is(.filter-box input){height:32px}
+html[data-ui-density="compact"] :is(.filter-tabs){padding:0 6px 5px;gap:2px}
+html[data-ui-density="compact"] :is(.filter-tab){padding:5px;font-size:10px}
+html[data-ui-density="compact"] :is(.quick-btn){padding:8px}
+html[data-ui-density="compact"] :is(.section-heading){margin:0 0 12px}
+html[data-ui-density="compact"] :is(.section-heading h1){font-size:20px}
+html[data-ui-density="compact"] :is(.settings-accordion-heading){min-height:39px}
+html[data-ui-density="compact"] :is(.sidebar-bottom){padding:8px}
+html[data-ui-density="compact"] :is(.player-box){min-height:170px;max-height:calc(100vh - 250px)}
+html[data-ui-density="comfort"] :is(.content){padding:clamp(16px,1.6vw,26px)}
+html[data-ui-density="comfort"] :is(.channel-item){padding:12px 10px}
+html[data-ui-density="comfort"] :is(.controls){gap:12px;flex-wrap:wrap}
+html[data-ui-density="comfort"] :is(.player-control-card){padding:18px}
+html[data-ui-density="comfort"] :is(.btn,.control-sm,.icon-btn){min-height:37px}
+html[data-ui-density="comfort"] :is(.settings-accordion-heading){min-height:52px}
+html[data-ui-density="comfort"] :is(.channel-panel .chan-logo){width:44px;height:40px}
+@media(max-width:1100px){html[data-ui-density="comfort"] .controls{gap:8px}html[data-ui-density="comfort"] .topbar{padding:0 14px}}
+
+/* Theme choices shown as a visual mini-TV dashboard instead of one-color swatches. */
+#uiStyleSettings .ui-style-choices{grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:12px}
+#uiStyleSettings .ui-style-option{gap:7px;padding:11px;min-height:155px}
+#uiStyleSettings .ui-style-mock{height:94px;position:relative;grid-template-columns:28% 1fr;grid-template-rows:70% 1fr;gap:5px;padding:7px}
+#uiStyleSettings .ui-style-mock i{grid-row:span 2}
+#uiStyleSettings .ui-style-mock b{background:linear-gradient(150deg,#285c8c,#65c2c9 40%,#103a65 80%)}
+#uiStyleSettings .ui-style-mock em{background:var(--accent)}
+#uiStyleSettings [data-style-card="cinema"] .ui-style-mock{background:#130f20;border-color:#322640;grid-template-columns:70% 1fr;grid-template-rows:1fr 28%}
+#uiStyleSettings [data-style-card="cinema"] .ui-style-mock i{grid-row:1;grid-column:1;background:linear-gradient(140deg,#153557,#b26cb9 55%,#172447)}
+#uiStyleSettings [data-style-card="cinema"] .ui-style-mock b{grid-column:2;grid-row:1;background:#29233a}
+#uiStyleSettings [data-style-card="cinema"] .ui-style-mock em{grid-column:1/-1;grid-row:2;background:linear-gradient(90deg,#6843a5,#2b1e42)}
+#uiStyleSettings [data-style-card="fluent"] .ui-style-mock{background:#d8eafb;border-color:#a4caed}
+#uiStyleSettings [data-style-card="fluent"] .ui-style-mock i{background:#c7def5}
+#uiStyleSettings [data-style-card="fluent"] .ui-style-mock b{background:#80c5ed}
+#uiStyleSettings [data-style-card="fluent"] .ui-style-mock em{background:#1272e8}
+#uiStyleSettings [data-style-card="glass"] .ui-style-mock{background:linear-gradient(135deg,#034468,#51307a 62%,#145779);border-color:#a3c8ee}
+#uiStyleSettings [data-style-card="glass"] .ui-style-mock i,#uiStyleSettings [data-style-card="glass"] .ui-style-mock b{background:#e5edff33;border:1px solid #fff5}
+#uiStyleSettings [data-style-card="glass"] .ui-style-mock em{background:#c98fffaa}
+#uiStyleSettings [data-style-card="broadcast"] .ui-style-mock{background:#07130e;border-color:#28613c;grid-template-columns:26% 1fr 1fr}
+#uiStyleSettings [data-style-card="broadcast"] .ui-style-mock i{background:#1b3026}
+#uiStyleSettings [data-style-card="broadcast"] .ui-style-mock b{background:linear-gradient(145deg,#0d5380,#70af78)}
+#uiStyleSettings [data-style-card="broadcast"] .ui-style-mock em{background:#00d27c}
+#uiStyleSettings [data-style-card="bento"] .ui-style-mock{background:#f5f3f1;border-color:#e7ddd4;grid-template-columns:40% 1fr;grid-template-rows:58% 1fr}
+#uiStyleSettings [data-style-card="bento"] .ui-style-mock i{background:#ff9445}
+#uiStyleSettings [data-style-card="bento"] .ui-style-mock b{background:#d7e9d4}
+#uiStyleSettings [data-style-card="bento"] .ui-style-mock em{background:#d9cef5}
+#uiStyleSettings [data-style-card="swiss"] .ui-style-mock{background:#fff;border-color:#dedede;border-radius:2px}
+#uiStyleSettings [data-style-card="swiss"] .ui-style-mock i{background:#f52635;border-radius:0}
+#uiStyleSettings [data-style-card="swiss"] .ui-style-mock b{background:#e8e8e8;border-radius:0}
+#uiStyleSettings [data-style-card="swiss"] .ui-style-mock em{background:#111;border-radius:0}
+#uiStyleSettings .ui-density-settings{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:16px 0;padding:13px 15px;background:var(--surface2);border:1px solid var(--edge);border-radius:var(--ui-radius,12px)}
+#uiStyleSettings .ui-density-settings>div:first-child{flex:1;min-width:210px}
+#uiStyleSettings .ui-density-settings strong{display:block;font-size:13px}
+#uiStyleSettings .ui-density-settings small{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+#uiStyleSettings .ui-density-options{display:flex;gap:6px;flex-wrap:wrap}
+#uiStyleSettings .ui-density-options label{cursor:pointer;display:flex}
+#uiStyleSettings .ui-density-options input{position:absolute;opacity:0;width:1px;height:1px}
+#uiStyleSettings .ui-density-options span{display:inline-flex;align-items:center;min-height:36px;padding:7px 16px;border-radius:var(--ui-control-radius,8px);border:1px solid var(--edge);background:var(--surface);font-size:12px;font-weight:650}
+#uiStyleSettings .ui-density-options input:checked+span{background:var(--ui-primary,var(--accent));color:var(--ui-on-primary,#111)!important;border-color:var(--ui-primary,var(--accent))}
+#uiStyleSettings .ui-density-options input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+#uiDensityStatus{font-size:11px;color:var(--muted)}
+
+/* The complete palette is defined for each preset. The settings wheel stays available.
+   Colors are scoped to the selected style, not written back to saved user palette. */
+html[data-ui-style="cinema"]{--bg:#0e0b14;--surface:#181421;--surface2:#211b2b;--surface3:#292036;--edge:#3b3045;--text:#f9f4ff;--muted:#a9a0b9;--ui-navigation:#16111e;--ui-card:#1b1626;--ui-stroke:#392b48;--ui-control:#292338;--ui-selection:#402352;--ui-primary:#bd5cff;--ui-on-primary:#150a1f;--ui-radius:16px;--ui-control-radius:23px;--ui-shadow:0 6px 30px #0004}
+html[data-ui-style="fluent"]{--bg:#eaf3fc;--surface:#f4f9ff;--surface2:#e1edfb;--surface3:#d5e7f8;--edge:#c2d9ee;--text:#173153;--muted:#55708e;--ui-navigation:#e0eefc;--ui-card:#f9fcff;--ui-stroke:#c5d8eb;--ui-control:#d9e9f8;--ui-selection:#bedfff;--ui-primary:#116ce4;--ui-on-primary:#fff;--ui-radius:15px;--ui-control-radius:9px;--ui-shadow:0 3px 14px #235b9220;color-scheme:light}
+html[data-ui-style="glass"]{--bg:#10233e;--surface:#17385a;--surface2:#224569;--surface3:#254a7a;--edge:#6083ac;--text:#fff;--muted:#bfd1e6;--ui-navigation:#183457e8;--ui-card:#18395bc9;--ui-stroke:#85a4ce70;--ui-control:#526e99b3;--ui-selection:#41649ca3;--ui-primary:#5cc9ff;--ui-on-primary:#06182c;--ui-radius:19px;--ui-control-radius:22px;--ui-shadow:0 9px 36px #0004}
+html[data-ui-style="broadcast"]{--bg:#090f0d;--surface:#101c18;--surface2:#1a2822;--surface3:#26372d;--edge:#2a4236;--text:#f2fff7;--muted:#96baa4;--ui-navigation:#0d1612;--ui-card:#15241b;--ui-stroke:#294937;--ui-control:#193327;--ui-selection:#17452d;--ui-primary:#22df84;--ui-on-primary:#04170e;--ui-radius:9px;--ui-control-radius:8px;--ui-shadow:0 5px 24px #0004}
+html[data-ui-style="bento"]{--bg:#f8f5f1;--surface:#fffdf9;--surface2:#f2ede6;--surface3:#ebe5de;--edge:#e3dcd3;--text:#28221f;--muted:#746b65;--ui-navigation:#fff;--ui-card:#fff;--ui-stroke:#e6dfd9;--ui-control:#f4eee8;--ui-selection:#fff0df;--ui-primary:#f27b19;--ui-on-primary:#fff;--ui-radius:18px;--ui-control-radius:13px;--ui-shadow:0 5px 16px #48270e16;color-scheme:light}
+html[data-ui-style="swiss"]{--bg:#fff;--surface:#fff;--surface2:#f8f8f8;--surface3:#eee;--edge:#dedede;--text:#171717;--muted:#606060;--ui-navigation:#fff;--ui-card:#fff;--ui-stroke:#ddd;--ui-control:#fafafa;--ui-selection:#ffe7e8;--ui-primary:#f01e29;--ui-on-primary:#fff;--ui-radius:1px;--ui-control-radius:1px;--ui-shadow:none;color-scheme:light}
+/* Palette light modes remain light; AMOLED overrides all theme backgrounds in every preset. */
+html[data-theme="amoled"][data-ui-style]:not([data-ui-style="current"]){--bg:#000000;--surface:#090909;--surface2:#101010;--surface3:#171717;--edge:#292929;--text:#fafafa;--muted:#a9a9a9;--ui-navigation:#000;--ui-card:#080808;--ui-stroke:#292929;--ui-control:#171717;--ui-selection:#191919;--ui-shadow:none;color-scheme:dark}
+
+/* Full application components. Also cover sections added by older releases: no mixed skins. */
+html:not([data-ui-style="current"]) :is(body,.app-shell,.main,.content){background:var(--bg)!important;color:var(--text)!important}
+html:not([data-ui-style="current"]) :is(.sidebar,.topbar,.footer){background:var(--ui-navigation)!important;border-color:var(--ui-stroke)!important;color:var(--text)!important}
+html:not([data-ui-style="current"]) :is(.brand b,.top-title b,.panel-header h2,.section-heading h1,.settings-card h2,.settings-accordion-heading,.player-control-card b,.dvr-panel h2){color:var(--text)!important}
+html:not([data-ui-style="current"]) :is(.nav,.nav span,.brand small,.aside-caption,.top-title .crumb,.sidebar-bottom,.filter-box input,.state-mark,.folder-actions button,.filter-tab,.view-mode,.hint){color:var(--muted)!important}
+html:not([data-ui-style="current"]) :is(.nav.active,.nav.active span){color:var(--ui-primary)!important;background:var(--ui-selection)!important;border-color:var(--ui-stroke)!important}
+html:not([data-ui-style="current"]) :is(.nav:hover,.channel-item:hover,.filter-tab:hover,.settings-accordion-heading:hover){background:var(--ui-selection)!important;color:var(--text)!important}
+html:not([data-ui-style="current"]) :is(.channel-panel,.player-control-card,.quick-btn,.task-box,.source-card,.shot-card,.fav-card,.settings-card,.folder-card,.multi-tile,.doctor-metrics article,.modal-box,.source-merge-panel,.update-result,.epg-current-card,.dvr-panel,.dvr-job,.epg-row,.collector-progress,.source-merge-summary,.advanced-timebar,.compact-tools,.folder-manager,.source-hub,.epg-program,.epg-source-card,.sidebar-bottom,.health-table,.task-dock-body,.task-panel,.collector-metrics>*,.snapshot-speedbar,.settings-accordion-heading,.filter-box,.channel-list,.shot-group,.dvr-quick-form){
+ background:var(--ui-card,var(--surface))!important;border-color:var(--ui-stroke,var(--edge))!important;color:var(--text)!important;border-radius:var(--ui-radius,12px)!important;box-shadow:var(--ui-shadow,none)
+}
+html:not([data-ui-style="current"]) :is(.modal-input,.filter-box,select,textarea,input[type="text"],input[type="search"],input[type="datetime-local"],.folder-actions button,.filter-tab,.control-sm,.icon-btn,.state-mark,.quick-btn){background:var(--ui-control,var(--surface2))!important;border-color:var(--ui-stroke,var(--edge))!important;color:var(--text)!important;border-radius:var(--ui-control-radius,10px)!important}
+html:not([data-ui-style="current"]) :is(.btn-primary,.control-main,.nav.active){transition:background .15s ease,color .15s ease}
+html:not([data-ui-style="current"]) :is(.btn-primary,.control-main){background:var(--ui-primary)!important;border-color:var(--ui-primary)!important;color:var(--ui-on-primary,#111)!important}
+html:not([data-ui-style="current"]) :is(.btn-subtle,.control-sm,.icon-btn){background:var(--ui-control,var(--surface2))!important;border-color:var(--ui-stroke,var(--edge))!important;color:var(--text)!important}
+html:not([data-ui-style="current"]) :is(.channel-item.current,.filter-tab.active,.folder-header.active,.nav.active){background:var(--ui-selection)!important;border-color:var(--ui-stroke)!important}
+html:not([data-ui-style="current"]) :is(.player-box,.player-box video){background:#04070a!important;border-radius:var(--ui-radius)!important;border-color:var(--ui-stroke)!important}
+html:not([data-ui-style="current"]) :is(.brand-icon,.small-lcd,.empty-icon,.chan-logo,.state-mark,.live-label,.modal-box,.channel-preview){border-radius:var(--ui-control-radius)!important}
+html:not([data-ui-style="current"]) :is(.section-heading p,.channel-text small,.panel-header p,.playing-info small,.quick-btn small,.empty-player p,.dvr-quick-status,.task-dock-summary,.hint,.view-mode span){color:var(--muted)!important}
+html:not([data-ui-style="current"]) :is(.panel-header,.playing-info,.filter-tabs,.folder-actions,.epg-row,.source-hub-heading,.settings-accordion-heading,.settings-accordion-content,.modal-header,.modal-footer){border-color:var(--ui-stroke)!important}
+html:not([data-ui-style="current"]) :is(.task-dock-head,.task-dock-body,.channel-preview,.toast-area,.modal-backdrop .modal-box){background:var(--ui-card)!important;color:var(--text)!important}
+html:not([data-ui-style="current"]) :is(.progress-bar,.task-meter){background:var(--ui-primary)!important}
+html:not([data-ui-style="current"]) :is(.nav,.control-sm,.icon-btn,.btn,.filter-tab,.folder-header,.shot-card,.source-card,.quick-btn){outline-offset:2px}
+html:not([data-ui-style="current"]) :is(button,input,select,textarea):focus-visible{outline:2px solid var(--ui-primary)!important;outline-offset:2px}
+html:not([data-ui-style="current"]) :is(.sidebar,.topbar,.footer,.channel-panel,.watch-panel,.tv-layout){min-width:0}
+html:not([data-ui-style="current"]) :is(.watch-panel,.channel-list,.content){scrollbar-color:var(--ui-stroke) transparent}
+
+/* Shared layout system: every style affects the actual TV screen, not just navigation. */
+html:not([data-ui-style="current"]) .app-shell{height:100vh;overflow:hidden}
+html:not([data-ui-style="current"]) .sidebar{width:var(--ui-sidebar-width,216px)!important;min-width:0;flex-shrink:0;padding:clamp(10px,1vw,18px);gap:1px}
+html:not([data-ui-style="current"]) .brand{padding:3px 4px 17px;gap:10px}
+html:not([data-ui-style="current"]) .brand b{font-size:19px}
+html:not([data-ui-style="current"]) .nav{min-height:var(--ui-nav-height);height:auto!important;padding:8px 10px;margin:1px 0;font-size:12px;white-space:normal;line-height:1.25;border:1px solid transparent}
+html:not([data-ui-style="current"]) .nav span{flex:none;width:20px}
+html:not([data-ui-style="current"]) .topbar{height:var(--ui-top-height,64px)!important;min-height:52px;padding:0 var(--ui-padding);gap:12px}
+html:not([data-ui-style="current"]) .content{padding:var(--ui-padding)}
+html:not([data-ui-style="current"]) .tv-layout{gap:var(--ui-gap);grid-template-columns:minmax(210px,var(--ui-channel-width,280px)) minmax(0,1fr)}
+html:not([data-ui-style="current"]) .watch-panel{gap:var(--ui-gap)}
+html:not([data-ui-style="current"]) :is(.player-control-card,.advanced-timebar,.settings-card,.source-card,.dvr-panel){padding:var(--ui-padding)}
+html:not([data-ui-style="current"]) :is(.controls,.timeshift-actions,.top-actions,.folder-actions){gap:calc(var(--ui-gap)*.65);flex-wrap:wrap}
+html:not([data-ui-style="current"]) :is(.sources-grid,.shots-grid,.favorite-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--ui-grid-min)),1fr));gap:var(--ui-gap)}
+html:not([data-ui-style="current"]) :is(.channel-item){padding:var(--ui-channel-pad) 8px}
+html:not([data-ui-style="current"]) :is(.player-box){max-height:calc(100vh - 280px);min-height:185px}
+html:not([data-ui-style="current"]) .footer{height:40px}
+
+/* Cinema TV: horizontal TV-tab navigation and theatre sized video. */
+html[data-ui-style="cinema"]{--ui-gap:11px;--ui-sidebar-width:100%;--ui-channel-width:265px;--ui-top-height:53px}
+html[data-ui-style="cinema"] .app-shell{flex-direction:column}
+html[data-ui-style="cinema"] .sidebar{width:100%!important;height:61px;min-height:61px;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--ui-stroke);padding:7px 14px;scrollbar-width:thin}
+html[data-ui-style="cinema"] .sidebar .brand{padding:0 13px 0 0;flex:none}
+html[data-ui-style="cinema"] .sidebar .brand b{font-size:14px}
+html[data-ui-style="cinema"] .sidebar .brand small{font-size:8px}
+html[data-ui-style="cinema"] .sidebar .brand-icon{height:32px;width:32px}
+html[data-ui-style="cinema"] .sidebar .aside-caption,html[data-ui-style="cinema"] .sidebar-bottom{display:none}
+html[data-ui-style="cinema"] .nav{flex:none;font-size:11px;white-space:nowrap!important;padding:8px 12px;border-radius:24px!important}
+html[data-ui-style="cinema"] .main{min-height:0}
+html[data-ui-style="cinema"] .topbar{background:#120e1b!important}
+html[data-ui-style="cinema"] #page-tv .tv-layout{grid-template-columns:minmax(0,1fr) minmax(215px,265px)}
+html[data-ui-style="cinema"] #page-tv .channel-panel{grid-column:2;grid-row:1;max-height:calc(100vh - 175px)}
+html[data-ui-style="cinema"] #page-tv .watch-panel{grid-column:1;grid-row:1}
+html[data-ui-style="cinema"] .player-box{min-height:220px;max-height:calc(100vh - 340px);box-shadow:0 18px 45px #0007!important}
+html[data-ui-style="cinema"] .empty-icon{border-radius:50%!important}
+html[data-ui-style="cinema"] .player-control-card{background:#201829!important}
+html[data-ui-style="cinema"] :is(.nav.active,.filter-tab.active){background:#44245b!important}
+
+/* Fluent 2: light OS-style app shell, navigation rail and cool blue video frame. */
+html[data-ui-style="fluent"]{--ui-sidebar-width:192px;--ui-channel-width:235px;--ui-top-height:57px}
+html[data-ui-style="fluent"] .app-shell{background:linear-gradient(145deg,#e4f2fe,#f8fbff)!important}
+html[data-ui-style="fluent"] .sidebar{background:linear-gradient(160deg,#e0efff,#c8e0f7)!important}
+html[data-ui-style="fluent"] .topbar{background:#eef7ff!important}
+html[data-ui-style="fluent"] .nav.active{background:#1173e6!important;color:#fff!important}
+html[data-ui-style="fluent"] .nav.active span{color:#fff!important}
+html[data-ui-style="fluent"] .player-box{border:5px solid #d6e9fd!important;box-shadow:0 4px 20px #327abd22!important}
+html[data-ui-style="fluent"] .sidebar-bottom{background:#e4f3ff!important}
+
+/* Glassmorphism: real full-page glass, restrained blur on nav/cards only. */
+html[data-ui-style="glass"]{--ui-sidebar-width:195px;--ui-channel-width:248px;--ui-gap:14px}
+html[data-ui-style="glass"] .app-shell{background:radial-gradient(ellipse at 100% 0,#45317d 0,transparent 45%),radial-gradient(ellipse at 5% 85%,#035a72 0,transparent 55%),#10243f!important}
+html[data-ui-style="glass"] .main,html[data-ui-style="glass"] .content{background:transparent!important}
+html[data-ui-style="glass"] :is(.sidebar,.topbar,.footer){background:#132a4ab3!important;backdrop-filter:blur(16px) saturate(1.5)}
+html[data-ui-style="glass"] :is(.channel-panel,.player-control-card,.advanced-timebar,.settings-card,.source-card,.epg-current-card,.quick-btn,.task-dock-body){background:linear-gradient(130deg,#ffffff22,#ffffff0c)!important;backdrop-filter:blur(12px);border-color:#c7e4ff42!important;box-shadow:inset 0 1px #ffffff38,0 12px 28px #001d3e3b!important}
+html[data-ui-style="glass"] .nav.active{background:#ffffff28!important;color:#fff!important}
+html[data-ui-style="glass"] .player-box{border-color:#bfcaff66!important}
+
+/* Broadcast control desk: compact studio navigation, dark control surface, green status. */
+html[data-ui-style="broadcast"]{--ui-sidebar-width:166px;--ui-channel-width:218px;--ui-gap:10px;--ui-top-height:53px}
+html[data-ui-style="broadcast"] .sidebar{background:#0b1710!important}
+html[data-ui-style="broadcast"] .nav{font-weight:640;letter-spacing:.03em}
+html[data-ui-style="broadcast"] .player-control-card{border-top:3px solid #16b46b!important}
+html[data-ui-style="broadcast"] .player-box{border:2px solid #2d7750!important;box-shadow:inset 0 0 25px #00be5a20!important}
+html[data-ui-style="broadcast"] .channel-panel{border-top:3px solid #1cc46e!important}
+html[data-ui-style="broadcast"] .epg-current-card{border-left:3px solid #12d67a!important}
+html[data-ui-style="broadcast"] .nav.active{color:#26f49e!important}
+html[data-ui-style="broadcast"] .playing-info b{font-size:15px;letter-spacing:.02em}
+
+/* Bento dashboard: the usable player plus a genuine dashboard hero. */
+html[data-ui-style="bento"]{--ui-sidebar-width:170px;--ui-channel-width:255px;--ui-top-height:60px}
+html[data-ui-style="bento"] .sidebar{background:#fffdfa!important}
+html[data-ui-style="bento"] #page-tv .watch-panel::before{content:"TV TRỰC TIẾP  /  OPEN IPTV PRO";display:flex;align-items:center;padding:12px 20px;min-height:48px;color:#fff;font-size:13px;letter-spacing:.1em;font-weight:800;background:linear-gradient(108deg,#f28a32,#ffbc60);border-radius:var(--ui-radius)}
+html[data-ui-style="bento"] .player-box{max-height:calc(100vh - 365px)}
+html[data-ui-style="bento"] .quick-btn:nth-child(1){background:#e6f8f0!important}
+html[data-ui-style="bento"] .quick-btn:nth-child(2){background:#f0e9fd!important}
+html[data-ui-style="bento"] .quick-btn:nth-child(3){background:#fef2dd!important}
+html[data-ui-style="bento"] .nav.active{background:#f28522!important;color:white!important}
+html[data-ui-style="bento"] .nav.active span{color:white!important}
+html[data-ui-style="bento"] .player-control-card{background:#fff!important}
+
+/* Swiss editorial: flat 1px geometry, red rules, strong typography, horizontal section nav. */
+html[data-ui-style="swiss"]{--ui-gap:15px;--ui-channel-width:200px;--ui-top-height:55px}
+html[data-ui-style="swiss"] .app-shell{flex-direction:column}
+html[data-ui-style="swiss"] .sidebar{width:100%!important;height:57px;min-height:57px;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:2px solid #111!important;padding:5px 12px;scrollbar-width:thin}
+html[data-ui-style="swiss"] .sidebar .brand{padding:0 18px 0 0;flex:none}
+html[data-ui-style="swiss"] .sidebar .brand b{font-size:15px;font-weight:850}
+html[data-ui-style="swiss"] .brand-icon{width:30px;height:30px}
+html[data-ui-style="swiss"] .sidebar .aside-caption,html[data-ui-style="swiss"] .sidebar-bottom{display:none}
+html[data-ui-style="swiss"] .nav{flex:none;white-space:nowrap!important;min-height:33px;height:33px!important;padding:5px 10px;font-weight:800;font-size:11px;text-transform:uppercase;border-radius:0!important}
+html[data-ui-style="swiss"] .nav.active{background:transparent!important;color:#ef2634!important;border-bottom:4px solid #ef2634!important}
+html[data-ui-style="swiss"] .nav.active span{color:#ef2634!important}
+html[data-ui-style="swiss"] .topbar{border-bottom:1px solid #111!important}
+html[data-ui-style="swiss"] .top-title b{font-size:19px;font-weight:900;text-transform:uppercase}
+html[data-ui-style="swiss"] .section-heading h1{font-weight:900;text-transform:uppercase;letter-spacing:-.9px!important}
+html[data-ui-style="swiss"] #page-tv .tv-layout{grid-template-columns:195px minmax(0,1fr)}
+html[data-ui-style="swiss"] .channel-panel{border-right:2px solid #111!important}
+html[data-ui-style="swiss"] .player-box{border:0!important;min-height:210px}
+html[data-ui-style="swiss"] .player-control-card{border-top:2px solid #ed2435!important}
+html[data-ui-style="swiss"] :is(.btn,.filter-tab,.control-main,.control-sm){font-weight:800}
+html[data-ui-style="swiss"] :is(.settings-card,.shot-card,.source-card,.quick-btn){box-shadow:none!important}
+
+/* Complete version-neutral aesthetic refinement for previous five presets. */
+html[data-ui-style="minimal"]{--ui-sidebar-width:205px;--ui-channel-width:250px;--ui-top-height:58px}
+html[data-ui-style="minimal"] .sidebar{background:var(--bg)!important}
+html[data-ui-style="minimal"] .topbar{border-bottom:1px solid var(--ui-stroke)!important}
+html[data-ui-style="minimal"] :is(.settings-card,.source-card,.shot-card,.player-control-card,.advanced-timebar){box-shadow:none!important}
+html[data-ui-style="material3"]{--ui-sidebar-width:210px;--ui-channel-width:245px;--ui-top-height:67px}
+html[data-ui-style="material3"] .sidebar{background:var(--ui-navigation)!important}
+html[data-ui-style="material3"] .channel-panel{padding:3px}
+html[data-ui-style="material3"] .control-sm{background:var(--ui-control)!important;border-radius:50%!important}
+html[data-ui-style="hig"]{--ui-sidebar-width:202px;--ui-channel-width:255px;--ui-top-height:58px}
+html[data-ui-style="hig"] .topbar{background:var(--ui-navigation)!important}
+html[data-ui-style="hig"] .nav{font-weight:530}
+html[data-ui-style="liquid"]{--ui-sidebar-width:205px;--ui-channel-width:255px;--ui-top-height:65px}
+html[data-ui-style="liquid"] .main,html[data-ui-style="liquid"] .content{background:radial-gradient(ellipse at 95% -20%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 50%),var(--bg)!important}
+html[data-ui-style="liquid"] :is(.sidebar,.topbar,.footer){backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+
+/* Important: user-selected AMOLED must remain genuinely black even for glass & light styles. */
+html[data-theme="amoled"]:not([data-ui-style="current"]) :is(.app-shell,.content,.main){background:#000!important}
+html[data-theme="amoled"]:not([data-ui-style="current"]) :is(.sidebar,.topbar,.footer){background:#000!important;backdrop-filter:none!important}
+html[data-theme="amoled"][data-ui-style="bento"] #page-tv .watch-panel::before{background:#111;color:#fff;border:1px solid #333}
+html[data-theme="amoled"]:not([data-ui-style="current"]) :is(.quick-btn,.player-control-card,.settings-card,.channel-panel){background:#080808!important}
+
+@media(max-width:1250px){
+ html:not([data-ui-style="current"]) .tv-layout{grid-template-columns:minmax(200px,235px) minmax(0,1fr)}
+ html[data-ui-style="cinema"] #page-tv .tv-layout{grid-template-columns:minmax(0,1fr) 210px}
+ html[data-ui-style="swiss"] #page-tv .tv-layout{grid-template-columns:185px minmax(0,1fr)}
+ html:not([data-ui-style="current"]) .topbar{padding:0 12px}
+ html:not([data-ui-style="current"]) .top-actions{gap:6px}
+}
+@media(max-width:980px){
+ html:not([data-ui-style="current"]) .sidebar{width:160px!important;padding:8px}
+ html:not([data-ui-style="current"]) .brand b{font-size:15px}
+ html:not([data-ui-style="current"]) .brand-icon{width:31px;height:31px}
+ html:not([data-ui-style="current"]) .nav{font-size:11px;padding:5px}
+ html:not([data-ui-style="current"]) .nav span{font-size:14px}
+ html:not([data-ui-style="current"]) .tv-layout{grid-template-columns:190px minmax(0,1fr)}
+ html[data-ui-style="cinema"] .sidebar,html[data-ui-style="swiss"] .sidebar{width:100%!important}
+ html[data-ui-style="cinema"] #page-tv .tv-layout{grid-template-columns:minmax(0,1fr) 200px}
+ html[data-ui-style="swiss"] #page-tv .tv-layout{grid-template-columns:175px minmax(0,1fr)}
+ html:not([data-ui-style="current"]) .top-title .crumb{display:none}
+ html:not([data-ui-style="current"]) .state-mark{display:none}
+ html:not([data-ui-style="current"]) .player-box{max-height:calc(100vh - 255px)}
+}
+@media(max-width:720px){
+ html:not([data-ui-style="current"]) .tv-layout,
+ html[data-ui-style="cinema"] #page-tv .tv-layout,html[data-ui-style="swiss"] #page-tv .tv-layout{display:flex;flex-direction:column;height:auto}
+ html:not([data-ui-style="current"]) .channel-panel{max-height:280px;min-height:150px;order:2}
+ html:not([data-ui-style="current"]) .watch-panel{order:1}
+ html:not([data-ui-style="current"]) .content{padding:8px}
+ html:not([data-ui-style="current"]) .sidebar:not(:has(.nav:focus-visible)){width:74px!important}
+ html:not([data-ui-style="current"]) .sidebar .brand div:last-child{display:none}
+ html:not([data-ui-style="current"]) .sidebar .nav{font-size:0;gap:0;justify-content:center}
+ html:not([data-ui-style="current"]) .sidebar .nav span{font-size:19px}
+ html:not([data-ui-style="current"]) .sidebar .nav small{display:none}
+ html:not([data-ui-style="current"]) .sidebar .aside-caption,html:not([data-ui-style="current"]) .sidebar .sidebar-bottom{display:none}
+ html[data-ui-style="cinema"] .sidebar,html[data-ui-style="swiss"] .sidebar{width:100%!important;flex-direction:row}
+ html[data-ui-style="cinema"] .sidebar .nav,html[data-ui-style="swiss"] .sidebar .nav{font-size:11px;justify-content:flex-start}
+ html:not([data-ui-style="current"]) .topbar{height:52px!important}
+ html:not([data-ui-style="current"]) .topbar .btn{padding:7px 9px}
+}
+@media(prefers-reduced-motion:reduce){html:not([data-ui-style="current"]) *{transition:none!important;animation:none!important}}
+@media(prefers-reduced-transparency:reduce){html[data-ui-style="glass"] :is(.sidebar,.topbar,.footer,.settings-card,.channel-panel,.player-control-card){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--surface)!important}}
+/* Flex column container must allow the content scroller to shrink below intrinsic TV height. */
+html:not([data-ui-style="current"]) .main{min-height:0!important;overflow:hidden}
+html:not([data-ui-style="current"]) .content{min-height:0!important;flex:1 1 0;overflow:auto}
+html:not([data-ui-style="current"]) .sidebar:not([aria-expanded]){scrollbar-width:thin}
+
+/* Close the gap between old hard-coded accent decorations and each new theme. */
+html:not([data-ui-style="current"]) :is(.empty-icon,.playing-info .small-lcd){background:color-mix(in srgb,var(--ui-primary) 18%,var(--ui-card))!important;border-color:color-mix(in srgb,var(--ui-primary) 40%,var(--ui-stroke))!important;color:var(--ui-primary)!important}
+html:not([data-ui-style="current"]) :is(.online-dot,.status-dot){background:var(--ui-primary)!important;box-shadow:0 0 8px color-mix(in srgb,var(--ui-primary) 38%,transparent)!important}
+html:not([data-ui-style="current"]) :is(.quick-btn>span,.epg-current-card>span:first-child,.advanced-timebar b,.shot-group-heading h2,.doctor-metrics b,.epg-program.on-air time,.folder-header,.source-hub-heading h2,.dvr-status.recording,.task-dock-head button){color:var(--ui-primary)!important}
+html:not([data-ui-style="current"]) :is(.epg-program.on-air,.channel-item.current,.filter-tab.active){background:var(--ui-selection)!important}
+html:not([data-ui-style="current"]) :is(.progress-bar,.task-meter,.update-progress progress){accent-color:var(--ui-primary)!important}
+html:not([data-ui-style="current"]) :is(input[type="range"],input[type="checkbox"],input[type="radio"]){accent-color:var(--ui-primary)!important}
+html:not([data-ui-style="current"]) :is(.nav.active,.favorite-current.marked,.dvr-quick-status){border-color:var(--ui-stroke)!important}
+html:not([data-ui-style="current"]) .sidebar{overflow-y:auto}
+html[data-ui-style="bento"]{--ui-sidebar-width:195px}
+html[data-ui-style="bento"] .sidebar{overflow-y:auto}
+html[data-ui-style="cinema"] .sidebar,html[data-ui-style="swiss"] .sidebar{overflow-y:hidden}
+/* User appearance preference has meaningful light/dark variants, even for TV presets
+   whose reference screenshots favor one scheme. The per-preset brand accents remain. */
+html[data-theme="light"][data-ui-style="cinema"]{--bg:#faf6ff;--surface:#fff;--surface2:#f1e8f9;--surface3:#eadcf5;--edge:#dccbe9;--text:#281634;--muted:#735f85;--ui-navigation:#f6eefa;--ui-card:#fff;--ui-stroke:#ddcce7;--ui-control:#f1e8f9;--ui-selection:#ecd4fa;--ui-shadow:0 3px 14px #2c104a15;color-scheme:light}
+html[data-theme="light"][data-ui-style="glass"]{--bg:#e6f5ff;--surface:#edf9ff;--surface2:#d7effb;--surface3:#c6e6f7;--edge:#b7d8f0;--text:#183b59;--muted:#51708a;--ui-navigation:#e0f2ffda;--ui-card:#f6fbffdf;--ui-stroke:#b3d9ee;--ui-control:#deedf9;--ui-selection:#c6def5;--ui-shadow:0 7px 22px #1d597529;color-scheme:light}
+html[data-theme="light"][data-ui-style="broadcast"]{--bg:#eef8f2;--surface:#fbfffc;--surface2:#def5e7;--surface3:#c7e9d2;--edge:#bad9c8;--text:#183a29;--muted:#557d65;--ui-navigation:#e7f6ed;--ui-card:#fff;--ui-stroke:#b5dcca;--ui-control:#dbf1e4;--ui-selection:#c7edda;--ui-shadow:0 5px 18px #225f3820;color-scheme:light}
+html[data-theme="dark"][data-ui-style="fluent"]{--bg:#101a2a;--surface:#1b2a40;--surface2:#233651;--surface3:#29425e;--edge:#3c5674;--text:#ecf6ff;--muted:#a6bfdb;--ui-navigation:#15243b;--ui-card:#1b2b42;--ui-stroke:#405b7c;--ui-control:#2a405d;--ui-selection:#234d78;--ui-shadow:0 4px 24px #0004;color-scheme:dark}
+html[data-theme="dark"][data-ui-style="bento"]{--bg:#1d1b1a;--surface:#272422;--surface2:#322c27;--surface3:#3c352f;--edge:#50443a;--text:#f8ede4;--muted:#c6aca0;--ui-navigation:#24201e;--ui-card:#2c2622;--ui-stroke:#4d4139;--ui-control:#3b322c;--ui-selection:#603e26;--ui-shadow:0 4px 18px #0004;color-scheme:dark}
+html[data-theme="dark"][data-ui-style="swiss"]{--bg:#131313;--surface:#191919;--surface2:#222;--surface3:#2b2b2b;--edge:#4a4a4a;--text:#fff;--muted:#bbb;--ui-navigation:#151515;--ui-card:#191919;--ui-stroke:#444;--ui-control:#262626;--ui-selection:#461b22;--ui-shadow:none;color-scheme:dark}
+html[data-theme="dark"][data-ui-style="fluent"] .app-shell{background:linear-gradient(135deg,#0f1a2b,#192b42)!important}
+html[data-theme="dark"][data-ui-style="fluent"] .sidebar,html[data-theme="dark"][data-ui-style="fluent"] .topbar{background:#182942!important}
+html[data-theme="dark"][data-ui-style="bento"] .sidebar,html[data-theme="dark"][data-ui-style="bento"] .player-control-card{background:var(--ui-card)!important}
+html[data-theme="dark"][data-ui-style="bento"] :is(.quick-btn:nth-child(1),.quick-btn:nth-child(2),.quick-btn:nth-child(3)){background:var(--ui-control)!important}
+html[data-theme="dark"][data-ui-style="swiss"] .topbar{border-color:#eee!important}
+html[data-theme="light"][data-ui-style="glass"] .app-shell{background:radial-gradient(ellipse at 90% 10%,#dfcef6 0,transparent 48%),radial-gradient(ellipse at 0% 90%,#b9e8f1 0,transparent 50%),#eaf7ff!important}
+html[data-theme="light"][data-ui-style="cinema"] .topbar{background:var(--ui-navigation)!important}
+html[data-theme="light"][data-ui-style="broadcast"] .sidebar{background:#e7f6ed!important}
+/* AMOLED explicitly wins even if the user selects a light-preferring TV preset. */
+html[data-theme="amoled"][data-ui-style] :is(.app-shell,.main,.content,.sidebar,.topbar,.footer){background:#000!important}
+
+
+/* --- ui-refined.css --- */
+/* v4.23.12 — reference-layout rebuild, not a recolor.
+   Video and controls use the existing player element, with no duplicate stream. */
+#page-tv .theme-guide-panel,#page-tv .theme-channel-strip{display:none}
+#page-tv .theme-channel-scrim[hidden]{display:none}
+#page-tv .theme-guide-panel{min-width:0;overflow:hidden}
+#page-tv .theme-guide-eyebrow{font-size:10px;letter-spacing:.13em;opacity:.7;font-weight:800}
+#page-tv .theme-guide-channel{display:block;font-size:clamp(18px,1.8vw,26px);margin:9px 0 20px;white-space:normal;overflow-wrap:anywhere}
+#page-tv .theme-guide-current,#page-tv .theme-guide-next{padding:15px;border-radius:12px;background:color-mix(in srgb,var(--ui-control) 74%,transparent);margin:0 0 12px;font-size:12px;line-height:1.6}
+#page-tv .theme-guide-current b,#page-tv .theme-guide-next b{display:block;margin:0 0 7px;font-size:12px}
+#page-tv #themeGuideNow,#page-tv #themeGuideNext{overflow-wrap:anywhere;color:var(--muted)}
+#page-tv .theme-onair-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#f5494e;margin-right:7px}
+#page-tv .theme-guide-open{width:100%;border:1px solid var(--ui-stroke);background:var(--ui-control);color:var(--text);padding:12px 16px;border-radius:10px;cursor:pointer;text-align:center;font-weight:700}
+#page-tv .theme-strip-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#page-tv .theme-strip-header strong{font-size:13px}
+#page-tv .theme-strip-actions{display:flex;gap:6px}
+#page-tv .theme-strip-actions button{color:var(--text);background:var(--ui-control);border:1px solid var(--ui-stroke);border-radius:9px;padding:5px 10px;cursor:pointer}
+#page-tv .theme-strip-items{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding:2px 1px 10px}
+#page-tv .theme-channel-tile{display:flex;flex:0 0 clamp(110px,12vw,170px);min-width:0;flex-direction:column;gap:6px;background:var(--ui-card);color:var(--text);border:1px solid var(--ui-stroke);border-radius:11px;padding:4px;text-align:left;scroll-snap-align:start;cursor:pointer}
+#page-tv .theme-channel-tile:hover{border-color:var(--ui-primary)!important;transform:translateY(-2px)}
+#page-tv .theme-channel-tile strong{font-size:11px;padding:0 6px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-tv .theme-tile-art{position:relative;background:linear-gradient(145deg,color-mix(in srgb,var(--ui-primary) 30%,#10263d),#22313c);aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;border-radius:7px}
+#page-tv .theme-tile-art img{width:100%;height:100%;object-fit:cover}
+#page-tv .theme-tile-empty{opacity:.48;font-size:20px}
+#page-tv .theme-tile-health{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#9ca3af;box-shadow:0 0 0 2px #0006}
+#page-tv .theme-tile-health.alive{background:#18cc8c}#page-tv .theme-tile-health.dead{background:#ef6262}
+#page-tv .theme-strip-empty{padding:22px;color:var(--muted);font-size:12px}
+/* Shared TV layout: video and controls stay in separate, non-overlapping zones. */
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .watch-panel{display:contents}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .player-box{grid-area:video;align-self:stretch;width:100%;min-height:260px;max-height:none;aspect-ratio:16/9;border-radius:var(--ui-radius);position:relative}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .player-control-card{grid-area:controls;position:relative;inset:auto;z-index:auto;min-width:0;width:100%;align-self:start;background:var(--ui-card)!important;border:1px solid var(--ui-stroke)!important;border-radius:var(--ui-radius)!important;padding:12px 15px!important;box-shadow:none!important;color:var(--text)!important}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .playing-info{border-color:#ffffff2a!important;padding-bottom:7px}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .controls{gap:7px;align-items:center}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv :is(.controls .control-sm,.controls .control-main){min-height:28px!important;min-width:30px;width:auto;padding:5px 8px!important;background:#ffffff18!important;color:#fff!important;border-color:#ffffff2c!important}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .controls #playBtn{background:var(--ui-primary)!important;color:var(--ui-on-primary)!important}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .controls input[type="range"]{max-width:100px}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv :is(.controls .view-mode,.controls .view-mode span){color:#e3e2ec!important}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .advanced-timebar{grid-area:time;align-self:start}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .compact-tools{grid-area:tools}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .epg-current-card{display:none}
+html:is([data-ui-style="cinema"],[data-ui-style="glass"],[data-ui-style="broadcast"]) #page-tv .theme-guide-panel{display:block;grid-area:guide;background:var(--ui-card);border:1px solid var(--ui-stroke);border-radius:var(--ui-radius);padding:clamp(13px,1.35vw,23px)}
+/* Cinema TV: black theatre, TV tabs, hero video left + now/next right + real channel carousel. */
+html[data-ui-style="cinema"]{--ui-navigation:#120f1a;--ui-card:#201a2b;--ui-primary:#b452ef;--ui-selection:#422451;--ui-stroke:#33283b}
+html[data-ui-style="cinema"] .topbar{display:none!important}
+html[data-ui-style="cinema"] .sidebar{height:61px!important;min-height:61px!important;background:#13101d!important;border-bottom:1px solid #30253b!important;gap:3px}
+html[data-ui-style="cinema"] .sidebar .nav{background:#ffffff0a;color:#e4dcee!important;border:1px solid transparent!important;border-radius:20px!important;font-weight:700;padding:8px 16px}
+html[data-ui-style="cinema"] .sidebar .nav.active{background:color-mix(in srgb,var(--ui-primary) 25%,#1c1526)!important;border-color:color-mix(in srgb,var(--ui-primary) 28%,transparent)!important;color:#fff!important}
+html[data-ui-style="cinema"] .sidebar .nav span{display:none}
+html[data-ui-style="cinema"] .content{padding:13px clamp(13px,1.6vw,24px)!important}
+html[data-ui-style="cinema"] #page-tv .tv-layout{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(210px,25%);grid-template-areas:"video guide" "controls guide" "strip strip" "time time" "tools tools";grid-template-rows:minmax(290px,auto) auto auto auto;height:auto;min-height:0;gap:13px!important;align-items:start}
+html[data-ui-style="cinema"] #page-tv .theme-channel-strip{display:block;grid-area:strip;min-width:0}
+html[data-ui-style="cinema"] #page-tv .theme-channel-tile{background:#1d1625;border:1px solid #ffffff12}
+html[data-ui-style="cinema"] #page-tv .theme-tile-art{background:#20142e}
+html[data-ui-style="cinema"] #page-tv .player-box{border:0!important;box-shadow:0 20px 55px #0008!important;max-height:min(65vh,520px)}
+html[data-ui-style="cinema"] #page-tv .theme-guide-panel{background:#201a2b!important}
+html[data-ui-style="cinema"] #page-tv .theme-guide-current{background:#2a2338}
+html[data-ui-style="cinema"] #page-tv .theme-guide-next{background:#231d2e}
+html[data-ui-style="cinema"] #page-tv .theme-guide-open{background:#342941;color:#fff}
+html[data-ui-style="cinema"] #page-tv .channel-panel{position:fixed!important;z-index:110;right:0;top:61px;bottom:44px;width:min(420px,90vw);max-height:none!important;height:auto;background:#1a1424!important;border:1px solid #4a345d!important;border-radius:14px 0 0 14px;box-shadow:-25px 0 65px #0009;transform:translateX(105%);visibility:hidden;pointer-events:none;transition:transform .24s ease,visibility .24s}
+html[data-ui-style="cinema"][data-theme-channel-drawer="open"] #page-tv .channel-panel{transform:translateX(0);visibility:visible;pointer-events:auto}
+html[data-ui-style="cinema"] #themeChannelScrim:not([hidden]){display:block;position:fixed;inset:61px 0 44px;background:#0009;z-index:109}
+/* Glassmorphism: the three distinct functional zones in the supplied mockup. */
+html[data-ui-style="glass"]{--ui-navigation:#0b1732bb;--ui-card:#102b50a8;--ui-primary:#78a9ff;--ui-selection:#1c65b266;--ui-stroke:#c6c9ff36;--ui-gap:11px}
+html[data-ui-style="glass"] .sidebar{width:100%!important;height:56px!important;min-height:56px!important;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;padding:5px 12px!important;border-right:0;border-bottom:1px solid #ffffff36;gap:2px}
+html[data-ui-style="glass"] .sidebar .brand{flex:none;padding:0 14px 0 0}
+html[data-ui-style="glass"] .sidebar .brand b{font-size:13px}
+html[data-ui-style="glass"] .sidebar .brand-icon{width:28px;height:28px}
+html[data-ui-style="glass"] .sidebar .aside-caption,html[data-ui-style="glass"] .sidebar-bottom{display:none}
+html[data-ui-style="glass"] .sidebar .nav{flex:none;min-height:34px!important;height:34px!important;white-space:nowrap;font-size:11px;border-radius:18px!important;padding:6px 10px}
+html[data-ui-style="glass"] .sidebar .nav span{display:none}
+html[data-ui-style="glass"] .app-shell{flex-direction:column;background:radial-gradient(ellipse at 80% 0%,#58328c 0,transparent 42%),radial-gradient(ellipse at 12% 90%,#04749b 0,transparent 50%),#091d3c!important}
+html[data-ui-style="glass"] .topbar{display:none!important}
+html[data-ui-style="glass"] .content{padding:12px 15px!important;background:transparent!important}
+html[data-ui-style="glass"] #page-tv .tv-layout{display:grid!important;grid-template-columns:minmax(185px,23%) minmax(0,1fr) minmax(195px,23%);grid-template-areas:"channels video guide" "channels controls guide" "channels time guide" "channels tools guide";gap:11px!important;align-items:start;min-height:0;height:auto}
+html[data-ui-style="glass"] #page-tv .channel-panel{grid-area:channels;max-height:calc(100vh - 130px);min-height:300px;backdrop-filter:blur(15px) saturate(1.6);background:linear-gradient(145deg,#ffffff21,#ffffff08)!important}
+html[data-ui-style="glass"] #page-tv .player-box{border:1px solid #fff5!important;box-shadow:0 14px 40px #00153688!important}
+html[data-ui-style="glass"] #page-tv .theme-guide-panel{background:linear-gradient(155deg,#ffffff25,#ffffff09)!important;backdrop-filter:blur(18px);border-color:#ffffff4a!important}
+html[data-ui-style="glass"] #page-tv .theme-guide-current{background:#8e4cda70}
+html[data-ui-style="glass"] #page-tv .theme-guide-next{background:#6576c048}
+html[data-ui-style="glass"] #page-tv .theme-guide-open{background:#ffffff17;color:#fff}
+html[data-ui-style="glass"] #page-tv .filter-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+html[data-ui-style="glass"] #page-tv .filter-tab{justify-content:flex-start;text-align:left;background:#ffffff0d!important;color:#e0edff!important}
+html[data-ui-style="glass"] #page-tv .channel-item{background:#ffffff0b;border-bottom:1px solid #ffffff18;margin:3px 0;border-radius:7px!important}
+/* Broadcast and Bento are control rooms, not a copy of the default two-column app. */
+html[data-ui-style="broadcast"] #page-tv .tv-layout{display:grid!important;grid-template-columns:minmax(195px,24%) minmax(0,1fr) minmax(185px,22%);grid-template-areas:"channels video guide" "channels controls guide" "channels strip guide" "channels time time" "channels tools tools";gap:10px!important;height:auto;min-height:0}
+html[data-ui-style="broadcast"] #page-tv .channel-panel{grid-area:channels;max-height:calc(100vh - 170px)}
+html[data-ui-style="broadcast"] #page-tv .theme-channel-strip{display:block;grid-area:strip;min-width:0}
+html[data-ui-style="broadcast"] #page-tv .theme-channel-tile{flex-basis:125px;border-color:#235e42}
+html[data-ui-style="broadcast"] #page-tv .theme-guide-panel{background:#0b1d15}
+html[data-ui-style="broadcast"] #page-tv .theme-guide-current{background:#0f3826}
+html[data-ui-style="bento"] #page-tv .tv-layout{grid-template-columns:minmax(200px,28%) minmax(0,1fr);gap:13px!important;height:auto;min-height:0}
+html[data-ui-style="bento"] #page-tv .watch-panel{display:flex}
+html[data-ui-style="bento"] #page-tv .theme-channel-strip{display:block;grid-column:1/-1;grid-row:2;background:#fff!important;border:1px solid #e9e3dd;border-radius:16px;padding:14px}
+html[data-ui-style="bento"] #page-tv .theme-channel-tile{background:#fff;border-color:#eee6db}
+html[data-ui-style="bento"] #page-tv .theme-strip-header{color:#251e17}
+html[data-ui-style="bento"] #page-tv .theme-strip-actions button{background:#fff;color:#382c1a}
+/* Custom color is authoritative, including when changing theme AFTER selecting a hue. */
+html[data-custom-accent="true"]:not([data-ui-style="current"]) :is(.nav.active,.filter-tab.active,.channel-item.current){background:color-mix(in srgb,var(--ui-primary) 25%,var(--ui-card))!important;border-color:color-mix(in srgb,var(--ui-primary) 55%,var(--ui-stroke))!important}
+html[data-custom-accent="true"]:not([data-ui-style="current"]) .nav.active span,
+html[data-custom-accent="true"]:not([data-ui-style="current"]) :is(.channel-health.alive,.playing-info b){color:var(--ui-primary)!important}
+html[data-custom-accent="true"]:not([data-ui-style="current"]) :is(.btn-primary,.control-main,.progress-bar,.task-meter){background:var(--ui-primary)!important;color:var(--ui-on-primary)!important;border-color:var(--ui-primary)!important}
+html[data-custom-accent="true"] #page-tv .theme-guide-current{border-left:3px solid var(--ui-primary)}
+html[data-custom-accent="true"] #page-tv .theme-channel-tile:hover{border-color:var(--ui-primary)!important}
+/* Fix the inner wheel color from old inset-box-shadow painting over the gradient. */
+#colorWheel #wheelHole{box-shadow:0 0 0 5px #101923!important;pointer-events:none}
+/* Keyboard and small displays. Responsive isn't a truncated desktop screenshot. */
+@media(max-width:1180px){
+ html[data-ui-style="glass"] #page-tv .tv-layout{grid-template-columns:190px minmax(0,1fr);grid-template-areas:"channels video" "channels guide" "channels time" "channels tools"}
+ html[data-ui-style="glass"] #page-tv .theme-guide-panel{padding:12px}
+ html[data-ui-style="broadcast"] #page-tv .tv-layout{grid-template-columns:180px minmax(0,1fr);grid-template-areas:"channels video" "channels guide" "channels strip" "channels time" "channels tools"}
+ html[data-ui-style="cinema"] #page-tv .tv-layout{grid-template-columns:minmax(0,1fr) minmax(185px,29%)}
+}
+@media(max-width:760px){
+ html[data-ui-style="cinema"] #page-tv .tv-layout{grid-template-columns:1fr;grid-template-areas:"video" "guide" "strip" "time" "tools"}
+ html[data-ui-style="glass"] #page-tv .tv-layout,html[data-ui-style="broadcast"] #page-tv .tv-layout{display:flex!important;flex-direction:column}
+ html[data-ui-style="glass"] #page-tv .channel-panel,html[data-ui-style="broadcast"] #page-tv .channel-panel{width:100%;max-height:270px;min-height:180px}
+ html[data-ui-style="glass"] #page-tv .player-box,html[data-ui-style="broadcast"] #page-tv .player-box{width:100%}
+ html[data-ui-style="cinema"] #page-tv .player-box{min-height:220px}
+}
+@media(prefers-reduced-motion:reduce){#page-tv .theme-channel-tile{transition:none!important}}
+
+/* Studio 2×2 screenshot rack + one genuine active video; still images are not
+   presented as four additional live streams. The separate MultiView page has those. */
+html[data-ui-style="broadcast"] #page-tv .tv-layout{
+ grid-template-areas:"channels strip guide" "channels video guide" "channels time guide" "channels tools tools";
+ grid-template-rows:auto auto auto auto
+}
+html[data-ui-style="broadcast"] #page-tv .theme-strip-header strong::after{content:" · Ảnh chụp gần nhất";color:var(--muted);font-weight:450}
+html[data-ui-style="broadcast"] #page-tv .theme-strip-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;max-height:220px;overflow:hidden;scroll-snap-type:none}
+html[data-ui-style="broadcast"] #page-tv .theme-channel-tile{width:100%;max-width:none;flex-basis:auto;background:#111e18!important}
+html[data-ui-style="broadcast"] #page-tv .theme-channel-tile:nth-child(n+5){display:none}
+html[data-ui-style="broadcast"] #page-tv .player-box{max-height:340px}
+html[data-ui-style="broadcast"] #page-tv #themeAllChannels,html[data-ui-style="broadcast"] #page-tv #themeStripPrev,html[data-ui-style="broadcast"] #page-tv #themeStripNext{display:none}
+/* Bento: welcome dashboard, shortcut-colored tiles above the player rather than
+   an unreachable channel strip below an oversized TV panel. */
+html[data-ui-style="bento"] #page-tv .tv-layout{display:grid;grid-template-columns:minmax(195px,26%) minmax(0,1fr);grid-template-areas:"strip strip" "channels video";grid-template-rows:auto minmax(0,1fr);align-items:start}
+html[data-ui-style="bento"] #page-tv .channel-panel{grid-area:channels;max-height:calc(100vh - 300px)}
+html[data-ui-style="bento"] #page-tv .watch-panel{grid-area:video}
+html[data-ui-style="bento"] #page-tv .theme-channel-strip{grid-area:strip;grid-column:1/-1;grid-row:1;background:#fffdf9!important;position:relative}
+html[data-ui-style="bento"] #page-tv .theme-channel-strip::before{content:"CHÀO MỪNG ĐẾN VỚI  OPEN IPTV PRO";display:flex;align-items:center;background:linear-gradient(100deg,#ed8332,#ffc874);min-height:50px;color:white;border-radius:10px;margin-bottom:12px;padding:12px 18px;font-weight:850;letter-spacing:.03em}
+html[data-ui-style="bento"] #page-tv .theme-strip-items{overflow-x:auto;max-height:105px}
+html[data-ui-style="bento"] #page-tv .theme-channel-tile{flex-basis:125px;padding:3px}
+html[data-ui-style="bento"] #page-tv .theme-tile-art{aspect-ratio:16/7}
+html[data-ui-style="bento"] #page-tv .watch-panel::before{display:none}
+html[data-ui-style="bento"] #page-tv .player-box{max-height:380px;min-height:170px}
+html[data-ui-style="bento"] #page-tv #themeAllChannels{display:none}
+/* Swiss layout uses editorial typography and a clear LIVE TV rail. */
+html[data-ui-style="swiss"] #page-tv .channel-panel::before{content:"LIVE\A TV";white-space:pre;font-size:clamp(32px,4vw,57px);letter-spacing:-.07em;font-weight:950;line-height:.85;padding:12px 11px;color:#141414;border-bottom:5px solid var(--ui-primary)}
+html[data-ui-style="swiss"] #page-tv .channel-panel .panel-header h2{font-size:12px;text-transform:uppercase}
+html[data-ui-style="swiss"] #page-tv .player-control-card{background:#fff!important;border-top:3px solid var(--ui-primary)!important}
+html[data-ui-style="swiss"] #page-tv .epg-current-card{background:#fff!important;border-radius:0!important;border-left:3px solid var(--ui-primary)!important}
+/* Text entered into glass inputs is readable, even when inactive. */
+html[data-ui-style="glass"] #page-tv .filter-box input::placeholder{color:#cde0ff!important;opacity:.75}
+@media(max-width:1180px){
+ html[data-ui-style="broadcast"] #page-tv .tv-layout{grid-template-areas:"channels strip" "channels video" "channels controls" "channels guide" "channels time" "channels tools";grid-template-rows:auto}
+ html[data-ui-style="broadcast"] #page-tv .theme-strip-items{max-height:185px}
+ html[data-ui-style="bento"] #page-tv .theme-channel-strip::before{min-height:42px;padding:10px}
+}
+@media(max-width:760px){html[data-ui-style="bento"] #page-tv .tv-layout{display:flex;flex-direction:column}html[data-ui-style="bento"] #page-tv .theme-channel-strip{width:100%}}
+
+
+/* --- ui-polish.css --- */
+/* v4.23.13: one-row settings navigation and shared accent-colored scrolling.
+   CSS-only; no changes to IPTV, playlist, DVR or user data. */
+:root {
+  --iptv-scroll-thumb: color-mix(in srgb, var(--ui-primary, var(--accent)) 72%, var(--edge));
+  --iptv-scroll-track: color-mix(in srgb, var(--surface) 90%, var(--edge));
+}
+/* Current/default theme follows the manually chosen accent. For other presets,
+   the chosen preset accent is used unless the user explicitly overrides it. */
+html[data-ui-style="current"] {
+  --iptv-scroll-thumb: color-mix(in srgb, var(--accent) 74%, var(--edge));
+}
+/* All vertical AND horizontal scrollable areas, including the TV channel strip,
+   source lists, settings and the task details popup. */
+html, html * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--iptv-scroll-thumb) var(--iptv-scroll-track) !important;
+}
+html ::-webkit-scrollbar { width: 10px; height: 10px; }
+html ::-webkit-scrollbar-track {
+  background: var(--iptv-scroll-track);
+  border-radius: 20px;
+}
+html ::-webkit-scrollbar-thumb {
+  background: var(--iptv-scroll-thumb);
+  border: 2px solid var(--iptv-scroll-track);
+  border-radius: 20px;
+  min-height: 28px;
+}
+html ::-webkit-scrollbar-thumb:hover {
+  background: var(--ui-primary, var(--accent));
+}
+html ::-webkit-scrollbar-corner { background: var(--iptv-scroll-track); }
+/* The same accent is used by native horizontal sliders. */
+html :is(input[type="range"], progress) { accent-color: var(--ui-primary, var(--accent)); }
+html[data-ui-style="current"] :is(input[type="range"], progress) { accent-color: var(--accent); }
+
+/* One full-width collapsed setting per row, independent of window width and
+   Compact / Comfort and independent of all 11 theme preset layouts. */
+#page-settings .settings-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 9px !important;
+  align-items: stretch !important;
+}
+#page-settings .settings-grid > .settings-accordion {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+#page-settings .settings-accordion-heading {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: nowrap !important;
+  min-height: 49px;
+  gap: 12px;
+  padding: 10px 16px;
+}
+#page-settings .settings-accordion-heading h2 {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex: 0 1 auto;
+  max-width: 66%;
+  overflow-wrap: normal;
+}
+#page-settings .settings-accordion-heading .settings-accordion-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  order: 0;
+}
+#page-settings .settings-accordion-heading .settings-accordion-chevron {
+  flex: 0 0 auto;
+}
+html[data-ui-density="compact"] #page-settings .settings-accordion-heading {
+  min-height: 40px;
+  padding: 7px 13px;
+}
+html[data-ui-density="comfort"] #page-settings .settings-accordion-heading {
+  min-height: 49px;
+}
+@media (max-width: 650px) {
+  #page-settings .settings-accordion-heading { padding: 9px 11px; gap: 8px; }
+  #page-settings .settings-accordion-heading h2 { max-width: 65%; font-size: 13px; }
+}
+
