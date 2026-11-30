@@ -58,3 +58,45 @@ html[data-iptv-device="mobile"] body #page-epg .epg-channel-logo{
   transform:none!important;
  }
 }
+
+/* More: keep keyboard focus accessible, but never show the extra outer
+   focus ring after a touch. The selected tab still uses its theme border. */
+html[data-iptv-device="mobile"] body #appShell>#appSidebar
+ #iptvMobileMoreTrigger[data-input-mode="pointer"]:focus{
+ outline:none!important;outline-offset:0!important;box-shadow:none!important;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-input-mode="pointer"]
+ :is(.mobile-more-action,.mobile-more-close):focus{
+ outline:none!important;outline-offset:0!important;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-backdrop{
+ opacity:0;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-panel{
+ opacity:0;
+ transform:translate3d(0,calc(-50% + 16px),0) scale(.975)!important;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion="open"]>.mobile-more-backdrop{
+ opacity:1;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion="open"]>.mobile-more-panel{
+ opacity:1;transform:translate3d(0,-50%,0) scale(1)!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-backdrop{
+  transition:opacity 280ms ease!important;
+ }
+ html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-panel{
+  transition:opacity 280ms ease,transform 360ms cubic-bezier(.2,.78,.22,1)!important;
+ }
+ html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion="closing"]>.mobile-more-panel{
+  transition:opacity 260ms ease,transform 280ms cubic-bezier(.4,0,.6,1)!important;
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar #iptvMobileMoreTrigger{
+  transition:background-color 360ms ease,border-color 360ms ease,color 360ms ease!important;
+ }
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar #iptvMobileMoreTrigger>.macos-nav-symbol,
+ html[data-iptv-device="mobile"] body #appShell>#appSidebar #iptvMobileMoreTrigger::after{
+  transition:transform 400ms cubic-bezier(.2,.78,.22,1),opacity 360ms ease!important;
+ }
+}
