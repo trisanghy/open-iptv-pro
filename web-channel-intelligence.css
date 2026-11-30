@@ -66,3 +66,7 @@ html body #page-tv #webChannelHub.web-hub-unified .web-hub-favorite.marked{color
 #page-tv #webChannelHub.web-hub-unified .web-ai-grid.list-mode .web-hub-name{flex:1;min-width:0}
 #page-tv #webChannelHub.web-hub-unified .web-ai-grid.list-mode .web-ai-category{flex:0 1 25%}
 #page-tv #webChannelHub.web-hub-unified .web-ai-bar input:focus-visible{outline:2px solid var(--hub-accent);outline-offset:1px}
+
+#page-tv #webChannelHub.web-hub-unified .web-hub-info{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0;margin-bottom:10px}
+#page-tv #webChannelHub.web-hub-unified .web-hub-info .web-ai-hint{margin:0;min-width:0}
+#page-tv #webChannelHub.web-hub-unified .web-hub-count{color:var(--hub-muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
