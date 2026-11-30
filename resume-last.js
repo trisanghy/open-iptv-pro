@@ -4,6 +4,8 @@
  * audible playback and retries muted playback for both native HLS and MSE.
  * Never insert a permission banner or cover the player with a second button. */
 (() => {
+  const mark = name => window.performance?.mark?.('oip:resume-'+name);
+  mark('module');
   if (window.streamleaf) return;
   const $ = id => document.getElementById(id);
   const app = window.IPTVState;
@@ -63,10 +65,11 @@
   const savedId = typeof store.current === 'string' ? store.current : '';
   let started = false;
   const resume = () => {
-    if (!enabled() || started || app.getCurrent?.()) return;
+    if (!enabled()) { mark('disabled'); return; }
+    if (started || app.getCurrent?.()) { mark('already-selected'); return; }
     const available = app.getChannels?.() || [];
     const lastId = available.some(ch => ch.id === savedId) ? savedId : (available[0]?.id || '');
-    if (!lastId) return;
+    if (!lastId) { mark('no-enabled-channels'); return; }
     started = true;
     window.performance?.mark?.('oip:resume-requested');
     video.defaultMuted = !audioEnabled();
