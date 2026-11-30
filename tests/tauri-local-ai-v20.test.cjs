@@ -29,7 +29,7 @@ test('Whisper and uv installers verify hashes and do not download without click'
  for(const hash of [
  '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe',
  'd033bd3f590cad50f39957bf86354f87b44394cb001e3f78a7b47264358103e3'
- ]) assert.ok(native.includes(hash));
+ ]) assert.ok(native.includes(hash)||read('renderer/whisper-models.json').includes(hash));
  assert.match(native,/Sha256::new\(\)/);
  assert.match(native,/allowed_download_host/);
  assert.match(native,/caption_install\(/);
@@ -59,4 +59,14 @@ test('v20.1 auto-installer normalizes platform release file names to whisper-cli
  assert.match(native,/fs::rename\(&source,&canonical\)/);
  assert.match(native,/normalize_whisper_binary\(&dir,asset\)\.map_err/);
  assert.doesNotMatch(native,/ZIP Whisper không chứa công cụ phù hợp/);
+});
+
+test('native ASR catalog is embedded, downloads verified models and preserves existing config',()=>{
+ const models=JSON.parse(read('renderer/whisper-models.json'));assert.equal(models.length,7);assert.equal(new Set(models.map(m=>m.id)).size,7);
+ for(const m of models){assert.match(m.sha,/^[a-f0-9]{64}$/);assert.ok(m.url.endsWith('/'+m.file));assert.ok(m.mb>0&&m.ram>=4&&m.cores>=2);}
+ assert.match(native,/include_str!\("..\/..\/renderer\/whisper-models.json"\)/);
+ assert.match(native,/caption_choose\(&ai,"model",&selected\)/);
+ assert.ok(bridge.includes('"caption:modelCatalog"')&&bridge.includes('"caption:installModel"'));
+ assert.ok(shim.includes('captionModelCatalog')&&shim.includes('captionInstallModel'));
+ assert.ok(html.includes('asr-model-picker.js')&&html.includes('asr-model-picker.css'));
 });
