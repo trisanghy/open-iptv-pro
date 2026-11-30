@@ -203,7 +203,7 @@
   const target=hover?.closest?.('#channelList .channel-item[data-channel-id],#channelList .folder-header[data-group],#folderManager .folder-card[data-group]');
   if(pointerSort.highlight&&pointerSort.highlight!==target){pointerSort.highlight.classList.remove('channel-drop-before','channel-drop-after','channel-drop-target','drag-over');}
   pointerSort.highlight=null;drag.drop=null;
-  if(!target)return;
+  if(!target||target.closest('#channelList[data-ai-view="true"]'))return;
   const isChannel=target.classList.contains('channel-item');
   if(drag.kind==='folder'&&isChannel)return;
   if(drag.kind==='folder'&&target.dataset.group===drag.id)return;
@@ -236,7 +236,7 @@
   if(e.button!==0||e.isPrimary===false||pointerSort.active)return;
   if(!['mouse','pen'].includes(e.pointerType))return; // retain touch scrolling
   const target=e.target?.closest?.('#channelList .channel-item[data-channel-id],#channelList .folder-header[data-group],#folderManager .folder-card[data-group]');
-  if(!target||e.target.closest('button,input,select,textarea,a,label')!==null&& !target.classList.contains('folder-header'))return;
+  if(!target||target.closest('#channelList[data-ai-view="true"]')||e.target.closest('button,input,select,textarea,a,label')!==null&& !target.classList.contains('folder-header'))return;
   const isChannel=target.classList.contains('channel-item');
   if(!isChannel&&$('#searchBox').value.trim())return;
   pointerSort.active={pointerId:e.pointerId,source:target,kind:isChannel?'channel':'folder',id:isChannel?target.dataset.channelId:target.dataset.group,x:e.clientX,y:e.clientY,started:false,ids:[],drop:null};
@@ -409,17 +409,38 @@
    card.addEventListener('drop',e=>{card.classList.remove('drag-over','channel-drop-target');if(moveDroppedChannel(e,g))return;e.preventDefault();reorderGroup(e.dataTransfer?.getData('text/plain')||draggedFolder,g);});
    card.querySelector('.folder-up').onclick=()=>shiftFolder(g,-1);
    card.querySelector('.folder-down').onclick=()=>shiftFolder(g,1);
-   card.querySelector('.folder-open').onclick=()=>{store.collapsedGroups=store.collapsedGroups.filter(x=>x!==g);save();setPage('tv');$('#searchBox').value='';renderList(true);scrollGroupIntoView(g);};
+   card.querySelector('.folder-open').onclick=()=>{store.collapsedGroups=store.collapsedGroups.filter(x=>x!==g);save();setPage('tv');$('#searchBox').value='';setChannelFilter('all');scrollGroupIntoView(g);};
    card.querySelector('.folder-rename').onclick=()=>renameFolder(g);card.querySelector('.folder-delete').onclick=()=>deleteFolder(g);
    root.append(card);
   });
  }
  function icon(c){return c.logo?`<img loading="lazy" src="${escape(c.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='TV'" />`:'TV';}
  let lastChannelSearch={matches:new Map(),approximate:false,usedEPG:false};
+ const isAIList=()=>filter==='classification'||filter==='recommended';
+ const aiCollapsed=new Set();
+ let aiCategories=new Map();
+ function aiGroup(c){return filter==='recommended'?'Kênh gợi ý':aiCategories.get(String(c.id))||'Tổng hợp';}
+ function setChannelFilter(next){
+  if(!['all','fav','classification','recommended','recent','alive','dead','uncertain'].includes(next))return;
+  clearPointerSort();filter=next;
+  $$('#page-tv .filter-tab[data-filter]').forEach(button=>{
+   const active=button.dataset.filter===filter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  });
+  renderList();$('#channelList').scrollTop=0;
+ }
  function channelView(){let a=filter==='fav'?favCore.visible(store):enabledChannels();
   if(filter==='recent')a=recentCore.select(store.recentChannelIds,enabledChannels());
   const query=$('#searchBox').value.trim();
   lastChannelSearch={matches:new Map(),approximate:false,usedEPG:false};
+  if(isAIList()){
+   const engine=window.OpenIPTVChannelIntelligence,guide=window.IPTVExtras?.getGuide?.();
+   if(!engine?.analyse){aiCategories=new Map();return [];}
+   const analysis=engine.analyse(a,{guide,favorites:favCore.visible(store),recentIds:store.recentChannelIds});
+   aiCategories=new Map(analysis.classified.map(row=>[String(row.channel.id),row.category]));
+   const rows=filter==='classification'?analysis.classified:analysis.recommended;
+   const found=engine.filterRows(rows,{query,guide,engine:window.OpenIPTVChannelSearch});
+   lastChannelSearch=found;return found.rows.map(row=>row.channel);
+  }
   if(query){
    if(window.OpenIPTVChannelSearch){
     lastChannelSearch=window.OpenIPTVChannelSearch.search(a,query,window.IPTVExtras?.getGuide?.());
@@ -438,34 +459,34 @@
   const result=channelView();$('#channelMeta').textContent=`${result.length} / ${store.channels.length} kênh`;
   const searchHelp=$('#channelSearchHelp'),searchQuery=$('#searchBox').value.trim();
   if(searchHelp)searchHelp.textContent=!searchQuery?'':lastChannelSearch.approximate?'Đã tự sửa lỗi gõ: đang hiển thị kết quả gần đúng.':lastChannelSearch.usedEPG?'Có kết quả theo tên chương trình EPG.':result.length?'':'Không thấy kết quả trong tên kênh, nhóm hoặc EPG đã tải.';
-  const target=$('#channelList');target.replaceChildren();
+  const target=$('#channelList');target.dataset.aiView=isAIList()?'true':'false';target.replaceChildren();
   if(!result.length){updateSelectionBar();target.innerHTML=`<div class="empty-list">${filter==='recent'?'Chưa có kênh vừa xem. Mở một kênh để bắt đầu lưu lịch sử.':store.channels.length?'Không thấy kênh phù hợp.':'Chưa có kênh. Dùng Mở file M3U hoặc Thêm URL để nhập danh sách.'}</div>`;restoreListScroll(prev);return;}
-  const groups=new Map();result.forEach(c=>{const g=groupName(c);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(c)});
+  const groups=new Map();result.forEach(c=>{const g=isAIList()?aiGroup(c):groupName(c);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(c)});
   const showEmpty=filter==='all'&&!$('#searchBox').value.trim();
-  const orderedGroups=filter==='recent'?[...groups.keys()]:groupNames().filter(g=>showEmpty||groups.has(g)).concat([...groups.keys()].filter(g=>!groupNames().includes(g)));
+  const orderedGroups=filter==='recent'||isAIList()?[...groups.keys()]:groupNames().filter(g=>showEmpty||groups.has(g)).concat([...groups.keys()].filter(g=>!groupNames().includes(g)));
   const f=document.createDocumentFragment();
   orderedGroups.forEach(group=>{
-    const entries=groups.get(group)||[],collapsed=filter!=='recent'&&store.collapsedGroups.includes(group)&&!$('#searchBox').value.trim();
-    const header=document.createElement('button');header.type='button';header.className='folder-header';header.dataset.group=group;header.draggable=!window.PointerEvent&&!$('#searchBox').value.trim();
+    const entries=groups.get(group)||[],collapsed=filter!=='recent'&&(isAIList()?aiCollapsed.has(group):store.collapsedGroups.includes(group))&&!$('#searchBox').value.trim();
+    const header=document.createElement('button');header.type='button';header.className='folder-header';header.dataset.group=group;header.draggable=!isAIList()&&!window.PointerEvent&&!$('#searchBox').value.trim();
     header.innerHTML=`<span class="folder-arrow">${collapsed?'▸':'▾'}</span><span class="folder-emoji">📁</span><span>${escape(group)}</span><span class="folder-size">${entries.length}</span>`;
-    header.addEventListener('click',()=>{if(filter==='recent')return;const pos=preserveListScroll();if(store.collapsedGroups.includes(group))store.collapsedGroups=store.collapsedGroups.filter(x=>x!==group);else store.collapsedGroups.push(group);save();renderList();restoreListScroll(pos)});
-    header.addEventListener('dragstart',e=>{header.classList.add('dragging');draggedFolder=group;e.dataTransfer?.setData('text/plain',group);e.dataTransfer.effectAllowed='move';});
+    header.addEventListener('click',()=>{if(filter==='recent')return;const pos=preserveListScroll();if(isAIList()){if(aiCollapsed.has(group))aiCollapsed.delete(group);else aiCollapsed.add(group);renderList();restoreListScroll(pos);return;}if(store.collapsedGroups.includes(group))store.collapsedGroups=store.collapsedGroups.filter(x=>x!==group);else store.collapsedGroups.push(group);save();renderList();restoreListScroll(pos)});
+    header.addEventListener('dragstart',e=>{if(isAIList()){e.preventDefault();return;}header.classList.add('dragging');draggedFolder=group;e.dataTransfer?.setData('text/plain',group);e.dataTransfer.effectAllowed='move';});
     header.addEventListener('dragend',()=>{header.classList.remove('dragging');draggedFolder='';});
-    header.addEventListener('dragover',e=>{if(folderChannelDragOver(e,header))return;if(!$('#searchBox').value.trim()){e.preventDefault();header.classList.add('drag-over');}});
+    header.addEventListener('dragover',e=>{if(isAIList())return;if(folderChannelDragOver(e,header))return;if(!$('#searchBox').value.trim()){e.preventDefault();header.classList.add('drag-over');}});
     header.addEventListener('dragleave',()=>header.classList.remove('drag-over','channel-drop-target'));
-    header.addEventListener('drop',e=>{header.classList.remove('drag-over','channel-drop-target');if(moveDroppedChannel(e,group))return;if($('#searchBox').value.trim())return;e.preventDefault();reorderGroup(e.dataTransfer?.getData('text/plain')||draggedFolder,group);});
+    header.addEventListener('drop',e=>{if(isAIList())return;header.classList.remove('drag-over','channel-drop-target');if(moveDroppedChannel(e,group))return;if($('#searchBox').value.trim())return;e.preventDefault();reorderGroup(e.dataTransfer?.getData('text/plain')||draggedFolder,group);});
     f.append(header);
     if(collapsed)return;
     entries.forEach(c=>{
       const row=document.createElement('div');const shot=store.snapshots[c.url];row.className='channel-item'+(current?.id===c.id?' current':'')+(selectedChannelIds.has(c.id)?' channel-selected':'');row.dataset.channelId=c.id;
       row.innerHTML=`<div class="chan-logo ${snapshotSrc(shot)?'snapshot-thumb':''}">${channelThumb(c)}</div><div class="channel-text"><b>${escape(c.name)}</b><small><i class="mini-pill ${escape(c.status||'')}"></i><span class="channel-health ${escape(c.status||'')}">${c.status==='alive'?'Sống · ':c.status==='dead'?'Die · ':c.status==='uncertain'?'Chưa rõ · ':''}</span>${shot?'📸 Đã có ảnh • ':''}${escape(groupName(c))}</small></div><button class="channel-move" title="Chuyển thư mục">▤</button><button type="button" class="channel-star ${favCore.has(store,c)?'marked':''}" aria-pressed="${favCore.has(store,c)}" title="${favCore.has(store,c)?'Bỏ yêu thích':'Thêm yêu thích'}">${favCore.has(store,c)?'★':'☆'}</button>`;
-      row.dataset.group=group;row.draggable=!window.PointerEvent;row.tabIndex=0;row.title='Bấm để xem · Giữ Shift và bấm để chọn nhiều kênh · Kéo để sắp xếp';
+      row.dataset.group=group;row.draggable=!isAIList()&&!window.PointerEvent;row.tabIndex=0;row.title='Bấm để xem · Giữ Shift và bấm để chọn nhiều kênh · Kéo để sắp xếp';
       row.setAttribute('aria-label',`Kênh ${c.name}${selectedChannelIds.has(c.id)?' (đã chọn)':''}`);
-      row.addEventListener('dragstart',e=>channelDragStart(e,c));
+      row.addEventListener('dragstart',e=>{if(isAIList()){e.preventDefault();return;}channelDragStart(e,c);});
       row.addEventListener('dragend',()=>{row.classList.remove('channel-dragging');draggedChannelIds=[];});
-      row.addEventListener('dragover',e=>{if(!hasChannelPayload(e))return;e.preventDefault();e.stopPropagation();row.classList.remove('channel-drop-before','channel-drop-after');row.classList.add(e.clientY<row.getBoundingClientRect().top+row.getBoundingClientRect().height/2?'channel-drop-before':'channel-drop-after');if(e.dataTransfer)e.dataTransfer.dropEffect='move';});
+      row.addEventListener('dragover',e=>{if(isAIList()||!hasChannelPayload(e))return;e.preventDefault();e.stopPropagation();row.classList.remove('channel-drop-before','channel-drop-after');row.classList.add(e.clientY<row.getBoundingClientRect().top+row.getBoundingClientRect().height/2?'channel-drop-before':'channel-drop-after');if(e.dataTransfer)e.dataTransfer.dropEffect='move';});
       row.addEventListener('dragleave',()=>row.classList.remove('channel-drop-before','channel-drop-after'));
-      row.addEventListener('drop',e=>{const after=row.classList.contains('channel-drop-after');row.classList.remove('channel-drop-before','channel-drop-after');moveDroppedChannel(e,group,c.id,after);});
+      row.addEventListener('drop',e=>{if(isAIList())return;const after=row.classList.contains('channel-drop-after');row.classList.remove('channel-drop-before','channel-drop-after');moveDroppedChannel(e,group,c.id,after);});
       attachSnapshotFallback(row.querySelector('.chan-logo img'),shot,c.logo);
       // Shift+click marks a full range; click a selected row again with Shift to remove just that row.
       // Ctrl/Cmd+click toggles individual non-adjacent channels. A plain click still plays the channel.
@@ -660,7 +681,7 @@
   // Do not reconstruct thousands of snapshot/source rows for one star click.
   const visible=favCore.sync(store);
   $('#favCount').textContent=String(visible.length);
-  if(filter==='fav')renderList(true);
+  if(filter==='fav'||filter==='recommended')renderList(true);
   else {
    const channelsById=new Map(store.channels.map(ch=>[ch.id,ch]));
    for(const row of $$('.channel-item[data-channel-id]')){
@@ -1454,7 +1475,7 @@
     const target=button.dataset.navTarget;
     if(target)document.getElementById(target)?.scrollIntoView({block:'start',behavior:'smooth'});
   }));
-  bind(['folderCreateBtn','newFolderFromList'],createFolder);bind(['expandFolderBtn'],()=>{const pos=preserveListScroll();store.collapsedGroups=[];save();renderList();restoreListScroll(pos);});bind(['collapseFolderBtn'],()=>{const pos=preserveListScroll();store.collapsedGroups=groupNames();save();renderList();restoreListScroll(pos);});
+  bind(['folderCreateBtn','newFolderFromList'],createFolder);bind(['expandFolderBtn'],()=>{const pos=preserveListScroll();if(isAIList())aiCollapsed.clear();else{store.collapsedGroups=[];save();}renderList();restoreListScroll(pos);});bind(['collapseFolderBtn'],()=>{const pos=preserveListScroll();if(isAIList()){for(const c of channelView())aiCollapsed.add(aiGroup(c));}else{store.collapsedGroups=groupNames();save();}renderList();restoreListScroll(pos);});
   bind(['castBtn'],()=>{const ch=currentChannel();if(!ch)return toast('Chọn kênh trước khi phát lên TV','warn');window.OpenIPTVCastUI?.open?.(ch,playCandidates[playCandidateIndex]||ch.url);});
   bind(['refreshAllBtn'],refreshAll);bind(['prevBtn'],()=>switchChannel(-1));bind(['nextBtn'],()=>switchChannel(1));bind(['stopBtn'],stopPlayer);bind(['playBtn'],playToggle);
   bind(['favCurrentBtn'],()=>{const channel=currentChannel();if(channel)favorite(channel);});
@@ -1468,7 +1489,7 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dock.classList.contains('collapsed'))toggleTaskPopup(true);});
   $$('.nav[data-page]').forEach(x=>x.addEventListener('click',()=>setPage(x.dataset.page)));
   $$('[data-source-jump]').forEach(x=>x.addEventListener('click',()=>{const target=document.getElementById(x.dataset.sourceJump);target?.scrollIntoView({behavior:'smooth',block:'start'});}));
-  $$('.filter-tab').forEach(x=>x.addEventListener('click',()=>{filter=x.dataset.filter;$$('.filter-tab').forEach(y=>y.classList.toggle('active',x===y));renderList();}));
+  $$('#page-tv .filter-tab[data-filter]').forEach(x=>x.addEventListener('click',()=>setChannelFilter(x.dataset.filter)));
   $('#channelBatchMove')?.addEventListener('click',()=>{
     const group=$('#channelBatchFolder').value;
     if(!selectedChannelIds.size)return toast('Hãy chọn ít nhất một kênh','warn');
