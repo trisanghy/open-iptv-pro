@@ -1557,7 +1557,20 @@
   player.volume=store.volume??.8;$('#volume').value=Math.round(player.volume*100);
   // Keep TV pairing volume synchronized even when adjusting the existing Web slider.
   player.addEventListener('volumechange',()=>{if(!native)window.OpenIPTVWebCastV2?.onLocalVolumeChanged?.(player.volume,player.muted);});
-  const fit=['contain','cover','fill','none'].includes(store.videoFit)?store.videoFit:'contain';$('#videoFit').value=fit;player.className='fit-'+fit;$('#videoFit').addEventListener('change',e=>{store.videoFit=e.target.value;player.className='fit-'+store.videoFit;save();});
+  const fitModes=['contain','cover','fill','none'];
+  function applyVideoFit(value,persist=false){
+   const fit=fitModes.includes(value)?value:'contain';
+   store.videoFit=fit;
+   $('#videoFit').value=fit;
+   for(const mode of fitModes)player.classList.toggle('fit-'+mode,mode===fit);
+   // One authoritative fit value for normal, fullscreen and theater modes.
+   player.style.setProperty('--iptv-video-fit',fit);
+   const box=$('#playerBox');
+   if(box)box.dataset.videoFit=fit;
+   if(persist)save();
+  }
+  applyVideoFit(store.videoFit);
+  $('#videoFit').addEventListener('change',e=>applyVideoFit(e.target.value,true));
   player.addEventListener('playing',()=>{if((!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())||window.OpenIPTVBackgroundAudio?.active){player.pause();if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())releaseLocalForRemote();return;}clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);markPlaybackVerified();window.IPTVProAdvanced?.onPlaying?.(current,playCandidates[playCandidateIndex]);$('#streamInfo').textContent='● Đang phát';$('#playBtn').textContent='Ⅱ';textStatus('Đang xem: '+(current?.name||''));});
   player.addEventListener('timeupdate',markPlaybackVerified);
   player.addEventListener('loadeddata',()=>{if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())return;clearTimeout(startupNoteTimer);
