@@ -257,6 +257,8 @@
    if(overlay.hidden||overlay.dataset.motion==='closing')open(keyboard);
    else close();
   });
+  // Utility dialogs must replace this sheet, not overlap its exit animation.
+  overlay.addEventListener('openiptv:close-more',()=>close(false));
   overlay.addEventListener('click',event=>{
    if(event.detail>0)setInputMode(false);
    if(event.target.closest('[data-mobile-more-close]')){close();return;}
@@ -286,7 +288,7 @@
   let tap=null,lastTap=null;
   const tabAt=target=>target?.closest?.(tapSelector);
   sidebar.addEventListener('touchstart',event=>{
-   tap=null;
+   tap=null;lastTap=null;
    if(!isMobile()||event.touches.length!==1)return;
    const button=tabAt(event.target),t=event.touches[0];
    if(!button||button.disabled)return;
@@ -312,7 +314,7 @@
   doc.addEventListener('click',event=>{
    if(isMobile()&&event.isTrusted&&event.detail>0&&lastTap&&
       Date.now()-lastTap.at<500&&tabAt(event.target)===lastTap.button){
-    event.preventDefault();event.stopImmediatePropagation();
+    lastTap=null;event.preventDefault();event.stopImmediatePropagation();
    }
   },true);
   sidebar.addEventListener('click',event=>{
