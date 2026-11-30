@@ -142,7 +142,7 @@
  function openModal(title,html,onSubmit,confirmText='Xác nhận'){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=html;$('#modalConfirm').textContent=confirmText;modalHandler=onSubmit;$('#modal').classList.remove('hidden');setTimeout(()=>$('#modalBody input:not([type=radio])')?.focus(),40);}
  function groupName(c){return core.cleanGroup?core.cleanGroup(c.group||'Khác'):(c.group||'Khác').replace(/\s*\|\s*Kiểm tra:.+$/i,'').trim()||'Khác';}
  function visibleGroupOrder(){const seen=new Set(),ordered=[];for(const c of enabledChannels()){const g=groupName(c);if(!seen.has(g)){seen.add(g);ordered.push(g);}}return ordered;}
- function syncGroupOrder(){const visible=visibleGroupOrder();const keep=new Set([...store.folders,...visible]);const ordered=[];for(const g of store.groupOrder){if(keep.has(g)&&!ordered.includes(g))ordered.push(g);}for(const g of [...store.folders,...visible]){if(!ordered.includes(g))ordered.push(g);}store.groupOrder=ordered;return ordered;}
+ function syncGroupOrder(){const visible=visibleGroupOrder();const keep=new Set([...store.folders,...visible]);const ordered=[],seen=new Set();for(const g of store.groupOrder){if(keep.has(g)&&!seen.has(g)){seen.add(g);ordered.push(g);}}for(const g of keep){if(!seen.has(g)){seen.add(g);ordered.push(g);}}store.groupOrder=ordered;return ordered;}
  function groupNames(){return syncGroupOrder().slice();}
  function sortedChannels(channels){return channelOrderCore.ordered(store,channels,groupNames());}
  function groupCount(name){return enabledChannels().filter(c=>groupName(c)===name).length;}
@@ -474,7 +474,9 @@
   if(!result.length){updateSelectionBar();target.innerHTML=`<div class="empty-list">${filter==='recent'?'Chưa có kênh vừa xem. Mở một kênh để bắt đầu lưu lịch sử.':store.channels.length?'Không thấy kênh phù hợp.':'Chưa có kênh. Dùng Mở file M3U hoặc Thêm URL để nhập danh sách.'}</div>`;restoreListScroll(prev);return;}
   const groups=new Map();result.forEach(c=>{const g=isAIList()?aiGroup(c):groupName(c);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(c)});
   const showEmpty=filter==='all'&&!$('#searchBox').value.trim();
-  const orderedGroups=filter==='recent'||isAIList()?[...groups.keys()]:groupNames().filter(g=>showEmpty||groups.has(g)).concat([...groups.keys()].filter(g=>!groupNames().includes(g)));
+  const knownGroups=groupNames(),knownGroupSet=new Set(knownGroups);
+  const orderedGroups=filter==='recent'||isAIList()?[...groups.keys()]:knownGroups.filter(g=>showEmpty||groups.has(g)).concat([...groups.keys()].filter(g=>!knownGroupSet.has(g)));
+  const favoriteKeys=new Set(favCore.migrate(store));
   const f=document.createDocumentFragment();
   orderedGroups.forEach(group=>{
     const entries=groups.get(group)||[],collapsed=filter!=='recent'&&(isAIList()?aiCollapsed.has(group):store.collapsedGroups.includes(group))&&!$('#searchBox').value.trim();
@@ -489,8 +491,8 @@
     f.append(header);
     if(collapsed)return;
     entries.forEach(c=>{
-      const row=document.createElement('div');const shot=store.snapshots[c.url];row.className='channel-item'+(current?.id===c.id?' current':'')+(selectedChannelIds.has(c.id)?' channel-selected':'');row.dataset.channelId=c.id;
-      row.innerHTML=`<div class="chan-logo ${snapshotSrc(shot)?'snapshot-thumb':''}">${channelThumb(c)}</div><div class="channel-text"><b>${escape(c.name)}</b><small><i class="mini-pill ${escape(c.status||'')}"></i><span class="channel-health ${escape(c.status||'')}">${c.status==='alive'?'Sống · ':c.status==='dead'?'Die · ':c.status==='uncertain'?'Chưa rõ · ':''}</span>${shot?'📸 Đã có ảnh • ':''}${escape(groupName(c))}</small></div><button class="channel-move" title="Chuyển thư mục">▤</button><button type="button" class="channel-star ${favCore.has(store,c)?'marked':''}" aria-pressed="${favCore.has(store,c)}" title="${favCore.has(store,c)?'Bỏ yêu thích':'Thêm yêu thích'}">${favCore.has(store,c)?'★':'☆'}</button>`;
+      const row=document.createElement('div');const shot=store.snapshots[c.url],marked=favoriteKeys.has(favCore.key(c));row.className='channel-item'+(current?.id===c.id?' current':'')+(selectedChannelIds.has(c.id)?' channel-selected':'');row.dataset.channelId=c.id;
+      row.innerHTML=`<div class="chan-logo ${snapshotSrc(shot)?'snapshot-thumb':''}">${channelThumb(c)}</div><div class="channel-text"><b>${escape(c.name)}</b><small><i class="mini-pill ${escape(c.status||'')}"></i><span class="channel-health ${escape(c.status||'')}">${c.status==='alive'?'Sống · ':c.status==='dead'?'Die · ':c.status==='uncertain'?'Chưa rõ · ':''}</span>${shot?'📸 Đã có ảnh • ':''}${escape(groupName(c))}</small></div><button class="channel-move" title="Chuyển thư mục">▤</button><button type="button" class="channel-star ${marked?'marked':''}" aria-pressed="${marked}" title="${marked?'Bỏ yêu thích':'Thêm yêu thích'}">${marked?'★':'☆'}</button>`;
       row.dataset.group=group;row.draggable=!isAIList()&&!window.PointerEvent;row.tabIndex=0;row.title='Bấm để xem · Giữ Shift và bấm để chọn nhiều kênh · Kéo để sắp xếp';
       row.setAttribute('aria-label',`Kênh ${c.name}${selectedChannelIds.has(c.id)?' (đã chọn)':''}`);
       row.addEventListener('dragstart',e=>{if(isAIList()){e.preventDefault();return;}channelDragStart(e,c);});
@@ -672,7 +674,7 @@
  function render(preserveScroll=false,startup=false){
   syncGroupOrder();
   const visibleFavorites=favCore.sync(store);
-  const enabled=store.sources.filter(s=>s.enabled!==false);const visible=store.channels.filter(c=>enabled.some(s=>s.id===c.sourceId));
+  const enabled=new Set(store.sources.filter(s=>s.enabled!==false).map(s=>s.id));const visible=store.channels.filter(c=>enabled.has(c.sourceId));
   $('#navCount').textContent=visible.length;$('#favCount').textContent=visibleFavorites.length;$('#sourceCount').textContent=store.sources.length;$('#footerCounts').textContent=`${store.channels.length} kênh • ${store.sources.length} nguồn`;
   $('#activeSourceTag').textContent=store.sources.length?`${store.sources.length} nguồn M3U`:'Chưa có nguồn';
   renderList(preserveScroll);
@@ -1587,6 +1589,7 @@
   player.addEventListener('loadeddata',()=>{if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())return;clearTimeout(startupNoteTimer);
    if(current&&!firstFrameReported&&channelRequestedAt){
     firstFrameReported=true;
+    if(!native)window.performance?.mark?.('oip:first-video-frame');
     firstFrameDurationMs=performance.now()-channelRequestedAt;
     const seconds=(firstFrameDurationMs/1000).toFixed(1);
     $('#streamInfo').textContent='● Có hình sau '+seconds+' giây ('+(activeTransport==='ffmpeg'?'FFmpeg':'trình phát trực tiếp')+')';
@@ -1613,11 +1616,13 @@
  window.IPTVState=Object.freeze({readSourceURL,getStore:()=>store,isBusy:()=>tasks.check.running||tasks.shots.running,getCurrent:()=>current,getChannels:()=>enabledChannels(),openSnapshotChannel,setPage,save,toast,textStatus,player,renderList,render,playChannel,switchChannel,getPlaybackOrder:()=>sortedChannels(enabledChannels()),getAudioLinks:channel=>currentAvailableLinks(channel),suspendVideoForBackground,stopPlayer,refreshManualLinks:updateManualLinkPicker,openModal,loadHlsLib,getPlayMode:()=>playMode,getMediaInfo:()=>mediaInfo,tryNextLink:()=>{if(playMode!=='live'||playCandidateIndex+1>=playCandidates.length)return false;void recoverPlayback(playGeneration,'Giám sát xác nhận đứng hình');return true;},importSource:addSource});
  wire();
  if(!native){
+  window.performance?.mark?.('oip:player-wired');
   if(typeof rememberedList.search==='string')$('#searchBox').value=rememberedList.search.slice(0,300);
   syncChannelFilterButtons();
  }
  render(false,true);
  if(!native){
+  window.performance?.mark?.('oip:initial-list-ready');
   const list=$('#channelList');let timer=null;
   const restoreInitialList=()=>{
    // AI and EPG modules are loaded after app.js; restore only after they exist.
