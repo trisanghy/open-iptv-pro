@@ -49,7 +49,7 @@ html[data-iptv-device="desktop"] #page-tv #playerBox:not(:fullscreen) {
  height:auto!important;
  min-height:0!important;
  max-height:none!important;
- aspect-ratio:var(--iptv-video-ratio,16 / 9)!important;
+ aspect-ratio:var(--iptv-stage-ratio,var(--iptv-video-ratio,16 / 9))!important;
  flex:0 0 auto!important;
  justify-self:stretch!important;
  align-self:start!important;
