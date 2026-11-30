@@ -417,16 +417,27 @@
  function icon(c){return c.logo?`<img loading="lazy" src="${escape(c.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='TV'" />`:'TV';}
  let lastChannelSearch={matches:new Map(),approximate:false,usedEPG:false};
  const isAIList=()=>filter==='classification'||filter==='recommended';
- const aiCollapsed=new Set();
- let aiCategories=new Map();
- function aiGroup(c){return filter==='recommended'?'Kênh gợi ý':aiCategories.get(String(c.id))||'Tổng hợp';}
- function setChannelFilter(next){
-  if(!['all','fav','classification','recommended','recent','alive','dead','uncertain'].includes(next))return;
-  clearPointerSort();filter=next;
+ const channelFilters=['all','fav','classification','recommended','recent','alive','dead','uncertain'];
+ const channelViewKey='openiptv-web-list-view-v1';
+ let rememberedList={};
+ if(!native){try{rememberedList=JSON.parse(localStorage.getItem(channelViewKey)||'{}')||{};}catch{}}
+ if(!native&&channelFilters.includes(rememberedList.filter))filter=rememberedList.filter;
+ const aiCollapsed=new Set(!native&&Array.isArray(rememberedList.aiCollapsed)?rememberedList.aiCollapsed.filter(x=>typeof x==='string').slice(0,200):[]);
+ function rememberChannelList(){
+  if(native)return;
+  try{localStorage.setItem(channelViewKey,JSON.stringify({filter,aiCollapsed:[...aiCollapsed],search:$('#searchBox').value.slice(0,300),top:Math.max(0,$('#channelList').scrollTop||0)}));}catch{}
+ }
+ function syncChannelFilterButtons(){
   $$('#page-tv .filter-tab[data-filter]').forEach(button=>{
    const active=button.dataset.filter===filter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   });
-  renderList();$('#channelList').scrollTop=0;
+ }
+ let aiCategories=new Map();
+ function aiGroup(c){return filter==='recommended'?'Kênh gợi ý':aiCategories.get(String(c.id))||'Tổng hợp';}
+ function setChannelFilter(next){
+  if(!channelFilters.includes(next))return;
+  clearPointerSort();filter=next;syncChannelFilterButtons();
+  renderList();$('#channelList').scrollTop=0;rememberChannelList();
  }
  function channelView(){let a=filter==='fav'?favCore.visible(store):enabledChannels();
   if(filter==='recent')a=recentCore.select(store.recentChannelIds,enabledChannels());
@@ -469,7 +480,7 @@
     const entries=groups.get(group)||[],collapsed=filter!=='recent'&&(isAIList()?aiCollapsed.has(group):store.collapsedGroups.includes(group))&&!$('#searchBox').value.trim();
     const header=document.createElement('button');header.type='button';header.className='folder-header';header.dataset.group=group;header.draggable=!isAIList()&&!window.PointerEvent&&!$('#searchBox').value.trim();
     header.innerHTML=`<span class="folder-arrow">${collapsed?'▸':'▾'}</span><span class="folder-emoji">📁</span><span>${escape(group)}</span><span class="folder-size">${entries.length}</span>`;
-    header.addEventListener('click',()=>{if(filter==='recent')return;const pos=preserveListScroll();if(isAIList()){if(aiCollapsed.has(group))aiCollapsed.delete(group);else aiCollapsed.add(group);renderList();restoreListScroll(pos);return;}if(store.collapsedGroups.includes(group))store.collapsedGroups=store.collapsedGroups.filter(x=>x!==group);else store.collapsedGroups.push(group);save();renderList();restoreListScroll(pos)});
+    header.addEventListener('click',()=>{if(filter==='recent')return;const pos=preserveListScroll();if(isAIList()){if(aiCollapsed.has(group))aiCollapsed.delete(group);else aiCollapsed.add(group);renderList();restoreListScroll(pos);rememberChannelList();return;}if(store.collapsedGroups.includes(group))store.collapsedGroups=store.collapsedGroups.filter(x=>x!==group);else store.collapsedGroups.push(group);save();renderList();restoreListScroll(pos)});
     header.addEventListener('dragstart',e=>{if(isAIList()){e.preventDefault();return;}header.classList.add('dragging');draggedFolder=group;e.dataTransfer?.setData('text/plain',group);e.dataTransfer.effectAllowed='move';});
     header.addEventListener('dragend',()=>{header.classList.remove('dragging');draggedFolder='';});
     header.addEventListener('dragover',e=>{if(isAIList())return;if(folderChannelDragOver(e,header))return;if(!$('#searchBox').value.trim()){e.preventDefault();header.classList.add('drag-over');}});
@@ -1475,7 +1486,7 @@
     const target=button.dataset.navTarget;
     if(target)document.getElementById(target)?.scrollIntoView({block:'start',behavior:'smooth'});
   }));
-  bind(['folderCreateBtn','newFolderFromList'],createFolder);bind(['expandFolderBtn'],()=>{const pos=preserveListScroll();if(isAIList())aiCollapsed.clear();else{store.collapsedGroups=[];save();}renderList();restoreListScroll(pos);});bind(['collapseFolderBtn'],()=>{const pos=preserveListScroll();if(isAIList()){for(const c of channelView())aiCollapsed.add(aiGroup(c));}else{store.collapsedGroups=groupNames();save();}renderList();restoreListScroll(pos);});
+  bind(['folderCreateBtn','newFolderFromList'],createFolder);bind(['expandFolderBtn'],()=>{const pos=preserveListScroll();if(isAIList())aiCollapsed.clear();else{store.collapsedGroups=[];save();}renderList();restoreListScroll(pos);rememberChannelList();});bind(['collapseFolderBtn'],()=>{const pos=preserveListScroll();if(isAIList()){for(const c of channelView())aiCollapsed.add(aiGroup(c));}else{store.collapsedGroups=groupNames();save();}renderList();restoreListScroll(pos);rememberChannelList();});
   bind(['castBtn'],()=>{const ch=currentChannel();if(!ch)return toast('Chọn kênh trước khi phát lên TV','warn');window.OpenIPTVCastUI?.open?.(ch,playCandidates[playCandidateIndex]||ch.url);});
   bind(['refreshAllBtn'],refreshAll);bind(['prevBtn'],()=>switchChannel(-1));bind(['nextBtn'],()=>switchChannel(1));bind(['stopBtn'],stopPlayer);bind(['playBtn'],playToggle);
   bind(['favCurrentBtn'],()=>{const channel=currentChannel();if(channel)favorite(channel);});
@@ -1553,7 +1564,7 @@
    try{await tryPlayback(url,generation,'ffmpeg');}
    catch(e){if(generation===playGeneration)recoverPlayback(generation,'FFmpeg: '+String(e?.message||e));}
   });
-  let pendingChannelSearch=0,channelSearchTimer=null;$('#searchBox').addEventListener('input',()=>{if(pendingChannelSearch)cancelAnimationFrame(pendingChannelSearch);if(channelSearchTimer)clearTimeout(channelSearchTimer);channelSearchTimer=setTimeout(()=>{channelSearchTimer=null;pendingChannelSearch=requestAnimationFrame(()=>{pendingChannelSearch=0;renderList();});},100);});$('#volume').addEventListener('input',e=>{player.volume=e.target.value/100;store.volume=player.volume;save();});
+  let pendingChannelSearch=0,channelSearchTimer=null;$('#searchBox').addEventListener('input',()=>{rememberChannelList();if(pendingChannelSearch)cancelAnimationFrame(pendingChannelSearch);if(channelSearchTimer)clearTimeout(channelSearchTimer);channelSearchTimer=setTimeout(()=>{channelSearchTimer=null;pendingChannelSearch=requestAnimationFrame(()=>{pendingChannelSearch=0;renderList();});},100);});$('#volume').addEventListener('input',e=>{player.volume=e.target.value/100;store.volume=player.volume;save();});
   player.volume=store.volume??.8;$('#volume').value=Math.round(player.volume*100);
   // Keep TV pairing volume synchronized even when adjusting the existing Web slider.
   player.addEventListener('volumechange',()=>{if(!native)window.OpenIPTVWebCastV2?.onLocalVolumeChanged?.(player.volume,player.muted);});
@@ -1600,7 +1611,19 @@
  });
  updateManualLinkPicker();
  window.IPTVState=Object.freeze({readSourceURL,getStore:()=>store,isBusy:()=>tasks.check.running||tasks.shots.running,getCurrent:()=>current,getChannels:()=>enabledChannels(),openSnapshotChannel,setPage,save,toast,textStatus,player,renderList,render,playChannel,switchChannel,getPlaybackOrder:()=>sortedChannels(enabledChannels()),getAudioLinks:channel=>currentAvailableLinks(channel),suspendVideoForBackground,stopPlayer,refreshManualLinks:updateManualLinkPicker,openModal,loadHlsLib,getPlayMode:()=>playMode,getMediaInfo:()=>mediaInfo,tryNextLink:()=>{if(playMode!=='live'||playCandidateIndex+1>=playCandidates.length)return false;void recoverPlayback(playGeneration,'Giám sát xác nhận đứng hình');return true;},importSource:addSource});
- wire();render(false,true);if(upgradedChecker)save();
+ wire();
+ if(!native){
+  if(typeof rememberedList.search==='string')$('#searchBox').value=rememberedList.search.slice(0,300);
+  syncChannelFilterButtons();
+ }
+ render(false,true);
+ if(!native){
+  const list=$('#channelList');let timer=null;
+  restoreListScroll({top:Math.max(0,Math.min(1000000,Number(rememberedList.top)||0)),left:0});
+  list.addEventListener('scroll',()=>{if(timer!==null)clearTimeout(timer);timer=setTimeout(()=>{timer=null;rememberChannelList();},150);},{passive:true});
+  window.addEventListener('pagehide',rememberChannelList);
+ }
+ if(upgradedChecker)save();
  $('#appMode').textContent=native?'Ứng dụng • Desktop':'Bản xem thử • Web';
  $('#miniStatus').textContent=native?'Không cần Python / VLC':'Safari phát HLS trực tiếp';
  if(native)window.streamleaf.capabilities().then(x=>{snapshotBase=x.snapshotBase||'';window.__snapshotBase=snapshotBase;render();textStatus('Sẵn sàng • FFmpeg tích hợp: '+(x.ffmpegExists?'đã sẵn sàng':'không khả dụng; vui lòng cài lại bản Full'));}).catch(()=>textStatus('Không đọc được thông tin môi trường'));
