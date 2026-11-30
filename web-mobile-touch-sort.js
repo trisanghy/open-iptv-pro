@@ -10,16 +10,15 @@
  const isMobile=()=>d.documentElement?.dataset?.iptvDevice==='mobile';
  const canEdit=()=>w.IPTVProAdvanced?.canEdit?.()!==false;
  const selector='#channelList .folder-header[data-group],#folderManager .folder-card[data-group],#channelList .channel-item[data-channel-id]';
- const HOLD_MS=500;
- const HANDLE_HOLD_MS=180;
+ const HOLD_MS=700;
  const handleSelector='.chan-logo,.folder-emoji,#folderManager .folder-card h3';
  const markTouch=()=>{
   d.documentElement.classList.add('web-touch-capable');
   const hint=d.querySelector('#page-tv .channel-drag-hint');
-  if(hint)hint.textContent='↕ Giữ logo kênh / biểu tượng thư mục rồi kéo để sắp xếp; kéo kênh vào thư mục khác để chuyển. Vuốt phần tên để cuộn.';
+  if(hint)hint.textContent='↕ Giữ logo kênh / biểu tượng thư mục 0,7 giây rồi kéo để sắp xếp; kéo kênh vào thư mục khác để chuyển. Vuốt phần tên để cuộn.';
  };
  if(w.navigator?.maxTouchPoints>0||w.matchMedia?.('(any-pointer: coarse)')?.matches)markTouch();
- const CANCEL_SLOP=14;
+ const CANCEL_SLOP=10;
  let gesture=null,ghost=null,highlight=null,scrollFrame=0,suppressClickUntil=0,suppressClickSource=null;
  // No extra drag icons: long press anywhere on a channel or folder.
  // A short tap retains the existing play/expand behavior; normal scroll cancels
@@ -45,7 +44,8 @@
   gesture=null;
  }
  function startDrag(){
-  const g=gesture;if(!g||g.started||!g.source.isConnected)return;
+  const g=gesture;if(!g||g.started)return;
+  if(!g.source.isConnected){reset();return;}
   if(!canEdit()){api.toast('Hồ sơ trẻ em không được thay đổi thứ tự','warn');reset();return;}
   g.started=true;g.source.classList.add('touch-sorting');
   ghost=d.createElement('div');ghost.className='web-touch-sort-ghost';
@@ -140,7 +140,7 @@
   const handle=!!e.target.closest(handleSelector);
   gesture={identifier:touch.identifier,source,kind,id,handle,x:touch.clientX,y:touch.clientY,
    lastX:touch.clientX,lastY:touch.clientY,started:false,drop:null,timer:0};
-  gesture.timer=w.setTimeout(startDrag,handle?HANDLE_HOLD_MS:HOLD_MS);
+  gesture.timer=w.setTimeout(startDrag,HOLD_MS);
  },{capture:true,passive:true});
  function handleActiveDragMove(e){
   const g=gesture;if(!g?.started)return;
@@ -160,8 +160,7 @@
   g.lastX=touch.clientX;g.lastY=touch.clientY;
   if(!g.started){
    const distance=Math.hypot(g.lastX-g.x,g.lastY-g.y);
-   if(g.handle&&distance>=6)startDrag();
-   else if(distance>CANCEL_SLOP){reset();return;}
+   if(distance>CANCEL_SLOP){reset();return;}
   }
   if(gesture?.started)handleActiveDragMove(e);
  },{capture:true,passive:false});
@@ -170,7 +169,8 @@
   const touch=touchAt(e,g.identifier);if(!touch)return;
   const finished=g.started,id=g.id,kind=g.kind,source=g.source;
   // Re-evaluate the drop where the finger was released, including after auto-scroll.
-  if(finished)dropTarget(touch.clientX,touch.clientY);
+  if(finished&&g.source.isConnected&&Math.hypot(touch.clientX-g.x,touch.clientY-g.y)>CANCEL_SLOP)dropTarget(touch.clientX,touch.clientY);
+  else g.drop=null;
   const drop=g.drop;
   reset();
   if(!finished)return;
@@ -190,7 +190,7 @@
   if(source&&(
    source===suppressClickSource||
    source.dataset.channelId===suppressClickSource?.dataset?.channelId&&!!source.dataset.channelId||
-   source.dataset.group===suppressClickSource?.dataset?.group&&!!source.dataset.group
+   !source.dataset.channelId&&!suppressClickSource?.dataset?.channelId&&source.dataset.group===suppressClickSource?.dataset?.group&&!!source.dataset.group
   )){
    e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;
   }
