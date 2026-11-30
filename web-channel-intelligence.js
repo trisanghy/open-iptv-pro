@@ -281,7 +281,8 @@
   options.addEventListener('toggle',()=>remember());
   grid.addEventListener('scroll',()=>{if(restoreTop!==null||grid.hasAttribute('aria-busy')||!visible())return;if(scrollSaveTimer!==null)root.clearTimeout(scrollSaveTimer);scrollSaveTimer=root.setTimeout(()=>{scrollSaveTimer=null;if(restoreTop===null&&visible())remember();},120);},{passive:true});
   root.addEventListener('pagehide',remember);
-  doc.addEventListener('openiptv:hub-location',()=>{remember();invalidate();if(visible())schedule();});
+  doc.addEventListener('openiptv:hub-before-move',()=>{if(visible()&&restoreTop===null){restoreTop=grid.scrollTop;remember();}});
+  doc.addEventListener('openiptv:hub-location',()=>{invalidate();if(visible())schedule();});
   doc.addEventListener('openiptv:local-saved',schedule);
   root.addEventListener('openiptv:favorites-changed',schedule);
   doc.addEventListener('openiptv:languagechange',()=>{syncTabState();schedule();});
