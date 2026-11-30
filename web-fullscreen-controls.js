@@ -48,10 +48,20 @@
   const fit=$('videoFit'),links=$('manualStreamSelect'),video=$('video');
   const active=()=>doc.fullscreenElement===box||box.classList.contains('mobile-theater');
   const picker=$('fsChannelsPanel'),host=$('fsChannelHubHost');let home=null,focusPending=false;
+  const focusInGrid=target=>{
+   if(!target)return;target.focus({preventScroll:true});
+   const grid=target.closest('.web-ai-grid');if(!grid)return;
+   const a=target.getBoundingClientRect(),b=grid.getBoundingClientRect();
+   if(a.top<b.top)grid.scrollTop+=a.top-b.top;
+   else if(a.bottom>b.bottom)grid.scrollTop+=a.bottom-b.bottom;
+  };
   const focusCard=()=>{
    if(picker.hidden||!focusPending)return;
-   const target=host.querySelector('.web-hub-tile.current .web-hub-play')||host.querySelector('.web-hub-play')||host.querySelector('.web-hub-tab.active');
-   if(target){focusPending=false;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',inline:'nearest'});}
+   const grid=host.querySelector('.web-ai-grid'),bounds=grid?.getBoundingClientRect();
+   const cards=[...host.querySelectorAll('.web-hub-play')].filter(b=>{const r=b.getBoundingClientRect();return bounds&&r.bottom>bounds.top&&r.top<bounds.bottom;});
+   const target=cards.find(b=>b.closest('.current'))||cards[0]||host.querySelector('.web-hub-play');
+   if(target){focusPending=false;focusInGrid(target);}
+   else host.querySelector('.web-hub-tab.active')?.focus({preventScroll:true});
   };
   const sizePicker=()=>{picker.style.setProperty('--fs-toolbar-reserve',Math.ceil(bar.getBoundingClientRect().height+10)+'px');};
   function moveHub(open){
@@ -65,7 +75,7 @@
   }
   function closeOrOpen(name){
    const wasOpen=!picker.hidden;
-   if(name!=='fsChannelsPanel'&&home){focusPending=false;picker.hidden=true;moveHub(false);}
+   if(name!=='fsChannelsPanel'&&home){focusPending=false;doc.dispatchEvent(new CustomEvent('openiptv:hub-before-move'));picker.hidden=true;moveHub(false);}
    for(const [button,panel] of menus){$(panel).hidden=panel!==name;$(button).setAttribute('aria-expanded',String(panel===name));}
    if(name==='fsChannelsPanel'&&!home){sizePicker();focusPending=true;moveHub(true);focusCard();}
    else if(wasOpen&&name!=='fsChannelsPanel'&&active())$('fsChannelsBtn').focus({preventScroll:true});
@@ -156,7 +166,7 @@
     const cards=[...host.querySelectorAll('.web-hub-play')];if(!cards.length)return;
     const index=cards.indexOf(target?.closest('.web-hub-play')||target?.closest('.web-hub-tile')?.querySelector('.web-hub-play'));
     const rects=cards.map(b=>{const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,height:r.height};});
-    const next=cards[spatialIndex(rects,index,e.key)];next?.focus({preventScroll:true});next?.scrollIntoView({block:'nearest',inline:'nearest'});return;
+    const next=cards[spatialIndex(rects,index,e.key)];focusInGrid(next);return;
    }
    if(e.key==='Escape'&&active()&&menus.some(([,p])=>!$(p).hidden)){
     e.preventDefault();e.stopImmediatePropagation?.();closeOrOpen('');
