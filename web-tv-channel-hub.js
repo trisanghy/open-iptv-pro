@@ -278,6 +278,8 @@
   // Recreate desktop cards when a viewport switches from mobile to desktop.
   root.addEventListener('resize',schedule,{passive:true});
   doc.addEventListener('openiptv:languagechange',schedule);
+  doc.addEventListener('openiptv:routechange',e=>{if(e.detail?.page==='tv')schedule();else{++tileRenderId;lastRenderSignature='';tiles.removeAttribute('aria-busy');}});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){++tileRenderId;lastRenderSignature='';tiles.removeAttribute('aria-busy');}else schedule();});
   // M3U source additions update the existing channelMeta text after renderList.
   // Observe that stable element instead of watching the entire document tree.
   const meta=doc.getElementById('channelMeta');
