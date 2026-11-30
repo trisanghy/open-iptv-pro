@@ -1185,7 +1185,7 @@
    try{player.pause();player.removeAttribute('src');player.load();}catch{}
   });
   player.volume=store.volume??.8;$('#volume').value=Math.round(player.volume*100);
-  const fit=['contain','cover','fill','none'].includes(store.videoFit)?store.videoFit:'contain';$('#videoFit').value=fit;player.className='fit-'+fit;$('#videoFit').addEventListener('change',e=>{store.videoFit=e.target.value;player.className='fit-'+store.videoFit;save();});
+  const fit=['contain','cover','fill','none'].includes(store.videoFit)?store.videoFit:'contain';$('#videoFit').value=fit;const applyFit=value=>{const mode=['contain','cover','fill','none'].includes(value)?value:'contain';for(const x of ['contain','cover','fill','none'])player.classList.toggle('fit-'+x,x===mode);player.style.setProperty('--iptv-video-fit',mode);};applyFit(fit);$('#videoFit').addEventListener('change',e=>{store.videoFit=e.target.value;applyFit(store.videoFit);save();});
   player.addEventListener('playing',()=>{if(!current)return;if(pausedByUser){player.pause();return;}clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);markPlaybackVerified();window.IPTVProAdvanced?.onPlaying?.(current,playCandidates[playCandidateIndex]);$('#streamInfo').textContent='● Đang phát';$('#playBtn').textContent='Ⅱ';textStatus('Đang xem: '+(current?.name||''));});
   player.addEventListener('timeupdate',markPlaybackVerified);
   player.addEventListener('loadeddata',()=>{if(!current)return;clearTimeout(startupNoteTimer);
