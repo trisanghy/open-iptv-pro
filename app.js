@@ -43,6 +43,19 @@
   shots:{running:false,cancel:false,visible:false,total:0,done:0,success:0,failed:0,skipped:0,latest:''}
  };
  const player=$('#video');
+ // Warm only the decoder for the saved enabled channel, while the initial list
+ // is built. No stream is contacted here; parental/profile checks still run
+ // through playChannel before playback is allowed.
+ if(!native&&store.autoResumeLastChannel!==false&&window.OpenIPTVPlaybackLibs?.load){
+  const sources=new Set(store.sources.filter(source=>source.enabled!==false).map(source=>source.id));
+  const available=store.channels.filter(channel=>sources.has(channel.sourceId));
+  const last=available.find(channel=>channel.id===store.current)||available[0];
+  if(last){
+   const format=window.IPTVStartupPolicy?.knownMedia?.(last.url)?.format||last.lastPlayableFormat;
+   const engine=format==='dash'?'dash':format==='hls'&&(!player.canPlayType('application/vnd.apple.mpegurl')||last.lastPlayableEngine==='hlsjs')?'hls':format==='ts'?'mpegts':'';
+   if(engine)void window.OpenIPTVPlaybackLibs.load(engine).catch(()=>{});
+  }
+ }
  let lastFavoriteSignature='';
  function currentChannel(){
   if(!current)return null;
