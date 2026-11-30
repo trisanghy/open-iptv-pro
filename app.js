@@ -16,13 +16,24 @@
  // replace arbitrary user logos based on channel name or change stream URLs.
  // Wikimedia Commons original SVGs; authors/licenses on the file pages.
  // https://commons.wikimedia.org/wiki/Category:SVG_logos_of_Vietnam_Television
+ // Additional verified cropped source URLs from the user's PNG archive.
+ // VTV8 SVG: Ioe2015, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:VTV8_logo_2016_final.svg
+ // VTV9: https://commons.wikimedia.org/wiki/File:VTV9_logo_2013_final.svg
+ // VTV5 TNB: https://commons.wikimedia.org/wiki/File:Vtv5tnb_logo.svg
  const repairedLogoURLs=new Map(Object.entries({
   "https://i.postimg.cc/F1FvzstX/V1.png": "https://upload.wikimedia.org/wikipedia/commons/6/66/VTV1_logo_2013_final.svg",
   "https://i.postimg.cc/yDR4tDRm/V2.png": "https://upload.wikimedia.org/wikipedia/commons/d/d5/VTV2_logo_2013_final.svg",
   "https://i.postimg.cc/B8cWZRM0/V3.png": "https://upload.wikimedia.org/wikipedia/commons/4/48/VTV3_logo_2013_final.svg",
   "https://i.postimg.cc/ZC91vWVM/V5.png": "https://upload.wikimedia.org/wikipedia/commons/9/98/VTV5_logo_2013_final.svg",
   "https://i.postimg.cc/t7Jc81QZ/V6.png": "https://upload.wikimedia.org/wikipedia/commons/b/b0/VTV6_logo_2026_final.svg",
-  "https://i.postimg.cc/ykSbYwN8/V7.png": "https://upload.wikimedia.org/wikipedia/commons/c/c4/VTV7_logo_2016_final.svg"
+  "https://i.postimg.cc/ykSbYwN8/V7.png": "https://upload.wikimedia.org/wikipedia/commons/c/c4/VTV7_logo_2016_final.svg",
+  "https://i.postimg.cc/k2QYWK8w/V8.png": "https://upload.wikimedia.org/wikipedia/commons/2/25/VTV8_logo_2016_final.svg",
+  "https://i.postimg.cc/phT0NSS6/V9.png": "https://upload.wikimedia.org/wikipedia/commons/2/21/VTV9_logo_2013_final.svg",
+  "https://i.postimg.cc/68ngzDsM/V5TNB.png": "https://upload.wikimedia.org/wikipedia/commons/d/df/Vtv5tnb_logo.svg",
+  "https://i.postimg.cc/14vcbJhC/KH1.png": "https://raw.githubusercontent.com/vuminhthanh12/vuminhthanh12/refs/heads/main/KTV1_KhanhHoa.png",
+  "https://i.postimg.cc/grHBjV9t/Gialai.png": "https://raw.githubusercontent.com/vuminhthanh12/vuminhthanh12/refs/heads/main/GTVGIALAI.png",
+  "https://i.postimg.cc/HJN6GzyV/DN1.png": "https://raw.githubusercontent.com/vuminhthanh12/vuminhthanh12/refs/heads/main/%C4%90NNRTV1HD.png",
+  "https://i.postimg.cc/Mf75Q8r8/DN2.png": "https://raw.githubusercontent.com/vuminhthanh12/vuminhthanh12/refs/heads/main/%C4%90NNRTV2.png"
 }));
  function repairKnownChannelLogos(channels){
   if(native||!Array.isArray(channels))return;
