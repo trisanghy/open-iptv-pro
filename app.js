@@ -1,11 +1,11 @@
 'use strict';
 (()=>{
  const native=!!window.streamleaf;
- // Web logos: keep primary M3U images visible, race verified alternatives after 6s.
+ // Web logos: start only after window.load; primary and fallback images run in the background.
  const slowLogoHost=url=>typeof url==='string'&&/^https?:\/\//i.test(url.trim());
  if(!native){
   const pending=new WeakMap(),queue=[],waiting=new Map(),winners=new Map(),resolved=new Map();
-  let active=0,kickTimer=0,catalogPromise=null,catalogFailedAt=0;
+  let active=0,kickTimer=0,catalogPromise=null,catalogFailedAt=0,logoBackgroundReady=false;
   const limit=12,softTimeout=1800,fallbackDelay=1200;
   const normalize=s=>String(s||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
   const safeURL=u=>typeof u==='string'&&/^https:\/\//i.test(u.trim());
@@ -102,6 +102,7 @@
    for(const url of urls)probe(url).then(result=>{if(done)return;if(result){done=true;resolve(result);}else if(--remaining===0){done=true;resolve(null);}});
   });
   const pump=()=>{
+   if(!logoBackgroundReady)return;
    while(active<limit&&queue.length){
     const job=queue.shift(),{img,url,fallback,channel}=job;
     if(pending.get(img)!==job||!img.isConnected){if(pending.get(img)===job)pending.delete(img);continue;}
@@ -155,7 +156,17 @@
     if(img.complete&&img.naturalWidth>0)loaded();
    }
   };
-  const kick=()=>{if(!kickTimer)kickTimer=setTimeout(()=>{kickTimer=0;pump();},0);};
+  const kick=()=>{if(logoBackgroundReady&&!kickTimer)kickTimer=setTimeout(()=>{kickTimer=0;pump();},0);};
+  // Do not attach external image sources during navigation. Even a slow
+  // eager image or an off-DOM fallback probe can delay the load event.
+  const startLogoBackground=()=>setTimeout(()=>{
+   if(logoBackgroundReady)return;
+   logoBackgroundReady=true;
+   window.performance?.mark?.('oip:logos-background-start');
+   kick();
+  },0);
+  if(document.readyState==='complete')startLogoBackground();
+  else window.addEventListener('load',startLogoBackground,{once:true});
   const enqueue=job=>{if(job.img.closest?.('#channelList')){const i=queue.findIndex(x=>!x.img.closest?.('#channelList'));if(i<0)queue.push(job);else queue.splice(i,0,job);}else queue.push(job);kick();};
   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){const job=waiting.get(entry.target);observer.unobserve(entry.target);waiting.delete(entry.target);if(job)enqueue(job);}
@@ -171,8 +182,7 @@
     if(pending.has(img))return true;
     const job={img,url:url.trim(),fallback,channel};pending.set(img,job);
     img.loading='lazy';img.decoding='async';
-    if(resolved.has(identity(channel)+'|'+job.url))enqueue(job);
-     else if(nearOnly&&observer){waiting.set(img,job);observer.observe(img);}
+    if(nearOnly&&observer){waiting.set(img,job);observer.observe(img);}
     else enqueue(job);
     return true;
    }
