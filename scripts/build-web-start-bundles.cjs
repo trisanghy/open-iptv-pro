@@ -37,6 +37,41 @@ const groups=[
       "web-channel-search.js",
       "web-playback-libs.js"
     ]
+  ],
+  [
+    "web-start-cast-20261130ae.js",
+    [
+      "web-cast-icons.js",
+      "web-cast-sender.js",
+      "cast-ui.js",
+      "web-tv-pair.js",
+      "web-cast-v2.js",
+      "features.js",
+      "web-advanced-health-codec.js"
+    ]
+  ],
+  [
+    "web-start-tools-20261130ae.js",
+    [
+      "collector.js",
+      "doctor-v2.js",
+      "web-smart-discovery.js",
+      "smart-discovery-ui.js",
+      "doctor-v3.js",
+      "backup-ui.js",
+      "dvr-ui.js"
+    ]
+  ],
+  [
+    "web-start-ui-20261130ae.js",
+    [
+      "settings-ui.js",
+      "ui-style.js",
+      "theme-stage.js",
+      "player-ux.js",
+      "sidebar-channel-align-v42334.js",
+      "video-aspect-v42337.js"
+    ]
   ]
 ];
 const strip=c=>c.replace(/^(?:\s+|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n|['"]use strict['"]\s*;|;)+/,"");
