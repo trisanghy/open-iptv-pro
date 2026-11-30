@@ -191,10 +191,10 @@
      <a class="mobile-more-action" href="huong-dan.html" target="_blank" rel="noopener noreferrer">${mobileMoreIcon('guide')}Hướng dẫn Web</a>
     </div>
    </section>`;
+  overlay.dataset.motion='closed';overlay.inert=true;
   doc.body.append(overlay);
-  const panel=overlay.querySelector('.mobile-more-panel');
   const closeButton=overlay.querySelector('.mobile-more-close');
-  const MORE_CLOSE_MS=310;
+  const MORE_CLOSE_MS=245;
   let closeTimer=null,keyboardMenu=false;
   function syncActive(){
    const active=sidebar.querySelector('.nav[data-page].active');
@@ -218,7 +218,7 @@
    const hide=()=>{
     clearCloseTimer();
     if(overlay.contains(doc.activeElement))doc.activeElement?.blur();
-    overlay.hidden=true;overlay.dataset.motion='closed';
+    overlay.inert=true;overlay.hidden=true;overlay.dataset.motion='closed';
     more.setAttribute('aria-expanded','false');syncActive();
     if(restoreFocus&&isMobile()&&keyboardMenu)focusWithoutScroll(more);
     else if(doc.activeElement===more)more.blur();
@@ -228,22 +228,25 @@
    overlay.dataset.motion='closing';
    more.setAttribute('aria-expanded','false');syncActive();
    if(overlay.contains(doc.activeElement))doc.activeElement?.blur();
+   overlay.inert=true;
    closeTimer=root.setTimeout(hide,MORE_CLOSE_MS);
   }
   function open(keyboard=false){
    if(!isMobile())return;
    clearCloseTimer();setInputMode(keyboard);
-   if(overlay.hidden){
-    overlay.dataset.motion='closed';overlay.hidden=false;
-    // Commit the closed frame before starting the CSS transition.
-    if(panel)void panel.offsetWidth;
-   }
+   // The closed layer stays mounted; no forced synchronous layout on tap.
+   overlay.hidden=false;overlay.inert=false;
    overlay.dataset.motion='open';
    more.setAttribute('aria-expanded','true');syncActive();
-   focusWithoutScroll(closeButton);
+   if(keyboard)focusWithoutScroll(closeButton);
+   else if(doc.activeElement===more)more.blur();
   }
   doc.addEventListener('keydown',event=>{
-   if(isMobile()&&event.key==='Tab')setInputMode(true);
+   if(!isMobile()||event.key!=='Tab')return;
+   setInputMode(true);
+   if(!overlay.hidden&&overlay.dataset.motion==='open'&&!overlay.contains(doc.activeElement)){
+    event.preventDefault();focusWithoutScroll(closeButton);
+   }
   },true);
   more.addEventListener('keydown',event=>{
    if(event.key==='Enter'||event.key===' ')setInputMode(true);
