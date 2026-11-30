@@ -131,6 +131,64 @@
    host.insertBefore(node,cursor);
   }
  }
+ // Custom themed listbox avoids native select popovers competing with
+ // fullscreen spatial navigation. The native select remains a hidden model.
+ function createFilterPicker(root,hub,select,closeOthers){
+  const doc=root.document,wrap=doc.createElement('div'),trigger=doc.createElement('button'),menu=doc.createElement('div');
+  wrap.className='web-hub-select-wrap';trigger.type='button';trigger.className='web-hub-select-trigger';
+  trigger.setAttribute('aria-label',select.getAttribute('aria-label')||'Bộ lọc');
+  trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+  menu.className='web-hub-select-menu';menu.id=select.id?select.id+'Menu':'webHubViewMenu';menu.setAttribute('role','listbox');menu.setAttribute('aria-label',trigger.getAttribute('aria-label'));menu.hidden=true;
+  trigger.setAttribute('aria-controls',menu.id);
+  select.hidden=true;select.tabIndex=-1;wrap.append(select,trigger);hub.append(menu);
+  let opened=false,index=0,choices=[];
+  function sync(){
+   const opt=select.options[select.selectedIndex],label=opt?.textContent||'';
+   if(trigger.textContent!==label)trigger.textContent=label;
+  }
+  function highlight(){
+   for(let i=0;i<menu.children.length;i++){const el=menu.children[i];el.classList.toggle('highlight',i===index);el.setAttribute('aria-selected',String(choices[i]?.value===select.value));}
+   const el=menu.children[index];if(el){trigger.setAttribute('aria-activedescendant',el.id);const a=el.getBoundingClientRect(),b=menu.getBoundingClientRect();if(a.top<b.top)menu.scrollTop+=a.top-b.top;else if(a.bottom>b.bottom)menu.scrollTop+=a.bottom-b.bottom;}
+  }
+  function position(){
+   const a=trigger.getBoundingClientRect(),b=hub.getBoundingClientRect();
+   const roomBelow=Math.max(0,b.bottom-a.bottom-6),roomAbove=Math.max(0,a.top-b.top-6),above=roomBelow<150&&roomAbove>roomBelow;
+   const height=Math.max(42,Math.min(260,above?roomAbove:roomBelow)),width=Math.min(Math.max(150,a.width),Math.max(0,b.width-12));
+   menu.style.width=width+'px';menu.style.maxHeight=height+'px';
+   menu.style.left=Math.max(6,Math.min(a.left-b.left,b.width-width-6))+'px';
+   menu.style.top=above?'auto':(a.bottom-b.top+4)+'px';menu.style.bottom=above?(b.bottom-a.top+4)+'px':'auto';
+  }
+  function close(restore=false){
+   if(!opened)return;opened=false;menu.hidden=true;trigger.dataset.hubSelectOpen='false';trigger.setAttribute('aria-expanded','false');trigger.removeAttribute('aria-activedescendant');if(restore)trigger.focus({preventScroll:true});
+  }
+  function choose(i){
+   const option=choices[i];if(!option)return;
+   close(true);
+   if(select.value!==option.value){select.value=option.value;sync();select.dispatchEvent(new Event('change',{bubbles:true}));}
+  }
+  function open(){
+   closeOthers();choices=[...select.options].filter(o=>!o.disabled);if(!choices.length)return;
+   index=Math.max(0,choices.findIndex(o=>o.value===select.value));
+   const fragment=doc.createDocumentFragment();
+   for(const [i,opt] of choices.entries()){const el=doc.createElement('div');el.id=menu.id+'-'+i;el.className='web-hub-select-option';el.setAttribute('role','option');el.textContent=opt.textContent;el.addEventListener('click',()=>choose(i));fragment.append(el);}
+   menu.replaceChildren(fragment);opened=true;trigger.dataset.hubSelectOpen='true';trigger.setAttribute('aria-expanded','true');menu.hidden=false;position();trigger.focus({preventScroll:true});highlight();
+  }
+  trigger.addEventListener('click',()=>opened?close():open());
+  trigger.addEventListener('keydown',e=>{
+   if(!opened)return;
+   if(e.key==='Tab'){close();return;}
+   if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End','Enter',' ','Escape'].includes(e.key))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(e.key==='Escape'||e.key==='ArrowLeft'||e.key==='ArrowRight'){close(true);return;}
+   if(e.key==='Enter'||e.key===' '){if(!e.repeat)choose(index);return;}
+   index=e.key==='Home'?0:e.key==='End'?choices.length-1:Math.max(0,Math.min(choices.length-1,index+(e.key==='ArrowDown'?1:-1)));highlight();
+  });
+  menu.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();});
+  doc.addEventListener('pointerdown',e=>{if(opened&&!wrap.contains(e.target)&&!menu.contains(e.target))close();},true);
+  doc.addEventListener('focusin',e=>{if(opened&&!wrap.contains(e.target)&&!menu.contains(e.target))close();});
+  root.addEventListener('resize',()=>{if(opened)position();},{passive:true});
+  return {wrap,sync,close,isOpen:()=>opened};
+ }
  function mount(root){
   const doc=root.document,hub=doc.getElementById('webChannelHub'),nav=hub?.querySelector('.web-hub-tabs');
   const main=hub?.querySelector('.web-hub-main');
@@ -158,7 +216,12 @@
   for(const key of ['source','az','za']){const o=doc.createElement('option');o.value=key;sortSelect.append(o);}
   const viewSelect=doc.createElement('select');viewSelect.setAttribute('aria-label','Kiểu hiển thị');
   for(const key of ['grid','list']){const o=doc.createElement('option');o.value=key;viewSelect.append(o);}
-  controls.append(groups,sortSelect,viewSelect);options.append(summary,controls);
+  const filterPickers=[];
+  const closeFilterPickers=()=>{for(const p of filterPickers)p.close();};
+  for(const select of [groups,sortSelect,viewSelect]){
+   const p=createFilterPicker(root,hub,select,closeFilterPickers);filterPickers.push(p);controls.append(p.wrap);
+  }
+  options.append(summary,controls);
   const grid=doc.createElement('div');grid.className='web-ai-grid';
   const more=button('Hiển thị thêm','web-hub-more');
   panel.append(info,bar,feedback,chips,options,grid,more);main.append(panel);
@@ -187,7 +250,7 @@
   }
   function activate(next){
    if(!tabs[next]||active===next)return;
-   remember();++renderSerial;
+   closeFilterPickers();remember();++renderSerial;
    if(timer){root.clearTimeout(timer);timer=null;}
    if(inputTimer){root.clearTimeout(inputTimer);inputTimer=null;}
    applyRemembered(next);lastRenderKey='';grid.scrollTop=0;remember();
@@ -201,7 +264,7 @@
   const visible=()=>!doc.hidden&&(!!hub.closest('#fsChannelsPanel:not([hidden])')||(doc.documentElement.dataset.iptvDevice!=='mobile'&&doc.getElementById('page-tv')?.classList.contains('active-page')));
   function invalidate(){++renderSerial;lastRenderKey='';grid.removeAttribute('aria-busy');if(timer){root.clearTimeout(timer);timer=null;}if(inputTimer){root.clearTimeout(inputTimer);inputTimer=null;}}
   function schedule(){
-   if(!visible()||timer)return;
+   if(!visible()||timer||filterPickers.some(p=>p.isOpen()))return;
    timer=root.setTimeout(()=>{timer=null;render();},60);
   }
   function card(row,match=null){
@@ -267,8 +330,8 @@
    if(rows.length&&!groupNames.includes(groupName))groupName='';
    const groupsKey=JSON.stringify([locale(),groupNames]);if(groupsKey!==lastGroupsKey){lastGroupsKey=groupsKey;const fragment=doc.createDocumentFragment();for(const key of ['',...groupNames]){const o=doc.createElement('option');o.value=key;o.textContent=key||hubCore.label(locale(),'allGroups');fragment.append(o);}groups.replaceChildren(fragment);}
    groups.value=groupName;sortSelect.value=sort;viewSelect.value=view;
-   for(const opt of sortSelect.options)opt.textContent=hubCore.label(locale(),opt.value);
-   for(const opt of viewSelect.options)opt.textContent=hubCore.label(locale(),opt.value);
+   for(const opt of [...sortSelect.options,...viewSelect.options]){const label=hubCore.label(locale(),opt.value);if(opt.textContent!==label)opt.textContent=label;}
+   for(const p of filterPickers)p.sync();
    if(groupName)rows=rows.filter(row=>hubCore.group(row.channel)===groupName);
    if(sort!=='source')rows=[...rows].sort((a,b)=>(sort==='az'?1:-1)*String(a.channel.name).localeCompare(String(b.channel.name),undefined,{numeric:true,sensitivity:'base'}));
    if(rows.length&&selected!=='Tất cả'&&!rows.some(row=>row.category===selected))selected='Tất cả';
@@ -328,19 +391,19 @@
   groups.addEventListener('change',()=>{groupName=groups.value;limit=48;resetScroll();remember();render();});
   sortSelect.addEventListener('change',()=>{sort=sortSelect.value;limit=48;resetScroll();remember();render();});
   viewSelect.addEventListener('change',()=>{view=viewSelect.value;resetScroll();remember();render();});
-  options.addEventListener('toggle',()=>remember());
+  options.addEventListener('toggle',()=>{if(!options.open)closeFilterPickers();remember();});
   grid.addEventListener('scroll',()=>{if(restoreTop!==null||grid.hasAttribute('aria-busy')||!visible())return;if(scrollSaveTimer!==null)root.clearTimeout(scrollSaveTimer);scrollSaveTimer=root.setTimeout(()=>{scrollSaveTimer=null;if(restoreTop===null&&visible())remember();},120);},{passive:true});
   root.addEventListener('pagehide',remember);
-  doc.addEventListener('openiptv:hub-before-move',()=>{if(visible()&&restoreTop===null){restoreTop=grid.scrollTop;remember();}});
+  doc.addEventListener('openiptv:hub-before-move',()=>{closeFilterPickers();if(visible()&&restoreTop===null){restoreTop=grid.scrollTop;remember();}});
   doc.addEventListener('openiptv:hub-location',()=>{if(!visible()){invalidate();return;}if(grid.hasAttribute('aria-busy'))invalidate();render();});
   doc.addEventListener('openiptv:local-saved',schedule);
   root.addEventListener('openiptv:favorites-changed',schedule);
   doc.addEventListener('openiptv:languagechange',()=>{syncTabState();schedule();});
-  doc.addEventListener('openiptv:routechange',e=>{if(e.detail?.page==='tv')schedule();else invalidate();});
+  doc.addEventListener('openiptv:routechange',e=>{if(e.detail?.page==='tv')schedule();else{closeFilterPickers();invalidate();}});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)invalidate();else schedule();});
   root.addEventListener('resize',()=>{if(visible())schedule();else invalidate();},{passive:true});
   root.setInterval(()=>{if(visible())schedule();},60000);
   syncTabState();schedule();
  }
- return Object.freeze({themes,normalize,tokens,predict,explicit,analyse,filterRows,rowsForTab,cleanHubView,readHubView,reconcileNodes,mount});
+ return Object.freeze({themes,normalize,tokens,predict,explicit,analyse,filterRows,rowsForTab,cleanHubView,readHubView,reconcileNodes,createFilterPicker,mount});
 });
