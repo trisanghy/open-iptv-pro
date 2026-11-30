@@ -69,34 +69,56 @@ html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-input-mode="pointer"
  :is(.mobile-more-action,.mobile-more-close):focus{
  outline:none!important;outline-offset:0!important;
 }
+/* Keep a lightweight, pre-laid-out layer. The hidden attribute still
+   drives route/PiP state; visibility and inert keep it non-interactive. */
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]{
+ display:block!important;position:fixed!important;inset:0!important;z-index:9900!important;
+ visibility:visible;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion][hidden]{
+ visibility:hidden!important;pointer-events:none!important;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion="closing"]{
+ pointer-events:none!important;
+}
+/* Avoid double live backdrop filtering over the native video layer. */
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay>.mobile-more-backdrop,
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay>.mobile-more-panel{
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ filter:none!important;animation:none!important;
+}
+html[data-iptv-device="mobile"] #iptvMobileMoreOverlay>.mobile-more-panel{
+ background:var(--web-coherent-card,var(--surface,#101923))!important;
+ contain:layout paint;
+}
 html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-backdrop{
- opacity:0;
+ opacity:0;will-change:opacity;
 }
 html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-panel{
- opacity:0;
- transform:translate3d(0,calc(-50% + 16px),0) scale(.975)!important;
+ opacity:0;will-change:opacity,transform;
+ transform:translate3d(0,calc(-50% + 12px),0)!important;
 }
 html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion="open"]>.mobile-more-backdrop{
  opacity:1;
 }
 html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion="open"]>.mobile-more-panel{
- opacity:1;transform:translate3d(0,-50%,0) scale(1)!important;
+ opacity:1;transform:translate3d(0,-50%,0)!important;
 }
 @media(prefers-reduced-motion:no-preference){
  html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-backdrop{
-  transition:opacity 280ms ease!important;
+  transition:opacity 220ms ease!important;
  }
  html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion]>.mobile-more-panel{
-  transition:opacity 280ms ease,transform 360ms cubic-bezier(.2,.78,.22,1)!important;
+  transition:opacity 220ms ease,transform 300ms cubic-bezier(.22,1,.36,1)!important;
  }
  html[data-iptv-device="mobile"] #iptvMobileMoreOverlay[data-motion="closing"]>.mobile-more-panel{
-  transition:opacity 260ms ease,transform 280ms cubic-bezier(.4,0,.6,1)!important;
+  transition:opacity 200ms ease,transform 220ms cubic-bezier(.4,0,.6,1)!important;
  }
  html[data-iptv-device="mobile"] body #appShell>#appSidebar #iptvMobileMoreTrigger{
-  transition:background-color 360ms ease,border-color 360ms ease,color 360ms ease!important;
+  transition:none!important;
  }
  html[data-iptv-device="mobile"] body #appShell>#appSidebar #iptvMobileMoreTrigger>.macos-nav-symbol,
  html[data-iptv-device="mobile"] body #appShell>#appSidebar #iptvMobileMoreTrigger::after{
-  transition:transform 400ms cubic-bezier(.2,.78,.22,1),opacity 360ms ease!important;
+  transition:transform 220ms cubic-bezier(.22,1,.36,1),opacity 180ms ease!important;
  }
 }
