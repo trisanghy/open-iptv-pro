@@ -51,6 +51,52 @@
   return {title:txt(channel.name,'Kênh IPTV'),artist:txt(channel.group,'Open IPTV Pro'),
    album:'Open IPTV Pro',artwork:[artworkCandidates(channel,store)[0]]};
  }
+ // iOS Now Playing can misrender SVG viewBoxes or images with large padding.
+ // Produce a real, square PNG, separate from the original channel artwork.
+ function artworkBounds(pixels,width,height,trimLogo){
+  if(!trimLogo)return {x:0,y:0,w:width,h:height};
+  const white=(i)=>pixels[i+3]>245&&pixels[i]>245&&pixels[i+1]>245&&pixels[i+2]>245;
+  const whiteBackground=[0,(width-1)*4,(height-1)*width*4,(width*height-1)*4].every(white);
+  let left=width,right=-1,top=height,bottom=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const i=(y*width+x)*4;
+   if(pixels[i+3]<24||(whiteBackground&&white(i)))continue;
+   if(x<left)left=x;if(x>right)right=x;if(y<top)top=y;if(y>bottom)bottom=y;
+  }
+  if(right<left||bottom<top)return {x:0,y:0,w:width,h:height};
+  const pad=2;left=Math.max(0,left-pad);top=Math.max(0,top-pad);
+  right=Math.min(width-1,right+pad);bottom=Math.min(height-1,bottom+pad);
+  return {x:left,y:top,w:right-left+1,h:bottom-top+1};
+ }
+ function artworkFit(width,height,size=512,margin=28){
+  const scale=Math.min((size-2*margin)/width,(size-2*margin)/height);
+  const w=width*scale,h=height*scale;
+  return {x:(size-w)/2,y:(size-h)/2,w,h};
+ }
+ function squareArtwork(win,doc,art,trimLogo){
+  return new Promise(resolve=>{
+   if(typeof win.Image!=='function'||!doc.createElement){resolve(null);return;}
+   const img=new win.Image();let done=false,timer;
+   const finish=result=>{if(done)return;done=true;win.clearTimeout(timer);img.onload=img.onerror=null;resolve(result);};
+   img.onload=()=>{
+    try{
+     const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw Error('empty image');
+     const scale=Math.min(1,768/Math.max(w,h)),pw=Math.max(1,Math.round(w*scale)),ph=Math.max(1,Math.round(h*scale));
+     const probe=doc.createElement('canvas');probe.width=pw;probe.height=ph;
+     const ctx=probe.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,pw,ph);
+     const crop=artworkBounds(ctx.getImageData(0,0,pw,ph).data,pw,ph,trimLogo);
+     const canvas=doc.createElement('canvas');canvas.width=canvas.height=512;
+     const out=canvas.getContext('2d');out.fillStyle='#ffffff';out.fillRect(0,0,512,512);
+     const rect=artworkFit(crop.w,crop.h,512,trimLogo?28:12);
+     out.imageSmoothingEnabled=true;out.imageSmoothingQuality='high';
+     out.drawImage(probe,crop.x,crop.y,crop.w,crop.h,rect.x,rect.y,rect.w,rect.h);
+     finish({src:canvas.toDataURL('image/png'),sizes:'512x512',type:'image/png'});
+    }catch{finish(null);}
+   };
+   img.onerror=()=>finish(null);img.crossOrigin='anonymous';img.decoding='async';img.referrerPolicy='no-referrer';
+   timer=win.setTimeout(()=>finish(null),4500);img.src=art.src;
+  });
+ }
  function isAllowedStream(url,origin){
   try{
    const v=new URL(String(url||''),origin);
@@ -75,6 +121,7 @@
   let audio=null,hls=null,dash=null,active=false,transition=0,streamKey='',lastTitle='',lastArtworkRequest='',artworkRevision=0,ownsAudioSession=false,installed=false;
   let pausedBeforeTransition=false,needsVideoRestore=false,retuning=false,lastRescue=null;
   let metadataRevision=0;
+  const artworkCache=new Map();
   const sourceFor=channel=>{
    if(!channel)return '';
    const select=doc.getElementById?.('manualStreamSelect');
@@ -332,29 +379,39 @@
    if(metadataChanged){
     lastArtworkRequest=request;
     const revision=++artworkRevision;
-    const setArtwork=index=>{
-     if(revision!==artworkRevision||!enabled()||app.getCurrent?.()?.id!==channel.id)return;
-     const art=candidates[index]||ICON_ART;
-     const updated={...data,artwork:[art]};
+    const valid=()=>revision===artworkRevision&&enabled()&&app.getCurrent?.()?.id===channel.id;
+    const publish=art=>{
+     if(!valid())return false;
      try{
+      const updated={...data,artwork:[art]};
       session.metadata=typeof win.MediaMetadata==='function'?new win.MediaMetadata(updated):updated;
-      lastTitle=key;
-     }catch{
-      if(index+1<candidates.length)setArtwork(index+1);
-      else lastTitle='';
-      return;
-     }
-     // Broken snapshots can fall back to a channel logo, then to the app icon.
-     // Preload once per change, never poll/refresh media on background visibility.
-     if(index+1<candidates.length&&typeof win.Image==='function'){
-      try{
-       const img=new win.Image();
-       img.onerror=()=>setArtwork(index+1);
-       img.src=art.src;
-      }catch{setArtwork(index+1);}
-     }
+      lastTitle=key;refreshState();return true;
+     }catch{return false;}
     };
-    setArtwork(0);
+    // Set title immediately. Do not make remote image requests part of page load.
+    const cached=artworkCache.get(request);
+    publish(cached||ICON_ART);
+    if(!cached){
+     const prepare=async()=>{
+      for(const art of candidates){
+       if(!valid())return;
+       if(art.src===ICON_ART.src)break;
+       const isLogo=art.src===imageArt(channel.logo)?.src;
+       const normalized=await squareArtwork(win,doc,art,isLogo);
+       if(!valid())return;
+       if(normalized&&publish(normalized)){
+        artworkCache.set(request,normalized);
+        if(artworkCache.size>24)artworkCache.delete(artworkCache.keys().next().value);
+        return;
+       }
+       // Cross-origin PNG/JPEG without CORS can still be handled by MediaSession.
+       // Never publish the problematic unnormalized SVG.
+       if(/^image\/(png|jpeg|webp)$/.test(art.type||'')&&publish(art))return;
+      }
+     };
+     if(doc.readyState==='complete')win.setTimeout(()=>void prepare(),0);
+     else win.addEventListener('load',()=>win.setTimeout(()=>void prepare(),0),{once:true});
+    }
    }
    // App dispatches openiptv:audio-channel after updating channel and link
    // selection. Do not begin an outdated stream during its earlier metadata event.
@@ -582,5 +639,5 @@
    }
   });
  }
- return Object.freeze({metadataFor,artworkCandidates,imageArt,isAllowedStream,install});
+ return Object.freeze({metadataFor,artworkCandidates,imageArt,artworkBounds,artworkFit,squareArtwork,isAllowedStream,install});
 });
