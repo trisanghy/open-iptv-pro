@@ -174,15 +174,19 @@
    menu.replaceChildren(fragment);opened=true;trigger.dataset.hubSelectOpen='true';trigger.setAttribute('aria-expanded','true');menu.hidden=false;position();trigger.focus({preventScroll:true});highlight();
   }
   trigger.addEventListener('click',()=>opened?close():open());
-  trigger.addEventListener('keydown',e=>{
-   if(!opened)return;
+  // Window capture runs before the fullscreen document capture and player shortcuts,
+  // even on browsers that retarget key events to body in fullscreen.
+  let suppressSpaceUp=false;
+  root.addEventListener('keydown',e=>{
+   if(!opened||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
    if(e.key==='Tab'){close();return;}
    if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End','Enter',' ','Escape'].includes(e.key))return;
    e.preventDefault();e.stopImmediatePropagation();
    if(e.key==='Escape'||e.key==='ArrowLeft'||e.key==='ArrowRight'){close(true);return;}
-   if(e.key==='Enter'||e.key===' '){if(!e.repeat)choose(index);return;}
+   if(e.key==='Enter'||e.key===' '){if(!e.repeat){suppressSpaceUp=e.key===' ';choose(index);}return;}
    index=e.key==='Home'?0:e.key==='End'?choices.length-1:Math.max(0,Math.min(choices.length-1,index+(e.key==='ArrowDown'?1:-1)));highlight();
-  });
+  },true);
+  root.addEventListener('keyup',e=>{if(e.key===' '&&suppressSpaceUp){suppressSpaceUp=false;e.preventDefault();e.stopImmediatePropagation();}},true);
   menu.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();});
   doc.addEventListener('pointerdown',e=>{if(opened&&!wrap.contains(e.target)&&!menu.contains(e.target))close();},true);
   doc.addEventListener('focusin',e=>{if(opened&&!wrap.contains(e.target)&&!menu.contains(e.target))close();});
