@@ -187,7 +187,7 @@
   nav.addEventListener('click',event=>{
    const tab=event.target.closest('[data-tab]');if(tab)activate(tab.dataset.tab);
   });
-  const visible=()=>!doc.hidden&&doc.documentElement.dataset.iptvDevice!=='mobile'&&doc.getElementById('page-tv')?.classList.contains('active-page');
+  const visible=()=>!doc.hidden&&(!!hub.closest('#fsChannelsPanel:not([hidden])')||(doc.documentElement.dataset.iptvDevice!=='mobile'&&doc.getElementById('page-tv')?.classList.contains('active-page')));
   function invalidate(){++renderSerial;lastRenderKey='';grid.removeAttribute('aria-busy');if(timer){root.clearTimeout(timer);timer=null;}if(inputTimer){root.clearTimeout(inputTimer);inputTimer=null;}}
   function schedule(){
    if(!visible()||timer)return;
@@ -206,7 +206,7 @@
    const category=doc.createElement('small');category.className='web-ai-category';category.textContent=row.category;
    play.append(art,name,category);
    if(match?.programme){const epg=doc.createElement('small');epg.className='web-ai-programme';epg.textContent='EPG: '+match.programme+(match.type==='near-epg'?' · gần đúng':'');epg.title=epg.textContent;play.append(epg);}
-   play.addEventListener('click',()=>{void state()?.playChannel?.(c.id);});
+   play.addEventListener('click',()=>{void state()?.playChannel?.(c.id);doc.dispatchEvent(new CustomEvent('openiptv:hub-channel-selected',{detail:{id:c.id}}));});
    tile.append(play);
    const isFav=()=>root.OpenIPTVFavorites?.has?.(store(),c);
    const marked=!!isFav();const star=button(marked?'★':'☆','web-hub-favorite'+(marked?' marked':''));
@@ -281,6 +281,7 @@
   options.addEventListener('toggle',()=>remember());
   grid.addEventListener('scroll',()=>{if(restoreTop!==null||grid.hasAttribute('aria-busy')||!visible())return;if(scrollSaveTimer!==null)root.clearTimeout(scrollSaveTimer);scrollSaveTimer=root.setTimeout(()=>{scrollSaveTimer=null;if(restoreTop===null&&visible())remember();},120);},{passive:true});
   root.addEventListener('pagehide',remember);
+  doc.addEventListener('openiptv:hub-location',()=>{invalidate();if(visible())schedule();});
   doc.addEventListener('openiptv:local-saved',schedule);
   root.addEventListener('openiptv:favorites-changed',schedule);
   doc.addEventListener('openiptv:languagechange',()=>{syncTabState();schedule();});
