@@ -12,6 +12,27 @@
  let store;
  try{store={...seed,...JSON.parse(localStorage.getItem('open-iptv-pro-4')||localStorage.getItem('streamleaf-3')||'{}')};}catch{store={...seed};}
  if(!Array.isArray(store.channels))store.channels=[];
+ // Exact legacy logo URLs reported as cropped in a user playlist; never
+ // replace arbitrary user logos based on channel name or change stream URLs.
+ // Wikimedia Commons original SVGs; authors/licenses on the file pages.
+ // https://commons.wikimedia.org/wiki/Category:SVG_logos_of_Vietnam_Television
+ const repairedLogoURLs=new Map(Object.entries({
+  "https://i.postimg.cc/F1FvzstX/V1.png": "https://upload.wikimedia.org/wikipedia/commons/6/66/VTV1_logo_2013_final.svg",
+  "https://i.postimg.cc/yDR4tDRm/V2.png": "https://upload.wikimedia.org/wikipedia/commons/d/d5/VTV2_logo_2013_final.svg",
+  "https://i.postimg.cc/B8cWZRM0/V3.png": "https://upload.wikimedia.org/wikipedia/commons/4/48/VTV3_logo_2013_final.svg",
+  "https://i.postimg.cc/ZC91vWVM/V5.png": "https://upload.wikimedia.org/wikipedia/commons/9/98/VTV5_logo_2013_final.svg",
+  "https://i.postimg.cc/t7Jc81QZ/V6.png": "https://upload.wikimedia.org/wikipedia/commons/b/b0/VTV6_logo_2026_final.svg",
+  "https://i.postimg.cc/ykSbYwN8/V7.png": "https://upload.wikimedia.org/wikipedia/commons/c/c4/VTV7_logo_2016_final.svg"
+}));
+ function repairKnownChannelLogos(channels){
+  if(native||!Array.isArray(channels))return;
+  for(const ch of channels){
+   if(!ch||typeof ch.logo!=='string')continue;
+   const replacement=repairedLogoURLs.get(ch.logo.trim());
+   if(replacement)ch.logo=replacement;
+  }
+ }
+ repairKnownChannelLogos(store.channels);
  store.recentChannelIds=recentCore.normalize(store.recentChannelIds);
  if(!Array.isArray(store.favorites))store.favorites=[];
  if(!Array.isArray(store.sources))store.sources=[];
@@ -65,7 +86,7 @@
   return replacement||null;
  }
  let lastStorageWarning=0;
- function save(){try{localStorage.setItem('open-iptv-pro-4',JSON.stringify(store));if(!native)document.dispatchEvent(new CustomEvent('openiptv:local-saved'));return true;}
+ function save(){repairKnownChannelLogos(store.channels);try{localStorage.setItem('open-iptv-pro-4',JSON.stringify(store));if(!native)document.dispatchEvent(new CustomEvent('openiptv:local-saved'));return true;}
   catch(e){
    console.warn('Không thể lưu dữ liệu IPTV',e);
    if(Date.now()-lastStorageWarning>15000){
@@ -491,6 +512,7 @@
   return filter==='recent'?a:sortedChannels(a);
  }
  function renderList(preserve=false){
+  repairKnownChannelLogos(store.channels);
   syncGroupOrder();
   const prev=preserve?preserveListScroll():null;
   const result=channelView();$('#channelMeta').textContent=`${result.length} / ${store.channels.length} kênh`;
