@@ -156,7 +156,7 @@
   const favorites=()=>root.OpenIPTVFavorites?.visible?.(store())||[];
   let active='channels',selected='Tất cả',limit=48,analysis=null,timer=null,version='',renderSerial=0,inputTimer=null,lastGuide=null,lastRenderKey='',groupName='',sort='source',view='grid';
   const remembered=readHubView({getItem:key=>root.localStorage.getItem(key)});
-  let restoreTop=null,scrollSaveTimer=null;
+  let restoreTop=null,scrollSaveTimer=null,lastCardsKey='';
   function applyRemembered(tab){
    const v=remembered.tabs[tab];active=tab;selected=v.category;groupName=v.group;sort=v.sort;view=v.view;search.value=v.search;limit=v.limit;options.open=v.options;restoreTop=v.top;
   }
@@ -182,7 +182,7 @@
    applyRemembered(next);lastRenderKey='';grid.scrollTop=0;remember();
    grid.removeAttribute('aria-busy');
    syncTabState();
-   if(active){grid.replaceChildren();schedule();}
+   if(active)render();
   }
   nav.addEventListener('click',event=>{
    const tab=event.target.closest('[data-tab]');if(tab)activate(tab.dataset.tab);
@@ -255,23 +255,41 @@
    const filtered=matches.rows;
    count.textContent=Math.min(limit,filtered.length)+' / '+filtered.length+' '+(locale()==='vi'?'kênh':'channels');
    feedback.textContent=search.value.trim()?(matches.approximate?'Đã sửa lỗi gõ · Kết quả gần đúng.':matches.usedEPG?'Tìm thấy chương trình trong EPG.':filtered.length?'':(programmes.length?'Không có kết quả phù hợp.':'Chưa có EPG khớp; chỉ tìm được theo tên kênh và nhóm.')):'';
-   const prevTop=restoreTop??grid.scrollTop;restoreTop=prevTop;grid.replaceChildren();grid.dataset.totalChannels=String(filtered.length);
+   const prevTop=restoreTop??grid.scrollTop;
+   const displayed=filtered.slice(0,limit);
+   const favIds=new Set(fav.map(ch=>String(ch.id)));
+   const cardsKey=JSON.stringify([active,displayed.map(row=>[row.channel.id,row.channel.name,row.channel.logo,row.category,favIds.has(String(row.channel.id)),matches.matches.get(String(row.channel.id))]),view]);
+   grid.dataset.totalChannels=String(filtered.length);
+   more.hidden=filtered.length<=limit;more.textContent='Hiển thị thêm ('+Math.min(48,Math.max(0,filtered.length-limit))+')';
+   if(cardsKey===lastCardsKey&&!grid.hasAttribute('aria-busy')){
+    for(const tile of grid.querySelectorAll('[data-channel-id]'))tile.classList.toggle('current',tile.dataset.channelId===String(state()?.getCurrent?.()?.id));
+    if(restoreTop!==null){grid.scrollTop=prevTop;restoreTop=null;remember();}
+    doc.dispatchEvent(new CustomEvent('openiptv:hub-rendered'));return;
+   }
+   restoreTop=prevTop;
+   const previousFocus=doc.activeElement?.closest('.web-hub-tile')?.dataset.channelId;
+   const fragment=doc.createDocumentFragment();
    if(!filtered.length){
     const empty=doc.createElement('p');empty.className='web-hub-empty';
-    empty.textContent=channels.length?'Không có kênh phù hợp.':'Chưa có kênh. Hãy nhập danh sách M3U để bắt đầu.';grid.append(empty);
+    empty.textContent=channels.length?'Không có kênh phù hợp.':'Chưa có kênh. Hãy nhập danh sách M3U để bắt đầu.';fragment.append(empty);
    }
    const token=++renderSerial;let index=0,end=Math.min(limit,filtered.length);
    grid.setAttribute('aria-busy',String(end>0));
    function batch(){
     if(token!==renderSerial||!visible())return;
-    const fragment=doc.createDocumentFragment(),stop=Math.min(index+12,end);
+    const stop=Math.min(index+48,end);
     for(;index<stop;index++)fragment.append(card(filtered[index],matches.matches.get(String(filtered[index].channel.id))));
-    grid.append(fragment);
     if(index<end)root.requestAnimationFrame?root.requestAnimationFrame(batch):root.setTimeout(batch,0);
-    else{grid.scrollTop=prevTop;grid.removeAttribute('aria-busy');if(filtered.length){restoreTop=null;remember();}}
+    else{
+     const restoreFocus=previousFocus&&grid.contains(doc.activeElement);
+     grid.replaceChildren(fragment);lastCardsKey=cardsKey;
+     grid.scrollTop=prevTop;grid.removeAttribute('aria-busy');
+     if(restoreFocus){const target=[...grid.querySelectorAll('[data-channel-id]')].find(x=>x.dataset.channelId===previousFocus)?.querySelector('.web-hub-play');(target||grid.querySelector('.web-hub-play'))?.focus({preventScroll:true});}
+     if(filtered.length){restoreTop=null;remember();}
+     doc.dispatchEvent(new CustomEvent('openiptv:hub-rendered'));
+    }
    }
    batch();
-   more.hidden=filtered.length<=limit;more.textContent='Hiển thị thêm ('+Math.min(48,filtered.length-limit)+')';
   }
   search.addEventListener('input',()=>{limit=48;resetScroll();remember();if(inputTimer)root.clearTimeout(inputTimer);inputTimer=root.setTimeout(()=>{inputTimer=null;render();},110);});
   more.addEventListener('click',()=>{limit+=48;remember();render();});
@@ -282,7 +300,7 @@
   grid.addEventListener('scroll',()=>{if(restoreTop!==null||grid.hasAttribute('aria-busy')||!visible())return;if(scrollSaveTimer!==null)root.clearTimeout(scrollSaveTimer);scrollSaveTimer=root.setTimeout(()=>{scrollSaveTimer=null;if(restoreTop===null&&visible())remember();},120);},{passive:true});
   root.addEventListener('pagehide',remember);
   doc.addEventListener('openiptv:hub-before-move',()=>{if(visible()&&restoreTop===null){restoreTop=grid.scrollTop;remember();}});
-  doc.addEventListener('openiptv:hub-location',()=>{invalidate();if(visible())schedule();});
+  doc.addEventListener('openiptv:hub-location',()=>{if(!visible()){invalidate();return;}if(grid.hasAttribute('aria-busy'))invalidate();render();});
   doc.addEventListener('openiptv:local-saved',schedule);
   root.addEventListener('openiptv:favorites-changed',schedule);
   doc.addEventListener('openiptv:languagechange',()=>{syncTabState();schedule();});
