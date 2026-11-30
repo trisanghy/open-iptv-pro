@@ -77,6 +77,8 @@
  // Preserve ordinary editor / form / modal keyboard behavior.
  document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
+   // Channel chooser and its filter menus own all directional keys.
+   if(document.querySelector('#fsChannelsPanel:not([hidden]),.web-hub-select-menu:not([hidden])'))return;
   if(!document.getElementById('page-tv')?.classList.contains('active-page')&&document.fullscreenElement!==box)return;
   if(document.getElementById('modal')&&!document.getElementById('modal').classList.contains('hidden'))return;
   const focus=event.target;
