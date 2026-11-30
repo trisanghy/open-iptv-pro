@@ -79,11 +79,22 @@ html body #page-tv #webChannelHub.web-hub-unified :is(.web-ai-grid,.web-hub-tile
 #page-tv #webChannelHub.web-hub-unified .web-ai-grid{
  scrollbar-gutter:stable;overflow-anchor:none;
 }
-#page-tv #webChannelHub.web-hub-unified .web-hub-art{
- flex-shrink:0;
+/* Fix intrinsic grid-track sizing: a wide/tall source image must not
+   enlarge the implicit row and get cropped by the 32px artwork frame. */
+html body #page-tv #webChannelHub.web-hub-unified .web-ai-tile .web-hub-art{
+ position:relative!important;display:grid;place-items:center;
+ box-sizing:border-box;width:min(74px,100%);min-width:0;max-width:100%;
+ height:36px;flex:0 0 36px;overflow:hidden;
 }
-#page-tv #webChannelHub.web-hub-unified .web-hub-art img{
- display:block;object-fit:contain;
+html body #page-tv #webChannelHub.web-hub-unified .web-ai-tile .web-hub-art>img{
+ position:absolute!important;inset:0!important;
+ display:block!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;
+ box-sizing:border-box!important;margin:0!important;padding:0!important;
+ object-fit:contain!important;object-position:center!important;
+}
+html body #page-tv #webChannelHub.web-hub-unified .web-ai-grid.list-mode .web-ai-tile .web-hub-art{
+ flex:0 0 55px;width:55px;height:36px;
 }
 
 /* Custom filter listboxes stay inside the fullscreen element, not the OS UI. */
