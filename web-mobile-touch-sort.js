@@ -30,6 +30,7 @@
   const row=element?.closest?.(selector);
   if(!row)return null;
   if(!channelList.contains(row)&&!folderManager?.contains(row))return null;
+  if(channelList.dataset.aiView==='true'&&channelList.contains(row))return null;
   const interactive=element.closest('button,a,input,select,textarea,label,[contenteditable="true"]');
   // The folder header itself is a button and must be a draggable surface.
   if(interactive&&interactive!==row)return null;
