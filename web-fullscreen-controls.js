@@ -177,6 +177,9 @@
    if(!picker.hidden&&active()){
     const target=doc.activeElement,inPicker=picker.contains(target),key=e.key;
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    // The open filter listbox owns its own navigation and Escape; Tab
+    // still uses the dialog focus trap and closes the listbox on focusout.
+    if(inPicker&&target?.dataset?.hubSelectOpen==='true'&&key!=='Tab')return;
     if(key==='Escape'&&editing===target&&inPicker){
      editing=null;e.stopImmediatePropagation();if(target.tagName!=='SELECT')e.preventDefault();return;
     }
