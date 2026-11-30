@@ -130,7 +130,7 @@
    return new Blob([...parts,...central,end],{type:'application/zip'});
   }
   async function fetchOriginalPNG(url){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
    try{
     const response=await fetch(url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
     if(!response.ok)throw Error('HTTP '+response.status);
@@ -152,6 +152,9 @@
    const option=document.createElement('option');option.value=value;option.textContent=label;scope.append(option);
   }
   const failures=document.createElement('div');failures.style.cssText='max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:4px';
+  const parallel=document.createElement('select');parallel.setAttribute('aria-label','Số ảnh tải đồng thời');
+  for(const n of [16,32,64]){const option=document.createElement('option');option.value=String(n);option.textContent=n+' luồng tải đồng thời';parallel.append(option);}
+  parallel.value='32';
   let exporting=false;
   bulk.onclick=async()=>{
    if(exporting)return;
@@ -159,7 +162,9 @@
    const targets=scope.value==='vtv'?known:entries.filter(x=>{try{return /\.png$/i.test(new URL(x.url).pathname);}catch{return false;}});
    if(!targets.length){status.textContent='Không có URL PNG.';return;}
    if(targets.length>2000){status.textContent='Tối đa 2.000 URL PNG mỗi lần.';return;}
-   exporting=true;bulk.disabled=scope.disabled=save.disabled=select.disabled=true;failures.replaceChildren();
+   const concurrency=Math.min(targets.length,Math.max(1,Math.min(64,Number(parallel.value)||32)));
+   exporting=true;bulk.disabled=scope.disabled=parallel.disabled=save.disabled=select.disabled=true;failures.replaceChildren();
+   status.textContent='Đang tải 0/'+targets.length+' · '+concurrency+' luồng';
    const files=[],results=new Array(targets.length);let next=0,done=0,total=0;
    const limit=96*1024*1024;
    const worker=async()=>{
@@ -173,23 +178,23 @@
       const name=(String(i+1).padStart(3,'0')+'-'+(entry.name.replace(/\s*\(PNG trước khi sửa\)$/,'').replace(/[^\p{L}\p{N}._-]+/gu,'-').slice(0,100)||'logo')+'-original.png');
       files.push({name,bytes});result={...result,file:name,bytes:bytes.length,width:new DataView(bytes.buffer).getUint32(16),height:new DataView(bytes.buffer).getUint32(20),status:'ok'};
      }catch(error){result={...result,status:'error',error:String(error?.message||error)};}
-     results[i]=result;done++;status.textContent='Đang xuất '+done+'/'+targets.length+' · thành công '+files.length;
+     results[i]=result;done++;status.textContent='Đang xuất '+done+'/'+targets.length+' · thành công '+files.length+' · lỗi '+(done-files.length)+' · '+concurrency+' luồng';
     }
    };
    try{
-    await Promise.all(Array.from({length:Math.min(4,targets.length)},worker));
+    await Promise.all(Array.from({length:concurrency},worker));
     const good=files.length,bad=targets.length-good;
     files.sort((a,b)=>a.name.localeCompare(b.name));
-    files.push({name:'logo-report.json',bytes:new TextEncoder().encode(JSON.stringify({scope:scope.value,total:targets.length,success:good,failed:bad,results},null,2))});
+    files.push({name:'logo-report.json',bytes:new TextEncoder().encode(JSON.stringify({scope:scope.value,concurrency,total:targets.length,success:good,failed:bad,results},null,2))});
     saveZip(makeZip(files),'open-iptv-original-logos-'+scope.value+'.zip');
     status.textContent='Đã yêu cầu lưu ZIP: '+good+'/'+targets.length+' PNG gốc, '+bad+' lỗi. Có báo cáo URL và kích thước ảnh.';
     for(const item of results.filter(x=>x.status==='error')){
      const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.style.color='#b6d7ff';link.textContent=item.name+' — mở ảnh nguồn ('+item.error+')';failures.append(link);
     }
    }catch(error){status.textContent='Không tạo được ZIP: '+String(error?.message||error);}
-   finally{exporting=false;bulk.disabled=scope.disabled=select.disabled=false;save.disabled=!select.value;}
+   finally{exporting=false;bulk.disabled=scope.disabled=parallel.disabled=select.disabled=false;save.disabled=!select.value;}
   };
-  controls.append(save,open);wrap.append(label,select,controls,urlText,scope,bulk,status,failures);populate();return wrap;
+  controls.append(save,open);wrap.append(label,select,controls,urlText,scope,parallel,bulk,status,failures);populate();return wrap;
  }
  function show(){
   if(!document.body)return;
