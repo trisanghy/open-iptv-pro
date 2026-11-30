@@ -427,6 +427,19 @@
    root.append(card);
   });
  }
+ function updatePlayingIcon(channel){
+  const box=$('#playingIcon');if(!box)return;
+  const fallback=String(channel?.name||'TV').trim().slice(0,2).toUpperCase()||'TV';
+  box.textContent=fallback;
+  const logo=typeof channel?.logo==='string'?channel.logo.trim():'';
+  if(!logo)return;
+  const img=document.createElement('img');
+  img.alt='';img.decoding='async';img.setAttribute('fetchpriority','low');
+  Object.assign(img.style,{display:'block',width:'100%',height:'100%',minWidth:'0',minHeight:'0',objectFit:'contain',borderRadius:'inherit'});
+  img.addEventListener('error',()=>{if(img.parentNode===box)box.textContent=fallback;},{once:true});
+  box.replaceChildren(img);
+  img.src=logo;
+ }
  function icon(c){return c.logo?`<img loading="lazy" src="${escape(c.logo)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='TV'" />`:'TV';}
  let lastChannelSearch={matches:new Map(),approximate:false,usedEPG:false};
  const isAIList=()=>filter==='classification'||filter==='recommended';
@@ -868,7 +881,7 @@
   if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())
    releaseLocalForRemote();
  });
- function stopPlayer(){channelSelectionSerial++;const oldFallback=ffmpegFallbackId;ffmpegFallbackId='';if(oldFallback)window.streamleaf?.stopPlaybackFallback?.(oldFallback).catch(()=>{});window.OpenIPTVCastUI?.stopOnLocalStop?.();if(!native)void window.OpenIPTVWebCastV2?.onLocalStop?.();playGeneration++;playAttemptSerial++;clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);attemptedTransports.clear();nativeHlsTried.clear();window.IPTVProAdvanced?.onStop?.();if(hls){hls.destroy();hls=null;}if(dash){try{dash.reset();}catch{}dash=null;}if(typeof destroyMpegts==='function')destroyMpegts();player.pause();player.removeAttribute('src');player.load();current=null;mediaInfo={hls:false,mode:'unknown',seekable:false};document.dispatchEvent(new CustomEvent('openiptv:media-info',{detail:mediaInfo}));$('#playingTitle').textContent='Chưa chọn kênh';$('#playingSubtitle').textContent='Chọn kênh để phát';$('#playBtn').textContent='▶';$('#emptyPlayer').classList.remove('hidden');$('#playingIcon').textContent='TV';updatePlayerFavorite();updateManualLinkPicker();renderList();window.IPTVExtras?.onChannel?.(null);}
+ function stopPlayer(){channelSelectionSerial++;const oldFallback=ffmpegFallbackId;ffmpegFallbackId='';if(oldFallback)window.streamleaf?.stopPlaybackFallback?.(oldFallback).catch(()=>{});window.OpenIPTVCastUI?.stopOnLocalStop?.();if(!native)void window.OpenIPTVWebCastV2?.onLocalStop?.();playGeneration++;playAttemptSerial++;clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);attemptedTransports.clear();nativeHlsTried.clear();window.IPTVProAdvanced?.onStop?.();if(hls){hls.destroy();hls=null;}if(dash){try{dash.reset();}catch{}dash=null;}if(typeof destroyMpegts==='function')destroyMpegts();player.pause();player.removeAttribute('src');player.load();current=null;mediaInfo={hls:false,mode:'unknown',seekable:false};document.dispatchEvent(new CustomEvent('openiptv:media-info',{detail:mediaInfo}));$('#playingTitle').textContent='Chưa chọn kênh';$('#playingSubtitle').textContent='Chọn kênh để phát';$('#playBtn').textContent='▶';$('#emptyPlayer').classList.remove('hidden');updatePlayingIcon(null);updatePlayerFavorite();updateManualLinkPicker();renderList();window.IPTVExtras?.onChannel?.(null);}
 
  function destroyMpegts(){
   if(typeof mpegtsMetadataListener!=='undefined'&&mpegtsMetadataListener){
@@ -1229,7 +1242,7 @@
   if(pref?.remembered&&found.lastPlayableEngine==='hlsjs'&&found.lastPlayableUrl===playCandidates[0])nativeHlsTried.add(playCandidates[0]);
   playbackProofUrl='';playbackProofTimer=0;
   current=found;channelRequestedAt=performance.now();firstFrameReported=false;firstFrameDurationMs=0;store.current=chId;store.recentChannelIds=recentCore.push(store.recentChannelIds,chId);if(!native&&!opts.buffer){player.defaultMuted=store.autoEnableAudio===false;player.muted=store.autoEnableAudio===false;}mediaInfo={hls:false,mode:'unknown',seekable:false};document.dispatchEvent(new CustomEvent('openiptv:media-info',{detail:mediaInfo}));save();window.OpenIPTVCastUI?.onChannelChanged?.(found,playCandidates[0]);highlightPlayingChannel();
-  $('#playingTitle').textContent=found.name;$('#playingSubtitle').textContent=found.group+' • '+(playMode==='catchup'?'Xem lại':playMode==='timeshift'?'Tua lại '+(window.IPTVProAdvanced?.getReplayMinutes?.()||10)+' phút':'Đang phát trực tiếp');$('#playingIcon').textContent=found.name.slice(0,2).toUpperCase();$('#emptyPlayer').classList.add('hidden');$('#streamInfo').textContent='Đang kết nối...';updatePlayerFavorite();updateManualLinkPicker();
+  $('#playingTitle').textContent=found.name;$('#playingSubtitle').textContent=found.group+' • '+(playMode==='catchup'?'Xem lại':playMode==='timeshift'?'Tua lại '+(window.IPTVProAdvanced?.getReplayMinutes?.()||10)+' phút':'Đang phát trực tiếp');updatePlayingIcon(found);$('#emptyPlayer').classList.add('hidden');$('#streamInfo').textContent='Đang kết nối...';updatePlayerFavorite();updateManualLinkPicker();
   window.IPTVExtras?.onChannel?.(found);window.IPTVProAdvanced?.onChannel?.(found,playMode);
   if(audioOnly){
    suspendVideoForBackground();
