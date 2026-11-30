@@ -4,14 +4,14 @@
  html[data-iptv-device="mobile"] body #appShell>#appSidebar
  .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger){
   position:relative!important;
-  transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease,box-shadow 180ms ease!important;
+  transition:background-color 540ms ease,border-color 540ms ease,color 540ms ease,box-shadow 540ms ease!important;
  }
  html[data-iptv-device="mobile"] body #appShell>#appSidebar
  .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger)::after{
   content:"";position:absolute;pointer-events:none;left:28%;right:28%;bottom:1px;height:3px;
   border-radius:6px;background:var(--accent,#b05bd9);
   transform:scaleX(0);opacity:0;
-  transition:transform 210ms cubic-bezier(.2,.78,.22,1),opacity 180ms ease;
+  transition:transform 630ms cubic-bezier(.2,.78,.22,1),opacity 540ms ease;
  }
  html[data-iptv-device="mobile"] body #appShell>#appSidebar
  .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger).active::after{
@@ -19,7 +19,7 @@
  }
  html[data-iptv-device="mobile"] body #appShell>#appSidebar
  .nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger)>.macos-nav-symbol{
-  transition:transform 205ms cubic-bezier(.2,.78,.22,1);
+  transition:transform 615ms cubic-bezier(.2,.78,.22,1);
   transform:translate3d(0,0,0) scale(1);
  }
  html[data-iptv-device="mobile"] body #appShell>#appSidebar
@@ -33,4 +33,9 @@
  html[data-iptv-device="mobile"] body #appShell>#appSidebar .nav>.macos-nav-symbol{
   animation:none!important;transition:none!important;
  }
+}
+
+/* Keep a loaded channel logo stable across mobile route changes. */
+html[data-iptv-device="mobile"] body #page-epg .epg-channel-logo{
+ transition:none!important;animation:none!important;
 }
