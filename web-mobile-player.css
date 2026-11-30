@@ -197,7 +197,7 @@ html.web-mobile-theater-open body{overflow:hidden!important}
 }
 #playerBox.mobile-theater video{
  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
- max-width:none!important;max-height:none!important;object-fit:contain!important;
+ max-width:none!important;max-height:none!important;object-fit:var(--iptv-video-fit,contain)!important;
 }
 #playerBox.mobile-theater .fullscreen-ux{
  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
@@ -866,7 +866,7 @@ html[data-iptv-device="desktop"].web-mobile-theater-open body #page-tv #playerBo
 }
 html[data-iptv-device="desktop"].web-mobile-theater-open body #page-tv #playerBox.mobile-theater video{
  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
- max-width:none!important;max-height:none!important;object-fit:contain!important;
+ max-width:none!important;max-height:none!important;object-fit:var(--iptv-video-fit,contain)!important;
 }
 html[data-iptv-device="desktop"].web-mobile-theater-open body #page-tv #playerBox.mobile-theater .fullscreen-ux{
  display:flex!important;pointer-events:auto!important;opacity:1!important;
