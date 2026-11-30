@@ -200,7 +200,26 @@ mod whisper_package_regression{
  }
 }
 fn caption_progress(app:&AppHandle,message:&str){let _=app.emit("caption:event",json!({"type":"setup-progress","message":message}));}
+fn speech_models()->Vec<Value>{serde_json::from_str(include_str!("../../renderer/whisper-models.json")).expect("valid embedded Whisper catalog")}
+pub fn caption_model_catalog(ai:&LocalAi)->Value{
+ let root=ai.caption_root().join("auto");
+ let models:Vec<Value>=speech_models().into_iter().map(|mut m|{
+  let file=m["file"].as_str().unwrap_or_default();
+  let installed=exists(&root.join(file),m["mb"].as_u64().unwrap_or(1)*900_000);
+  m["installed"]=json!(installed);m.as_object_mut().unwrap().remove("sha");m.as_object_mut().unwrap().remove("url");m
+ }).collect();
+ json!({"models":models,"active":caption_status(ai)["modelName"],"installing":ai.installing_caption.load(Ordering::SeqCst)})
+}
 pub async fn caption_install(app:AppHandle,ai:Arc<LocalAi>)->Result<Value,String>{
+ caption_install_inner(app,ai,None).await
+}
+pub async fn caption_install_model(app:AppHandle,ai:Arc<LocalAi>,id:&str)->Result<Value,String>{
+ caption_install_inner(app,ai,Some(id)).await
+}
+async fn caption_install_inner(app:AppHandle,ai:Arc<LocalAi>,id:Option<&str>)->Result<Value,String>{
+ let def=speech_models().into_iter().find(|m|m["id"].as_str()==Some(id.unwrap_or("base"))).ok_or("Model Whisper không hợp lệ")?;
+ let file=def["file"].as_str().ok_or("Thiếu tên model")?;
+ let mb=def["mb"].as_u64().ok_or("Thiếu dung lượng model")?;
  if ai.installing_caption.compare_exchange(false,true,Ordering::SeqCst,Ordering::SeqCst).is_err(){return Err("Whisper đang được cài".into());}
  let result=async{
   let (asset,sha)=whisper_asset().ok_or("CPU chưa được hỗ trợ tự cài Whisper")?;
@@ -219,10 +238,13 @@ pub async fn caption_install(app:AppHandle,ai:Arc<LocalAi>)->Result<Value,String
    output_timeout(&mut check,45).await.map_err(|e|format!("Whisper không chạy được (thiếu DLL hoặc runtime?): {e}"))?;
    let _=tokio::fs::remove_file(archive).await;
   }
-  if model.is_none(){
-   caption_progress(&app,"Đang tải mô hình Whisper đa ngôn ngữ (~148 MB)…");
-   download_verified(&app,"caption:event", "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
-    &root.join("ggml-base.bin"),"60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",170*1024*1024).await?;
+  if id.is_some()||model.is_none(){
+   let selected=root.join(file);
+   if !exists(&selected,mb*900_000){
+    caption_progress(&app,&format!("Đang tải {} (~{} MB)…",def["name"].as_str().unwrap_or(file),mb));
+    download_verified(&app,"caption:event",def["url"].as_str().ok_or("Thiếu URL")?,&selected,def["sha"].as_str().ok_or("Thiếu checksum")?,mb*1_200_000).await?;
+   }
+   if id.is_some(){caption_choose(&ai,"model",&selected)?;}
   }
   let status=caption_status(&ai);
   if !status["available"].as_bool().unwrap_or(false){return Err("Công cụ/mô hình chưa sẵn sàng sau cài đặt".into());}
@@ -322,7 +344,12 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
           },
           "whisper"=>{
            let mut en=crate::hidden_process::tokio(&bin);
-           en.arg("-m").arg(&model).arg("-f").arg(&wav)
+           let english_model=if model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("turbo")){
+            let base=ai_clone.caption_root().join("auto/ggml-base.bin");
+            if !exists(&base,1_000_000){return Err("Turbo không hỗ trợ dịch trực tiếp. Tải Whisper Base hoặc chọn bộ dịch văn bản.".into());}
+            base
+           }else{model.clone()};
+           en.arg("-m").arg(&english_model).arg("-f").arg(&wav)
              .args(["-l","auto","-nt","-np","-t","4","-tr"]);
            let result=output_timeout(&mut en,70).await?;
            english=caption_text(&result.stdout);

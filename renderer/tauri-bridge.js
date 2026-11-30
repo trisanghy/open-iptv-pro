@@ -10,6 +10,7 @@
   const commands = {
     captionStatus: 'caption:status', captionStart: 'caption:start',
     captionStop: 'caption:stop', captionChooseFile: 'caption:chooseFile',
+    captionModelCatalog: 'caption:modelCatalog', captionInstallModel: 'caption:installModel',
     captionAutoInstall: 'caption:install',
     captionTranslationStatus: 'caption:translationStatus', captionTranslationInstall: 'caption:translationInstall',
     captionTestTranslation: 'caption:testTranslation', aiStorageStatus: 'ai:storage', aiRemoveModel: 'ai:removeModel',

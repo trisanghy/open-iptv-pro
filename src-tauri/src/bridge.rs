@@ -142,6 +142,8 @@ pub async fn bridge(app:AppHandle,state:State<'_,Arc<AppState>>,local_ai_state:S
    "version":"4.23.17-tauri.23.8.2","runtime":"tauri2-rust"})),
   // v20: Native, local-only AI services from Electron v4.23.45 feature port.
   "caption:status"=>Ok(local_ai::caption_status(ai)),
+  "caption:modelCatalog"=>Ok(local_ai::caption_model_catalog(ai)),
+  "caption:installModel"=>local_ai::caption_install_model(app.clone(),ai.clone(),text(&args,0)?).await,
   "caption:install"=>local_ai::caption_install(app.clone(),ai.clone()).await,
   "caption:start"=>{
    let opts=item(&args,0);

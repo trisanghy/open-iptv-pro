@@ -1,0 +1,79 @@
+[
+  {
+    "id": "tiny",
+    "name": "Whisper Tiny",
+    "file": "ggml-tiny.bin",
+    "mb": 78,
+    "ram": 4,
+    "cores": 2,
+    "description": "Siêu nhẹ",
+    "sha": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.bin"
+  },
+  {
+    "id": "base",
+    "name": "Whisper Base",
+    "file": "ggml-base.bin",
+    "mb": 148,
+    "ram": 4,
+    "cores": 4,
+    "description": "Mặc định hiện tại",
+    "sha": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin"
+  },
+  {
+    "id": "small",
+    "name": "Whisper Small",
+    "file": "ggml-small.bin",
+    "mb": 488,
+    "ram": 8,
+    "cores": 4,
+    "description": "Cân bằng",
+    "sha": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.bin"
+  },
+  {
+    "id": "medium-q5",
+    "name": "Whisper Medium Q5",
+    "file": "ggml-medium-q5_0.bin",
+    "mb": 539,
+    "ram": 8,
+    "cores": 4,
+    "description": "Chất lượng cao",
+    "sha": "19fea4b380c3a618ec4723c3eef2eb785ffba0d0538cf43f8f235e7b3b34220f",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-medium-q5_0.bin"
+  },
+  {
+    "id": "turbo-q5",
+    "name": "Whisper Large V3 Turbo Q5",
+    "file": "ggml-large-v3-turbo-q5_0.bin",
+    "mb": 574,
+    "ram": 8,
+    "cores": 4,
+    "description": "Nhanh · không dịch trực tiếp -tr",
+    "sha": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-large-v3-turbo-q5_0.bin"
+  },
+  {
+    "id": "large-q5",
+    "name": "Whisper Large V3 Q5",
+    "file": "ggml-large-v3-q5_0.bin",
+    "mb": 1080,
+    "ram": 16,
+    "cores": 6,
+    "description": "Chất lượng cao",
+    "sha": "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-large-v3-q5_0.bin"
+  },
+  {
+    "id": "large",
+    "name": "Whisper Large V3",
+    "file": "ggml-large-v3.bin",
+    "mb": 3095,
+    "ram": 16,
+    "cores": 8,
+    "description": "Bản đầy đủ",
+    "sha": "64d182b440b98d5203c4f9bd541544d84c605196c4f7b845dfa11fb23594d1e2",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3.bin"
+  }
+]
