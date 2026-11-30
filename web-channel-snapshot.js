@@ -71,26 +71,31 @@
    events.forEach(([name,fn])=>video.addEventListener?.(name,fn));
    signal?.addEventListener?.('abort',cancel,{once:true});
    timer=setTimeout(()=>cleanup(Error('Hết thời gian chờ khung hình ('+Math.round(timeoutMs/1000)+' giây)')),timeoutMs);
-   try{
+   void (async()=>{
     video.muted=true;video.defaultMuted=true;video.playsInline=true;
     video.preload='auto';video.crossOrigin='anonymous';
     video.setAttribute?.('playsinline','');video.setAttribute?.('webkit-playsinline','');
     if(video.style)video.style.cssText='position:fixed;left:-8px;bottom:-8px;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';
     doc.body?.appendChild?.(video);
-    if(isHLS(url)&&host?.Hls?.isSupported?.()){
-     hls=new host.Hls({enableWorker:false,maxBufferLength:5,maxMaxBufferLength:8});
-     hls.on?.(host.Hls.Events?.ERROR,(_e,data)=>{
+    const nativeHls=!!video.canPlayType?.('application/vnd.apple.mpegurl');
+    const Hls=isHLS(url)?(host?.Hls||(!nativeHls?await host?.OpenIPTVPlaybackLibs?.load?.('hls'):null)):null;
+    if(settled)return;
+    if(isHLS(url)&&Hls?.isSupported?.()){
+     hls=new Hls({enableWorker:false,maxBufferLength:5,maxMaxBufferLength:8});
+     hls.on?.(Hls.Events?.ERROR,(_e,data)=>{
       if(data?.fatal)cleanup(Error('HLS lỗi: '+(data.details||data.type||'không rõ')));
      });
      hls.loadSource(url);hls.attachMedia(video);
     }else if(isDASH(url)){
-     if(!host?.dashjs?.MediaPlayer)throw Error('Thiếu bộ phát DASH trên trình duyệt');
-     dash=host.dashjs.MediaPlayer().create();dash.initialize(video,url,false);
+     const Dash=host?.dashjs||await host?.OpenIPTVPlaybackLibs?.load?.('dash');
+     if(settled)return;
+     if(!Dash?.MediaPlayer)throw Error('Thiếu bộ phát DASH trên trình duyệt');
+     dash=Dash.MediaPlayer().create();dash.initialize(video,url,false);
     }else{
      video.src=url;video.load?.();
     }
     if((!isHLS(url)&&!isDASH(url))||(isHLS(url)&&video.canPlayType?.('application/vnd.apple.mpegurl')))play();
-   }catch(e){cleanup(e);}
+   })().catch(e=>cleanup(e));
   });
  }
  async function capture(channel,opts={}){
