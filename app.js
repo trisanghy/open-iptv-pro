@@ -5,25 +5,27 @@
  const slowLogoHost=url=>{try{return new URL(url).hostname.toLowerCase()==='i.imgur.com';}catch{return false;}};
  if(!native){
   const pending=new WeakMap(),queue=[],waiting=new Map();let active=0,kickTimer=0;
-  const limit=12,timeout=6000;
+  const limit=12,softTimeout=60000;
   const pump=()=>{
    while(active<limit&&queue.length){
     const job=queue.shift(),{img,url,fallback}=job;
     if(pending.get(img)!==job||!img.isConnected){pending.delete(img);continue;}
     active++;
-    let done=false,timer;
+    let done=false,released=false,timer;
+    const release=()=>{if(released)return;released=true;active--;pump();};
     const finish=ok=>{
      if(done)return;done=true;clearTimeout(timer);
      img.removeEventListener('load',loaded);img.removeEventListener('error',failed);
-     pending.delete(img);active--;
+     pending.delete(img);
      if(!ok){img.removeAttribute('src');fallback();}
-     pump();
+     release();
     };
     const loaded=()=>finish(true),failed=()=>finish(false);
     img.addEventListener('load',loaded);img.addEventListener('error',failed);
     img.loading=document.readyState==='complete'?'eager':'lazy';
     img.decoding='async';img.setAttribute('fetchpriority','auto');
-    timer=setTimeout(failed,timeout);img.src=url;
+    // A slow request may continue rendering progressively; never clear its src on a timer.
+    timer=setTimeout(release,softTimeout);img.src=url;
     if(img.complete&&img.naturalWidth>0)loaded();
    }
   };
@@ -40,7 +42,8 @@
   window.OpenIPTVSlowLogo={
    matches:slowLogoHost,
    load(img,url,fallback,nearOnly=false){
-    if(!img||!slowLogoHost(url)||pending.has(img))return false;
+    if(!img||!slowLogoHost(url))return false;
+    if(pending.has(img))return true;
     const job={img,url,fallback};pending.set(img,job);
     // Lazy requests during startup do not hold up window.load.
     img.loading='lazy';img.decoding='async';
