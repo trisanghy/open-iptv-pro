@@ -73,7 +73,7 @@ pub fn caption_status(ai:&LocalAi)->Value{
  let (bin,model)=caption_files(ai);
  let ff=ai.ffmpeg.is_some();
  json!({"available":ff&&bin.is_some()&&model.is_some(),"ffmpeg":ff,"whisper":bin.is_some(),"model":model.is_some(),
-  "modelName":model.as_ref().and_then(|p|p.file_name()).map(|x|x.to_string_lossy().to_string()).unwrap_or_default(),
+  "modelName":model.as_ref().and_then(|p|onnx_id(ai,p).or_else(||p.file_name().map(|x|x.to_string_lossy().to_string()))).unwrap_or_default(),
   "installing":ai.installing_caption.load(Ordering::SeqCst),"target":"en",
   "reason":if !ff{"Thiếu FFmpeg"}else if bin.is_none(){"Chưa cài whisper-cli"}else if model.is_none(){"Chưa cài mô hình GGML"}else{""}})
 }
@@ -81,7 +81,7 @@ pub fn caption_choose(ai:&LocalAi,kind:&str,path:&Path)->Result<Value,String>{
  if !matches!(kind,"binary"|"model"){return Err("Loại tệp Whisper không hợp lệ".into());}
  let path=fs::canonicalize(path).map_err(error)?;
  if !exists(&path,if kind=="model"{1_000_000}else{50_000}){return Err("Tệp Whisper không hợp lệ".into());}
- if kind=="model" && path.extension().and_then(|s|s.to_str())!=Some("bin"){return Err("Mô hình Whisper phải là .bin".into());}
+ if kind=="model" && path.extension().and_then(|s|s.to_str())!=Some("bin") && onnx_id(ai,&path).is_none(){return Err("Mô hình Whisper phải là .bin".into());}
  if kind=="binary"&&path.file_name().and_then(|s|s.to_str())!=Some(exec_name("whisper-cli").as_str()){return Err("Cần chọn whisper-cli đúng tên".into());}
  let root=ai.caption_root();fs::create_dir_all(&root).map_err(error)?;
  let config=root.join("config.json");
@@ -200,21 +200,74 @@ mod whisper_package_regression{
  }
 }
 fn caption_progress(app:&AppHandle,message:&str){let _=app.emit("caption:event",json!({"type":"setup-progress","message":message}));}
+const ONNX_SCRIPT:&str=include_str!("../../renderer/asr-onnx.py");
+fn onnx_models()->Vec<Value>{serde_json::from_str(include_str!("../../renderer/asr-onnx-models.json")).expect("valid ONNX catalog")}
+fn onnx_root(ai:&LocalAi)->PathBuf{ai.caption_root().join("asr")}
+fn onnx_python(ai:&LocalAi)->PathBuf{onnx_root(ai).join("python-env").join(if cfg!(windows){"Scripts"}else{"bin"}).join(exec_name("python"))}
+fn onnx_file(ai:&LocalAi,id:&str)->PathBuf{onnx_root(ai).join(id).join("encoder.int8.onnx")}
+fn onnx_ready(ai:&LocalAi,id:&str)->bool{exists(&onnx_python(ai),1)&&exists(&onnx_file(ai,id),1_000_000)&&exists(&onnx_root(ai).join(id).join(".ready"),1)}
+fn onnx_id(ai:&LocalAi,path:&Path)->Option<String>{
+ let actual=fs::canonicalize(path).ok()?;
+ onnx_models().iter().filter_map(|m|m["id"].as_str()).find(|id|onnx_ready(ai,id)&&fs::canonicalize(onnx_file(ai,id)).ok().as_ref()==Some(&actual)).map(str::to_owned)
+}
 fn speech_models()->Vec<Value>{serde_json::from_str(include_str!("../../renderer/whisper-models.json")).expect("valid embedded Whisper catalog")}
 pub fn caption_model_catalog(ai:&LocalAi)->Value{
  let root=ai.caption_root().join("auto");
- let models:Vec<Value>=speech_models().into_iter().map(|mut m|{
+ let mut models:Vec<Value>=speech_models().into_iter().map(|mut m|{
   let file=m["file"].as_str().unwrap_or_default();
   let installed=exists(&root.join(file),m["mb"].as_u64().unwrap_or(1)*900_000);
   m["installed"]=json!(installed);m.as_object_mut().unwrap().remove("sha");m.as_object_mut().unwrap().remove("url");m
  }).collect();
+ for mut m in onnx_models(){
+  let id=m["id"].as_str().unwrap_or_default().to_owned();
+  m["installed"]=json!(onnx_ready(ai,&id));m["file"]=json!(id);
+  m.as_object_mut().unwrap().remove("sha");m.as_object_mut().unwrap().remove("archive");models.push(m);
+ }
  json!({"models":models,"active":caption_status(ai)["modelName"],"installing":ai.installing_caption.load(Ordering::SeqCst)})
 }
 pub async fn caption_install(app:AppHandle,ai:Arc<LocalAi>)->Result<Value,String>{
  caption_install_inner(app,ai,None).await
 }
 pub async fn caption_install_model(app:AppHandle,ai:Arc<LocalAi>,id:&str)->Result<Value,String>{
+ if onnx_models().iter().any(|m|m["id"].as_str()==Some(id)){return install_onnx(app,ai,id).await;}
  caption_install_inner(app,ai,Some(id)).await
+}
+async fn install_onnx(app:AppHandle,ai:Arc<LocalAi>,id:&str)->Result<Value,String>{
+ let def=onnx_models().into_iter().find(|m|m["id"].as_str()==Some(id)).ok_or("Model ONNX không hợp lệ")?;
+ // Preserve the current model; ensure the existing Whisper binary and fallback on first setup.
+ if !caption_status(&ai)["available"].as_bool().unwrap_or(false){caption_install_inner(app.clone(),ai.clone(),None).await?;}
+ if ai.installing_caption.compare_exchange(false,true,Ordering::SeqCst,Ordering::SeqCst).is_err(){return Err("Đang cài model nhận diện".into());}
+ let result=async{
+  let root=onnx_root(&ai);let python=onnx_python(&ai);
+  if !onnx_ready(&ai,id){
+   caption_progress(&app,"Chuẩn bị bộ chạy ONNX riêng…");
+   let uv=ensure_shared_uv(&app,&ai,"vi").await?;
+   let tts=ai.tts_root();let venv=root.join("python-env");let v=venv.to_string_lossy().into_owned();let p=python.to_string_lossy().into_owned();
+   if !exists(&python,1){
+    run_install(&app,&uv,&["python","install","3.11"],"vi",&tts,500).await?;
+    run_install(&app,&uv,&["venv",&v,"--python","3.11","--python-preference","only-managed"],"vi",&tts,240).await?;
+   }
+   run_install(&app,&uv,&["pip","install","--python",&p,"sherpa-onnx==1.13.8","langid==1.1.6"],"vi",&tts,900).await?;
+   let mut check=crate::hidden_process::tokio(&python);check.args(["-c",ONNX_SCRIPT,"check"]);output_timeout(&mut check,30).await?;
+   let archive_name=def["archive"].as_str().ok_or("Thiếu tên archive")?;
+   let archive=root.join(format!("{archive_name}.tar.bz2"));
+   let url=format!("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{archive_name}.tar.bz2");
+   let install_result=async{
+    download_verified(&app,"caption:event",&url,&archive,def["sha"].as_str().ok_or("Thiếu checksum")?,def["mb"].as_u64().ok_or("Thiếu dung lượng")?*1_200_000).await?;
+    let mut extract=crate::hidden_process::tokio(&python);extract.args(["-c",ONNX_SCRIPT,"extract"]).arg(&archive).arg(root.join(id)).arg(archive_name);
+    output_timeout(&mut extract,900).await?;
+    fs::write(root.join(id).join(".ready"),b"1").map_err(error)?;
+    Ok::<(),String>(())
+   }.await;
+   let _=tokio::fs::remove_file(&archive).await;install_result?;
+  }
+  if !onnx_ready(&ai,id){return Err("Model ONNX chưa sẵn sàng".into());}
+  let mut check=crate::hidden_process::tokio(&python);check.args(["-c",ONNX_SCRIPT,"check"]);output_timeout(&mut check,30).await?;
+  let status=caption_choose(&ai,"model",&onnx_file(&ai,id))?;
+  Ok(json!({"installed":true,"caption":status}))
+ }.await;
+ ai.installing_caption.store(false,Ordering::SeqCst);
+ result
 }
 async fn caption_install_inner(app:AppHandle,ai:Arc<LocalAi>,id:Option<&str>)->Result<Value,String>{
  let def=speech_models().into_iter().find(|m|m["id"].as_str()==Some(id.unwrap_or("base"))).ok_or("Model Whisper không hợp lệ")?;
@@ -306,19 +359,28 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
     output_timeout(&mut ff,35).await?;
     if !exists(&wav,25_000){return Err("Nguồn không có âm thanh".to_string());}
     let output_stem=dir.join("recognized");
-    let mut wh=crate::hidden_process::tokio(&bin);
-    wh.arg("-m").arg(&model).arg("-f").arg(&wav)
-      .args(["-l","auto","-nt","-np","-t","4","-oj","-of"]).arg(&output_stem);
-    output_timeout(&mut wh,70).await?;
     let json_file=output_stem.with_extension("json");
+    let is_pho=model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("phowhisper"));
+    let alt=onnx_id(&ai_clone,&model);
+    if let Some(ref asr)=alt{
+     let mut cmd=crate::hidden_process::tokio(onnx_python(&ai_clone));
+     cmd.args(["-c",ONNX_SCRIPT,"recognize",asr.as_str()]).arg(onnx_root(&ai_clone).join(asr)).arg(&wav).arg(&json_file);
+     output_timeout(&mut cmd,120).await?;
+    }else{
+     let mut wh=crate::hidden_process::tokio(&bin);
+     wh.arg("-m").arg(&model).arg("-f").arg(&wav)
+       .args(["-l",if is_pho{"vi"}else{"auto"},"-nt","-np","-t","4","-oj","-of"]).arg(&output_stem);
+     output_timeout(&mut wh,70).await?;
+    }
     let report:Value=serde_json::from_slice(&tokio::fs::read(&json_file).await.map_err(error)?).map_err(error)?;
-    let source=report["result"]["language"].as_str().unwrap_or("").to_lowercase();
+    let source=if is_pho{"vi".to_owned()}else{report["result"]["language"].as_str().unwrap_or("").to_lowercase()};
     let phrase=report["transcription"].as_array().map(|a|a.iter()
       .filter_map(|row|row["text"].as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
     let phrase=caption_text(phrase.as_bytes());
     if !phrase.is_empty(){
      if source.is_empty()||source=="auto"||!translation_supported(&source){
       let _=app.emit("caption:event",json!({"type":"status","id":id,"message":"Không xác định được ngôn ngữ gốc; chưa dịch để tránh sai"}));
+      if !translate{let _=app.emit("caption:event",json!({"type":"segment","id":id,"text":phrase,"originalText":phrase,"sourceLanguage":"unknown","language":"auto","translated":false}));}
      }else{
       let mut route="same".to_string();let mut rendered=phrase.clone();let mut english=String::new();
       if translate&&source!=target{
@@ -344,9 +406,9 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
           },
           "whisper"=>{
            let mut en=crate::hidden_process::tokio(&bin);
-           let english_model=if model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("turbo")){
+           let english_model=if alt.is_some()||is_pho||model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("turbo")){
             let base=ai_clone.caption_root().join("auto/ggml-base.bin");
-            if !exists(&base,1_000_000){return Err("Turbo không hỗ trợ dịch trực tiếp. Tải Whisper Base hoặc chọn bộ dịch văn bản.".into());}
+            if !exists(&base,1_000_000){return Err("Model nhận diện này không hỗ trợ dịch trực tiếp. Tải Whisper Base hoặc chọn bộ dịch văn bản.".into());}
             base
            }else{model.clone()};
            en.arg("-m").arg(&english_model).arg("-f").arg(&wav)
@@ -439,7 +501,7 @@ fn find_small_file(dir:&Path,name:&str,depth:u8)->Option<PathBuf>{
 }
 fn tts_progress(app:&AppHandle,lang:&str,msg:&str){let _=app.emit("tts:event",json!({"type":"progress","target":lang,"message":msg}));}
 // Shared Argos runtime: translation captions do not require any Piper voice model.
-async fn ensure_argos_runtime(app:&AppHandle,ai:&LocalAi,lang:&str)->Result<(),String>{
+async fn ensure_shared_uv(app:&AppHandle,ai:&LocalAi,lang:&str)->Result<PathBuf,String>{
  let root=ai.tts_root();tokio::fs::create_dir_all(&root).await.map_err(error)?;
   let uv=root.join("uv").join(exec_name("uv"));
   if !exists(&uv,1){
@@ -456,6 +518,10 @@ async fn ensure_argos_runtime(app:&AppHandle,ai:&LocalAi,lang:&str)->Result<(),S
    #[cfg(unix)]{use std::os::unix::fs::PermissionsExt;fs::set_permissions(&uv,fs::Permissions::from_mode(0o700)).map_err(error)?;}
    let _=tokio::fs::remove_file(archive).await;
   }
+  Ok(uv)
+}
+async fn ensure_argos_runtime(app:&AppHandle,ai:&LocalAi,lang:&str)->Result<(),String>{
+  let root=ai.tts_root();let uv=ensure_shared_uv(app,ai,lang).await?;
   let venv=root.join("python-env");let python=tts_python(ai);
   let argos=tts_exe(ai,"argos-translate");let pm=tts_exe(ai,"argospm");
   if !exists(&python,1){

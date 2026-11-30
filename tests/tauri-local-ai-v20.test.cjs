@@ -62,7 +62,7 @@ test('v20.1 auto-installer normalizes platform release file names to whisper-cli
 });
 
 test('native ASR catalog is embedded, downloads verified models and preserves existing config',()=>{
- const models=JSON.parse(read('renderer/whisper-models.json'));assert.equal(models.length,7);assert.equal(new Set(models.map(m=>m.id)).size,7);
+ const models=JSON.parse(read('renderer/whisper-models.json'));assert.equal(models.length,9);assert.equal(new Set(models.map(m=>m.id)).size,9);
  for(const m of models){assert.match(m.sha,/^[a-f0-9]{64}$/);assert.ok(m.url.endsWith('/'+m.file));assert.ok(m.mb>0&&m.ram>=4&&m.cores>=2);}
  assert.match(native,/include_str!\("..\/..\/renderer\/whisper-models.json"\)/);
  assert.match(native,/caption_choose\(&ai,"model",&selected\)/);
@@ -70,3 +70,5 @@ test('native ASR catalog is embedded, downloads verified models and preserves ex
  assert.ok(shim.includes('captionModelCatalog')&&shim.includes('captionInstallModel'));
  assert.ok(html.includes('asr-model-picker.js')&&html.includes('asr-model-picker.css'));
 });
+
+test('Qwen3 and Zipformer use a separate offline runtime',()=>{const m=JSON.parse(read('renderer/asr-onnx-models.json'));assert.equal(m.length,2);for(const x of m)assert.match(x.sha,/^[a-f0-9]{64}$/);assert.ok(native.includes('install_onnx')&&native.includes('ONNX_SCRIPT'));assert.ok(read('renderer/asr-onnx.py').includes('from_qwen3_asr'));});

@@ -7,7 +7,7 @@
   const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
   const root=el('div');root.className='asr-model-picker';
   const current=el('p'),list=el('div'),progress=el('p');list.className='asr-model-list';progress.setAttribute('role','status');
-  root.append(el('h4','Mô hình nhận diện giọng nói offline'),el('p','Dung lượng tải xấp xỉ. RAM/luồng CPU là cấu hình tối thiểu đề xuất cho cả ứng dụng; không bảo đảm thời gian thực. GPU tương thích giúp tăng tốc.'),current,list,progress);card.append(root);
+  root.append(el('h4','Mô hình nhận diện giọng nói offline · Whisper / PhoWhisper / ONNX'),el('p','Dung lượng tải xấp xỉ. RAM/luồng CPU là cấu hình tối thiểu đề xuất cho cả ứng dụng; không bảo đảm thời gian thực. GPU tương thích giúp tăng tốc.'),current,list,progress);card.append(root);
   let busy=false,revision=0;
   async function refresh(){
    const token=++revision;
@@ -22,7 +22,7 @@
      button.type='button';button.disabled=busy||data.installing||chosen;
      button.addEventListener('click',async()=>{
       if(busy)return;
-      if(!m.installed&&!window.confirm('Tải '+m.name+' (~'+m.mb+' MB)?'))return;
+      if(!m.installed&&!window.confirm('Tải '+m.name+' (~'+m.mb+' MB)? Model ONNX có thể cần thêm bộ chạy Python/ONNX và Whisper Base dự phòng.'))return;
       busy=true;list.querySelectorAll('button').forEach(b=>b.disabled=true);progress.textContent='Đang chuẩn bị '+m.name+'…';
       try{await api.captionInstallModel(m.id);progress.textContent='Đã chọn '+m.name+'. Tắt rồi bật lại phụ đề / dịch / giọng đọc đang dùng để áp dụng cho phiên mới.';}
       catch(e){progress.textContent='Lỗi: '+String(e.message||e);}
