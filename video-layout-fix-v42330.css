@@ -38,7 +38,7 @@ html[data-sidebar-visible="true"]:is([data-ui-style="cinema"],[data-ui-style="gl
 #playerBox:fullscreen > video {
  left:0!important;top:0!important;right:0!important;bottom:auto!important;
  width:100%!important;height:calc(100% - var(--fullscreen-toolbar-height))!important;
- max-height:none!important;object-fit:contain!important;transition:height .18s ease!important;
+ max-height:none!important;object-fit:var(--iptv-video-fit,contain)!important;transition:height .18s ease!important;
 }
 #playerBox:fullscreen > .fullscreen-ux {
  position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
