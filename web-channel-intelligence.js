@@ -112,14 +112,14 @@
   });
  }
  const HUB_VIEW_KEY='openiptv-web-hub-view-v1';
- const HUB_TABS=['channels','favorites','recent','classification','recommended'];
+ const HUB_TABS=['channels','favorites','recent','recommended'];
  function cleanHubView(value){
   const v=value&&typeof value==='object'?value:{};
   return {category:themes.includes(v.category)?v.category:'Tất cả',group:typeof v.group==='string'?v.group.slice(0,512):'',sort:['source','az','za'].includes(v.sort)?v.sort:'source',view:v.view==='list'?'list':'grid',search:typeof v.search==='string'?v.search.slice(0,300):'',limit:Math.max(48,Math.min(10000,Math.floor((Number(v.limit)||48)/48)*48)),top:Math.max(0,Math.min(1000000,Number(v.top)||0)),options:v.options===true};
  }
  function readHubView(storage){
   let raw={};try{raw=JSON.parse(storage.getItem(HUB_VIEW_KEY)||'{}')||{};}catch{}
-  return {tab:HUB_TABS.includes(raw.tab)?raw.tab:'channels',tabs:Object.fromEntries(HUB_TABS.map(key=>[key,cleanHubView(raw.tabs?.[key])]))};
+  return {tab:HUB_TABS.includes(raw.tab)?raw.tab:'channels',tabs:Object.fromEntries(HUB_TABS.map(key=>[key,cleanHubView(key==='channels'&&raw.tab==='classification'?raw.tabs?.classification||raw.tabs?.channels:raw.tabs?.[key])]))};
  }
  function mount(root){
   const doc=root.document,hub=doc.getElementById('webChannelHub'),nav=hub?.querySelector('.web-hub-tabs');
@@ -128,7 +128,7 @@
   const button=(value,cls)=>{const el=doc.createElement('button');el.type='button';el.className=cls;el.textContent=value;return el;};
   const hubCore=root.OpenIPTVChannelHub;if(!hubCore)return;
   const tabs=Object.fromEntries([...nav.querySelectorAll('[data-tab]')].map(b=>[b.dataset.tab,b]));
-  for(const [key,title] of [['classification','Phân loại kênh'],['recommended','Kênh gợi ý']]){
+  for(const [key,title] of [['recommended','Kênh gợi ý']]){
    const b=button(title,'web-hub-tab');tabs[key]=b;b.dataset.tab=key;b.setAttribute('role','tab');b.setAttribute('aria-selected','false');nav.append(b);
   }
   const panel=doc.createElement('section');panel.id='webChannelIntelligence';panel.className='web-ai-panel';panel.hidden=false;
@@ -281,7 +281,7 @@
   options.addEventListener('toggle',()=>remember());
   grid.addEventListener('scroll',()=>{if(restoreTop!==null||grid.hasAttribute('aria-busy')||!visible())return;if(scrollSaveTimer!==null)root.clearTimeout(scrollSaveTimer);scrollSaveTimer=root.setTimeout(()=>{scrollSaveTimer=null;if(restoreTop===null&&visible())remember();},120);},{passive:true});
   root.addEventListener('pagehide',remember);
-  doc.addEventListener('openiptv:hub-location',()=>{invalidate();if(visible())schedule();});
+  doc.addEventListener('openiptv:hub-location',()=>{remember();invalidate();if(visible())schedule();});
   doc.addEventListener('openiptv:local-saved',schedule);
   root.addEventListener('openiptv:favorites-changed',schedule);
   doc.addEventListener('openiptv:languagechange',()=>{syncTabState();schedule();});
