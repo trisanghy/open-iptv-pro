@@ -242,6 +242,42 @@
    if(event.shiftKey&&doc.activeElement===first){event.preventDefault();last.focus();}
    else if(!event.shiftKey&&doc.activeElement===last){event.preventDefault();first.focus();}
   });
+  // Mobile Safari can consume the first tap as a hover, especially while
+  // a native PiP window is present. Dispatch exactly one click from a
+  // completed tap, preserving user activation for the existing PiP handler.
+  const tapSelector='.nav:is([data-page="tv"],[data-page="fav"],[data-page="epg"],[data-page="sources"],.mobile-more-trigger)';
+  let tap=null,lastTap=null;
+  const tabAt=target=>target?.closest?.(tapSelector);
+  sidebar.addEventListener('touchstart',event=>{
+   tap=null;
+   if(!isMobile()||event.touches.length!==1)return;
+   const button=tabAt(event.target),t=event.touches[0];
+   if(!button||button.disabled)return;
+   tap={button,id:t.identifier,x:t.clientX,y:t.clientY};
+  },{passive:true});
+  sidebar.addEventListener('touchmove',event=>{
+   if(!tap)return;
+   const t=Array.from(event.touches).find(t=>t.identifier===tap.id);
+   if(event.touches.length!==1||!t||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>12)tap=null;
+  },{passive:true});
+  sidebar.addEventListener('touchcancel',()=>{tap=null;},{passive:true});
+  sidebar.addEventListener('touchend',event=>{
+   const start=tap;tap=null;
+   if(!start||!isMobile()||event.touches.length||!event.cancelable)return;
+   const t=Array.from(event.changedTouches).find(t=>t.identifier===start.id);
+   if(!t||Math.hypot(t.clientX-start.x,t.clientY-start.y)>12)return;
+   if(tabAt(doc.elementFromPoint(t.clientX,t.clientY))!==start.button||start.button.disabled)return;
+   event.preventDefault();
+   lastTap={button:start.button,at:Date.now()};
+   start.button.click();
+  },{passive:false});
+  // Guard against a browser additionally emitting a compatibility click.
+  sidebar.addEventListener('click',event=>{
+   if(isMobile()&&event.isTrusted&&event.detail>0&&lastTap&&
+      Date.now()-lastTap.at<500&&tabAt(event.target)===lastTap.button){
+    event.preventDefault();event.stopImmediatePropagation();
+   }
+  },true);
   sidebar.addEventListener('click',event=>{
    if(event.target.closest('.nav[data-page]')){close(false);syncActive();}
   });
