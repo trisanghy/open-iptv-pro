@@ -276,6 +276,7 @@
    let cached=cardCache.get(id);
    if(cached&&cached.signature===signature){
     const {tile,category,play,star}=cached;
+    const pendingLogo=tile.querySelector('.web-hub-art img');if(pendingLogo&&!pendingLogo.hasAttribute('src')&&root.OpenIPTVSlowLogo?.matches(c.logo)){root.OpenIPTVSlowLogo.load(pendingLogo,c.logo,()=>{const art=pendingLogo.parentNode;if(art)art.textContent=String(c.name||'TV').slice(0,3).toUpperCase();},true);}
     cached.channel=c;category.textContent!==row.category&&(category.textContent=row.category);
     const marked=!!root.OpenIPTVFavorites?.has?.(store(),c);
     const glyph=marked?'★':'☆';if(star.textContent!==glyph)star.textContent=glyph;
@@ -292,7 +293,7 @@
     const img=doc.createElement('img');// Request displayed logos concurrently through the browser scheduler; keep decoding off the render path.
      img.alt='';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.setAttribute('fetchpriority','auto');
     img.onerror=()=>{if(img.parentNode===art)art.textContent=String(c.name||'TV').slice(0,3).toUpperCase();};
-    art.replaceChildren(img);img.src=c.logo;
+    art.replaceChildren(img);if(!root.OpenIPTVSlowLogo?.load(img,c.logo,()=>{if(img.parentNode===art)art.textContent=String(c.name||'TV').slice(0,3).toUpperCase();},true))img.src=c.logo;
    }
    const name=doc.createElement('span');name.className='web-hub-name';name.textContent=c.name;
    const category=doc.createElement('small');category.className='web-ai-category';category.textContent=row.category;
