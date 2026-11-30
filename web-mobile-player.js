@@ -271,8 +271,8 @@
    lastTap={button:start.button,at:Date.now()};
    start.button.click();
   },{passive:false});
-  // Guard against a browser additionally emitting a compatibility click.
-  sidebar.addEventListener('click',event=>{
+  // Guard compatibility clicks before the document-level PiP listener.
+  doc.addEventListener('click',event=>{
    if(isMobile()&&event.isTrusted&&event.detail>0&&lastTap&&
       Date.now()-lastTap.at<500&&tabAt(event.target)===lastTap.button){
     event.preventDefault();event.stopImmediatePropagation();
