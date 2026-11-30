@@ -45,7 +45,9 @@
  }
  function startDrag(){
   const g=gesture;if(!g||g.started)return;
-  if(!g.source.isConnected){reset();return;}
+  // Safari can keep a stale touch target while the list is still scrolling.
+  // Confirm the same row and stable scroll position before arming a drag.
+  if(!g.source.isConnected||dragSource(d.elementFromPoint(g.lastX,g.lastY))!==g.source||g.scrolls.some(([el,top,left])=>el.scrollTop!==top||el.scrollLeft!==left)){reset();return;}
   if(!canEdit()){api.toast('Hồ sơ trẻ em không được thay đổi thứ tự','warn');reset();return;}
   g.started=true;g.source.classList.add('touch-sorting');
   ghost=d.createElement('div');ghost.className='web-touch-sort-ghost';
@@ -131,14 +133,16 @@
   if(e.touches.length!==1)return;
   markTouch();
   suppressClickUntil=0;
-  const source=dragSource(e.target);
-  if(!source)return;
-  const touch=e.changedTouches[0];
+  const touch=e.changedTouches[0];if(!touch)return;
+  const source=dragSource(d.elementFromPoint(touch.clientX,touch.clientY));
+  const eventSource=dragSource(e.target);
+  if(!source||source!==eventSource)return;
   const kind=source.classList.contains('channel-item')?'channel':'folder';
   const id=kind==='channel'?source.dataset.channelId:source.dataset.group;
   if(!id||(kind==='folder'&&d.getElementById('searchBox')?.value?.trim()))return;
+  const scrolls=[];for(let el=source.parentElement;el;el=el.parentElement)scrolls.push([el,el.scrollTop,el.scrollLeft]);
   const handle=!!e.target.closest(handleSelector);
-  gesture={identifier:touch.identifier,source,kind,id,handle,x:touch.clientX,y:touch.clientY,
+  gesture={identifier:touch.identifier,source,kind,id,handle,scrolls,x:touch.clientX,y:touch.clientY,
    lastX:touch.clientX,lastY:touch.clientY,started:false,drop:null,timer:0};
   gesture.timer=w.setTimeout(startDrag,HOLD_MS);
  },{capture:true,passive:true});
@@ -179,6 +183,8 @@
   if(drop){if(kind==='channel')commitChannel(id,drop);else commitFolder(id,drop);}
  },{capture:true,passive:false});
  d.addEventListener('touchcancel',reset,true);
+ d.addEventListener('scroll',()=>{const g=gesture;if(g&&!g.started&&g.scrolls.some(([el,top,left])=>el.scrollTop!==top||el.scrollLeft!==left))reset();},{capture:true,passive:true});
+ d.addEventListener('dragstart',e=>{if(gesture&&gesture.source.contains(e.target))e.preventDefault();},true);
  d.addEventListener('contextmenu',e=>{
   if(gesture&&gesture.source.contains(e.target)){e.preventDefault();e.stopPropagation();}
  },true);
@@ -187,11 +193,7 @@
  d.addEventListener('click',e=>{
   if(Date.now()>=suppressClickUntil)return;
   const source=e.target?.closest?.(selector);
-  if(source&&(
-   source===suppressClickSource||
-   source.dataset.channelId===suppressClickSource?.dataset?.channelId&&!!source.dataset.channelId||
-   !source.dataset.channelId&&!suppressClickSource?.dataset?.channelId&&source.dataset.group===suppressClickSource?.dataset?.group&&!!source.dataset.group
-  )){
+  if(source){
    e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;
   }
  },true);
