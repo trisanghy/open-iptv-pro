@@ -242,8 +242,11 @@
    more.setAttribute('aria-expanded','true');syncActive();
    focusWithoutScroll(closeButton);
   }
+  doc.addEventListener('keydown',event=>{
+   if(isMobile()&&event.key==='Tab')setInputMode(true);
+  },true);
   more.addEventListener('keydown',event=>{
-   if(event.key==='Enter'||event.key===' '||event.key==='Tab')setInputMode(true);
+   if(event.key==='Enter'||event.key===' ')setInputMode(true);
   });
   more.addEventListener('click',event=>{
    const keyboard=event.isTrusted&&event.detail===0;
