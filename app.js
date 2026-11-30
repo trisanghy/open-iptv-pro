@@ -855,7 +855,7 @@
  // that sends a STOP command to the TV and would break channel navigation.
  function releaseLocalForRemote(){
   playGeneration++;playAttemptSerial++;
-  clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);
+  clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);
   failoverTimer=0;stallTimer=0;startupNoteTimer=null;
   if(hls){try{hls.destroy();}catch{}hls=null;}
   if(dash){try{dash.reset();}catch{}dash=null;}if(typeof destroyMpegts==='function')destroyMpegts();
@@ -868,7 +868,7 @@
   if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())
    releaseLocalForRemote();
  });
- function stopPlayer(){channelSelectionSerial++;const oldFallback=ffmpegFallbackId;ffmpegFallbackId='';if(oldFallback)window.streamleaf?.stopPlaybackFallback?.(oldFallback).catch(()=>{});window.OpenIPTVCastUI?.stopOnLocalStop?.();if(!native)void window.OpenIPTVWebCastV2?.onLocalStop?.();playGeneration++;playAttemptSerial++;clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);attemptedTransports.clear();nativeHlsTried.clear();window.IPTVProAdvanced?.onStop?.();if(hls){hls.destroy();hls=null;}if(dash){try{dash.reset();}catch{}dash=null;}if(typeof destroyMpegts==='function')destroyMpegts();player.pause();player.removeAttribute('src');player.load();current=null;mediaInfo={hls:false,mode:'unknown',seekable:false};document.dispatchEvent(new CustomEvent('openiptv:media-info',{detail:mediaInfo}));$('#playingTitle').textContent='Chưa chọn kênh';$('#playingSubtitle').textContent='Chọn kênh để phát';$('#playBtn').textContent='▶';$('#emptyPlayer').classList.remove('hidden');$('#playingIcon').textContent='TV';updatePlayerFavorite();updateManualLinkPicker();renderList();window.IPTVExtras?.onChannel?.(null);}
+ function stopPlayer(){channelSelectionSerial++;const oldFallback=ffmpegFallbackId;ffmpegFallbackId='';if(oldFallback)window.streamleaf?.stopPlaybackFallback?.(oldFallback).catch(()=>{});window.OpenIPTVCastUI?.stopOnLocalStop?.();if(!native)void window.OpenIPTVWebCastV2?.onLocalStop?.();playGeneration++;playAttemptSerial++;clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);attemptedTransports.clear();nativeHlsTried.clear();window.IPTVProAdvanced?.onStop?.();if(hls){hls.destroy();hls=null;}if(dash){try{dash.reset();}catch{}dash=null;}if(typeof destroyMpegts==='function')destroyMpegts();player.pause();player.removeAttribute('src');player.load();current=null;mediaInfo={hls:false,mode:'unknown',seekable:false};document.dispatchEvent(new CustomEvent('openiptv:media-info',{detail:mediaInfo}));$('#playingTitle').textContent='Chưa chọn kênh';$('#playingSubtitle').textContent='Chọn kênh để phát';$('#playBtn').textContent='▶';$('#emptyPlayer').classList.remove('hidden');$('#playingIcon').textContent='TV';updatePlayerFavorite();updateManualLinkPicker();renderList();window.IPTVExtras?.onChannel?.(null);}
 
  function destroyMpegts(){
   if(typeof mpegtsMetadataListener!=='undefined'&&mpegtsMetadataListener){
@@ -912,7 +912,7 @@
   attemptedTransports.add(transport);
   activeTransport=transport;
   playbackStartStage=transport==='ffmpeg'?'ffmpeg-start':'relay-start';activeEngine=transport==='ffmpeg'?'ffmpeg':'html5';
-  clearTimeout(stallTimer);clearTimeout(startupNoteTimer);
+  clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);
   const oldFallback=ffmpegFallbackId;ffmpegFallbackId='';
   if(oldFallback)window.streamleaf?.stopPlaybackFallback?.(oldFallback).catch(()=>{});
   if(hls){try{hls.destroy();}catch{}hls=null;}
@@ -1069,9 +1069,16 @@
    // Prefer early first-frame playback for ordinary LIVE; Timeshift/VOD retain
    // the larger history they require for seeking and independent buffering.
    if(playMode==='live'&&mediaInfo.mode!=='event'&&mediaInfo.mode!=='vod'&&transport!=='ffmpeg'){
+    // Prefetch the first fragment while allowing more headroom for network jitter.
+    // The forward buffer limit is a ceiling, not a first-frame requirement.
+    const requestedBuffer=Number(opts.maxBufferLength)||12;
+    const fast=requestedBuffer<10, stable=requestedBuffer>=25;
     opts.startFragPrefetch=true;
-    opts.liveSyncDurationCount=2;
-    opts.liveMaxLatencyDurationCount=5;
+    opts.liveSyncDurationCount=fast?2:stable?4:3;
+    opts.liveMaxLatencyDurationCount=fast?7:stable?12:9;
+    opts.maxBufferLength=Math.max(requestedBuffer,fast?12:stable?36:24);
+    opts.maxMaxBufferLength=Math.max(Number(opts.maxMaxBufferLength)||0,fast?24:stable?72:48);
+    opts.maxBufferSize=Math.max(Number(opts.maxBufferSize)||0,fast?18e6:stable?48e6:32e6);
    }
    if(mediaInfo.mode==='event'||mediaInfo.mode==='vod'||playMode==='timeshift'||transport==='ffmpeg'||isTimeshiftUrl(url)){
     opts.backBufferLength=Math.max(600,opts.backBufferLength||0);
@@ -1123,7 +1130,7 @@
   if(generation!==playGeneration||attempt!==playAttemptSerial)return;
   // A failed attempt is terminal. Clear its listeners before trying another engine.
   playAttemptSerial++;
-  clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);
+  clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);
   if(hls){try{hls.destroy();}catch{}hls=null;}
   if(dash){try{dash.reset();}catch{}dash=null;}if(typeof destroyMpegts==='function')destroyMpegts();
   const oldFallback=ffmpegFallbackId;ffmpegFallbackId='';
@@ -1166,7 +1173,7 @@
   // An iOS Media Session can prefer an idle <video> over an audible <audio>.
   // Release the video decoder without clearing the selected IPTV channel.
   playGeneration++;playAttemptSerial++;
-  clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);
+  clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);
   const oldFallback=ffmpegFallbackId;ffmpegFallbackId='';
   if(oldFallback)window.streamleaf?.stopPlaybackFallback?.(oldFallback).catch(()=>{});
   if(hls){try{hls.destroy();}catch{}hls=null;}
@@ -1205,7 +1212,7 @@
   if(requestSerial!==channelSelectionSerial)return; // Reject late prior channel approval.
   if(!opts.buffer)window.streamleaf?.stopTimeshift?.().catch(()=>{});
   const audioOnly=!!(opts.audioOnly||window.OpenIPTVBackgroundAudio?.active);
-  playGeneration++;const generation=playGeneration;clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);ffmpegTried=false;
+  playGeneration++;const generation=playGeneration;clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);ffmpegTried=false;
   const manualUrl=typeof opts.manualUrl==='string'?opts.manualUrl:'';
   playMode=opts.mode||(override?'catchup':'live');
   const allCandidates=override?[override]:currentAvailableLinks(found);
@@ -1597,7 +1604,7 @@
   }
   applyVideoFit(store.videoFit);
   $('#videoFit').addEventListener('change',e=>applyVideoFit(e.target.value,true));
-  player.addEventListener('playing',()=>{if((!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())||window.OpenIPTVBackgroundAudio?.active){player.pause();if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())releaseLocalForRemote();return;}clearTimeout(failoverTimer);clearTimeout(stallTimer);clearTimeout(startupNoteTimer);markPlaybackVerified();window.IPTVProAdvanced?.onPlaying?.(current,playCandidates[playCandidateIndex]);$('#streamInfo').textContent='● Đang phát';$('#playBtn').textContent='Ⅱ';textStatus('Đang xem: '+(current?.name||''));});
+  player.addEventListener('playing',()=>{if((!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())||window.OpenIPTVBackgroundAudio?.active){player.pause();if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())releaseLocalForRemote();return;}clearTimeout(failoverTimer);clearTimeout(stallTimer);stallTimer=null;clearTimeout(startupNoteTimer);markPlaybackVerified();window.IPTVProAdvanced?.onPlaying?.(current,playCandidates[playCandidateIndex]);$('#streamInfo').textContent='● Đang phát';$('#playBtn').textContent='Ⅱ';textStatus('Đang xem: '+(current?.name||''));});
   player.addEventListener('timeupdate',markPlaybackVerified);
   player.addEventListener('loadeddata',()=>{if(!native&&window.OpenIPTVWebCastV2?.shouldUseRemotePlayer?.())return;clearTimeout(startupNoteTimer);
    if(current&&!firstFrameReported&&channelRequestedAt){
@@ -1613,9 +1620,20 @@
    // cache when the viewer switches away quickly after picture appears.
    markPlaybackVerified();
   });
-  player.addEventListener('pause',()=>{clearTimeout(stallTimer);if(!window.OpenIPTVBackgroundAudio?.active)$('#playBtn').textContent='▶';});
+  player.addEventListener('pause',()=>{clearTimeout(stallTimer);stallTimer=null;if(!window.OpenIPTVBackgroundAudio?.active)$('#playBtn').textContent='▶';});
   player.addEventListener('error',()=>{if(current&&player.currentSrc&&(hls||dash||player.hasAttribute('src'))){$('#streamInfo').textContent='Lỗi phát video';recoverPlayback(playGeneration,'Trình phát báo lỗi',playAttemptSerial);}});
-  player.addEventListener('waiting',()=>{const token=playGeneration,attempt=playAttemptSerial;const delay=playMode==='timeshift'?20000:12000;clearTimeout(stallTimer);stallTimer=setTimeout(()=>{if(token===playGeneration&&attempt===playAttemptSerial&&current&&!!player.currentSrc&&!player.paused&&player.readyState<3)recoverPlayback(token,'Đứng hình quá '+Math.round(delay/1000)+' giây',attempt);},delay);});
+  player.addEventListener('waiting',()=>{
+    const token=playGeneration,attempt=playAttemptSerial;
+    const delay=playMode==='timeshift'?20000:12000;
+    // Do not tear down the video for short buffering events.
+    // Repeated waiting events must not postpone the recovery deadline.
+    if(stallTimer)return;
+    stallTimer=setTimeout(()=>{
+     stallTimer=null;
+     if(token===playGeneration&&attempt===playAttemptSerial&&current&&!!player.currentSrc&&!player.paused&&player.readyState<3)
+      recoverPlayback(token,'Đứng hình quá '+Math.round(delay/1000)+' giây',attempt);
+    },delay);
+   });
   $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();return;}if(e.key!==' '||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;const target=e.target;if(target?.isContentEditable||target?.closest?.('input, textarea, select, button, a, [role=button], [contenteditable=true], [role=dialog], .modal-backdrop:not(.hidden)'))return;if(!$('#modal').classList.contains('hidden')||!$('#castModal').classList.contains('hidden'))return;e.preventDefault();void playToggle();});
   const chooser=document.createElement('input');chooser.type='file';chooser.id='fileInput';chooser.accept='.m3u,.m3u8,.txt';chooser.className='hidden';chooser.addEventListener('change',async()=>{await importFromInput(chooser.files?.[0]);chooser.value='';});chooser.addEventListener('cancel',()=>{fileConsentForPicker=false;});document.body.append(chooser);
