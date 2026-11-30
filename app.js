@@ -4,14 +4,15 @@
  // Web logos: keep primary M3U images visible, race verified alternatives after 6s.
  const slowLogoHost=url=>typeof url==='string'&&/^https?:\/\//i.test(url.trim());
  if(!native){
-  const pending=new WeakMap(),queue=[],waiting=new Map(),winners=new Map();
+  const pending=new WeakMap(),queue=[],waiting=new Map(),winners=new Map(),resolved=new Map();
   let active=0,kickTimer=0,catalogPromise=null,catalogFailedAt=0;
-  const limit=12,softTimeout=60000,fallbackDelay=6000;
+  const limit=12,softTimeout=1800,fallbackDelay=1200;
   const normalize=s=>String(s||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
   const safeURL=u=>typeof u==='string'&&/^https:\/\//i.test(u.trim());
   const host=u=>{try{return new URL(u).hostname.toLowerCase();}catch{return '';}};
   const dedup=(list,original)=>[...new Set(list.filter(safeURL).map(s=>s.trim()))].filter(u=>u!==original&&host(u)!==host(original));
   const identity=c=>normalize(c?.tvgId||'')+'|'+normalize(c?.name||'');
+  const remember=(key,url)=>{resolved.set(key,url);if(resolved.size>1200)resolved.delete(resolved.keys().next().value);};
   const localAlternatives=(c,original)=>{
    if(!c)return [];
    const id=normalize(c.tvgId),name=normalize(c.name);
@@ -104,6 +105,9 @@
    while(active<limit&&queue.length){
     const job=queue.shift(),{img,url,fallback,channel}=job;
     if(pending.get(img)!==job||!img.isConnected){if(pending.get(img)===job)pending.delete(img);continue;}
+    const key=identity(channel)+'|'+url;
+    const cached=resolved.get(key);
+    if(cached){pending.delete(img);img.loading='eager';img.addEventListener('error',()=>{if(resolved.get(key)===cached)resolved.delete(key);if(img.isConnected)window.OpenIPTVSlowLogo.load(img,url,fallback,false,channel);},{once:true});img.src=cached;continue;}
     active++;
     let done=false,released=false,primaryFailed=false,searching=false,exhausted=false,timer,backupTimer;
     const release=()=>{if(released)return;released=true;active--;pump();};
@@ -111,12 +115,15 @@
      if(done)return;done=true;clearTimeout(timer);clearTimeout(backupTimer);
      img.removeEventListener('load',loaded);img.removeEventListener('error',failed);
      pending.delete(img);
-     if(alternative&&img.isConnected){winners.set(identity(channel)+'|'+url,alternative);if(winners.size>1000)winners.delete(winners.keys().next().value);img.src=alternative;}
+     if(ok)remember(key,alternative||url);
+     if(alternative&&img.isConnected){winners.set(key,alternative);if(winners.size>1000)winners.delete(winners.keys().next().value);img.src=alternative;}
      else if(!ok&&img.isConnected){img.removeAttribute('src');fallback();}
      release();
     };
     const search=async()=>{
      if(done||searching||exhausted)return;
+     if(!img.isConnected){finish(false);return;}
+     const shared=resolved.get(key);if(shared&&shared!==url){finish(true,shared);return;}
      searching=true;
      try{
       const tried=new Set([url]);
@@ -141,14 +148,15 @@
     };
     const loaded=()=>finish(true),failed=()=>{primaryFailed=true;if(exhausted)finish(false);else void search();};
     img.addEventListener('load',loaded);img.addEventListener('error',failed);
-    img.loading=document.readyState==='complete'?'eager':'lazy';
-    img.decoding='async';img.setAttribute('fetchpriority','auto');
+    // IntersectionObserver already gates off-screen images; don't lazy-load twice.
+    img.loading='eager';
+    img.decoding='async';img.setAttribute('fetchpriority','low');
     timer=setTimeout(release,softTimeout);backupTimer=setTimeout(search,fallbackDelay);img.src=url;
     if(img.complete&&img.naturalWidth>0)loaded();
    }
   };
   const kick=()=>{if(!kickTimer)kickTimer=setTimeout(()=>{kickTimer=0;pump();},0);};
-  const enqueue=job=>{queue.push(job);kick();};
+  const enqueue=job=>{if(job.img.closest?.('#channelList')){const i=queue.findIndex(x=>!x.img.closest?.('#channelList'));if(i<0)queue.push(job);else queue.splice(i,0,job);}else queue.push(job);kick();};
   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){const job=waiting.get(entry.target);observer.unobserve(entry.target);waiting.delete(entry.target);if(job)enqueue(job);}
   },{rootMargin:'320px'}):null;
@@ -163,7 +171,8 @@
     if(pending.has(img))return true;
     const job={img,url:url.trim(),fallback,channel};pending.set(img,job);
     img.loading='lazy';img.decoding='async';
-    if(nearOnly&&observer){waiting.set(img,job);observer.observe(img);}
+    if(resolved.has(identity(channel)+'|'+job.url))enqueue(job);
+     else if(nearOnly&&observer){waiting.set(img,job);observer.observe(img);}
     else enqueue(job);
     return true;
    }
