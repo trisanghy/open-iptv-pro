@@ -91,6 +91,17 @@ html[data-iptv-rolling="sidebar"] #appSidebar .nav{white-space:nowrap!important}
 html[data-iptv-rolling="channels"] #page-tv .channel-panel{transition:none!important}
 html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
 @media(prefers-reduced-motion:reduce){html #appShell>#appSidebar{transition:none!important}}
+
+/* channel-thumbnail-contain-20261130: keep complete logos and snapshots in
+   channel rows and favorites; do not alter their existing responsive frames. */
+#channelList .channel-item .chan-logo > img,
+#favoriteList .fav-card .chan-logo > img {
+ width:100%!important;height:100%!important;
+ max-width:100%!important;max-height:100%!important;
+ min-width:0!important;min-height:0!important;
+ object-fit:contain!important;object-position:center!important;
+ display:block;
+}
 </style>
 </head>
 <body>
