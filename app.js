@@ -113,14 +113,14 @@
   if(!target)return; // Invalid routes must never blank the current view.
   const last=page;page=p;
   if(last!==p){const scrolling=$('.content');if(scrolling)scrolling.scrollTop=0;}
-  $('.nav[data-page]').forEach(x=>{
+  $$('.nav[data-page]').forEach(x=>{
    const selected=x.dataset.page===p;
    x.classList.toggle('active',selected);
    if(selected)x.setAttribute('aria-current','page');
    else x.removeAttribute('aria-current');
   });
   // Preserve the active page on repeated taps; avoid waking PiP observers.
-  $('.page').forEach(x=>x.classList.toggle('active-page',x===target));
+  $$('.page').forEach(x=>x.classList.toggle('active-page',x===target));
   $('#pageTitle').textContent=({tv:'Xem truyền hình',fav:'Kênh yêu thích',shots:'Ảnh chụp kênh',sources:'Quản lý nguồn',discovery:'Smart Discovery',doctor:'Smart IPTV Doctor 3.0',health:'Sức khỏe kênh',folders:'Thư mục kênh',epg:'Lịch phát sóng EPG',settings:'Cài đặt'})[p]||'Open IPTV Pro';
   const prepare=document.documentElement.dataset.iptvDevice==='mobile'&&!document.hidden&&last!==p&&['fav','epg'].includes(p);
   if(prepare){renderOnNavigation(p);window.IPTVExtras?.onPage?.(p);}
