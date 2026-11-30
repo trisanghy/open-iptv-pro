@@ -192,37 +192,67 @@
     </div>
    </section>`;
   doc.body.append(overlay);
+  const panel=overlay.querySelector('.mobile-more-panel');
+  const closeButton=overlay.querySelector('.mobile-more-close');
+  const MORE_CLOSE_MS=310;
+  let closeTimer=null,keyboardMenu=false;
   function syncActive(){
    const active=sidebar.querySelector('.nav[data-page].active');
    const page=active?.dataset?.page||'tv';
    const isPrimary=primary.some(row=>row[0]===page);
-   more.classList.toggle('active',!isPrimary||!overlay.hidden);
+   more.classList.toggle('active',!isPrimary||(!overlay.hidden&&overlay.dataset.motion==='open'));
   }
-  let closingMotion=null;
+  function clearCloseTimer(){
+   if(closeTimer!==null){root.clearTimeout(closeTimer);closeTimer=null;}
+  }
+  function focusWithoutScroll(node){
+   try{node?.focus({preventScroll:true});}catch{node?.focus();}
+  }
+  function setInputMode(keyboard){
+   keyboardMenu=keyboard;
+   more.dataset.inputMode=keyboard?'keyboard':'pointer';
+   overlay.dataset.inputMode=more.dataset.inputMode;
+  }
   function close(restoreFocus=true){
    if(overlay.hidden)return;
    const hide=()=>{
-    closingMotion=null;overlay.hidden=true;more.setAttribute('aria-expanded','false');syncActive();
-    if(restoreFocus&&isMobile())more.focus();
+    clearCloseTimer();
+    if(overlay.contains(doc.activeElement))doc.activeElement?.blur();
+    overlay.hidden=true;overlay.dataset.motion='closed';
+    more.setAttribute('aria-expanded','false');syncActive();
+    if(restoreFocus&&isMobile()&&keyboardMenu)focusWithoutScroll(more);
+    else if(doc.activeElement===more)more.blur();
    };
-   if(closingMotion){
-    if(restoreFocus)return;
-    closingMotion.cancel();closingMotion=null;hide();return;
-   }
-   if(!restoreFocus||!isMobile()||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||typeof overlay.animate!=='function'){hide();return;}
-   const motion=overlay.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(12px)'}],{duration:190,easing:'ease-in'});
-   closingMotion=motion;
-   motion.finished.then(()=>{if(closingMotion===motion)hide();},()=>{});
+   if(!restoreFocus||!isMobile()||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches){hide();return;}
+   if(overlay.dataset.motion==='closing')return;
+   overlay.dataset.motion='closing';
+   more.setAttribute('aria-expanded','false');syncActive();
+   if(overlay.contains(doc.activeElement))doc.activeElement?.blur();
+   closeTimer=root.setTimeout(hide,MORE_CLOSE_MS);
   }
-  function open(){
+  function open(keyboard=false){
    if(!isMobile())return;
-   overlay.hidden=false;
-   more.setAttribute('aria-expanded','true');
-   syncActive();
-   overlay.querySelector('.mobile-more-close')?.focus();
+   clearCloseTimer();setInputMode(keyboard);
+   if(overlay.hidden){
+    overlay.dataset.motion='closed';overlay.hidden=false;
+    // Commit the closed frame before starting the CSS transition.
+    if(panel)void panel.offsetWidth;
+   }
+   overlay.dataset.motion='open';
+   more.setAttribute('aria-expanded','true');syncActive();
+   focusWithoutScroll(closeButton);
   }
-  more.addEventListener('click',()=>overlay.hidden?open():close());
+  more.addEventListener('keydown',event=>{
+   if(event.key==='Enter'||event.key===' '||event.key==='Tab')setInputMode(true);
+  });
+  more.addEventListener('click',event=>{
+   const keyboard=event.isTrusted&&event.detail===0;
+   setInputMode(keyboard);
+   if(overlay.hidden||overlay.dataset.motion==='closing')open(keyboard);
+   else close();
+  });
   overlay.addEventListener('click',event=>{
+   if(event.detail>0)setInputMode(false);
    if(event.target.closest('[data-mobile-more-close]')){close();return;}
    const action=event.target.closest('[data-mobile-more-page],[data-mobile-more-click]');
    if(!action)return;
@@ -234,6 +264,7 @@
    syncActive();
   });
   overlay.addEventListener('keydown',event=>{
+   setInputMode(true);
    if(event.key==='Escape'){event.preventDefault();close();return;}
    if(event.key!=='Tab')return;
    const focusable=[...overlay.querySelectorAll('button,a[href]')].filter(x=>!x.disabled);
