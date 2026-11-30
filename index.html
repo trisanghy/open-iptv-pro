@@ -92,15 +92,23 @@ html[data-iptv-rolling="channels"] #page-tv .channel-panel{transition:none!impor
 html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
 @media(prefers-reduced-motion:reduce){html #appShell>#appSidebar{transition:none!important}}
 
-/* channel-thumbnail-contain-20261130: keep complete logos and snapshots in
-   channel rows and favorites; do not alter their existing responsive frames. */
+/* Full channel artwork: isolate image geometry from intrinsic flex/grid sizing.
+   Keep every existing responsive tile size and reserve a small inner margin. */
+#channelList .channel-item .chan-logo,
+#favoriteList .fav-card .chan-logo,
+#playingIcon {
+ position:relative!important;overflow:hidden!important;box-sizing:border-box!important;
+}
 #channelList .channel-item .chan-logo > img,
-#favoriteList .fav-card .chan-logo > img {
- width:100%!important;height:100%!important;
- max-width:100%!important;max-height:100%!important;
+#favoriteList .fav-card .chan-logo > img,
+#playingIcon > img {
+ position:absolute!important;inset:3px!important;
+ width:calc(100% - 6px)!important;height:calc(100% - 6px)!important;
+ max-width:none!important;max-height:none!important;
  min-width:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;box-sizing:border-box!important;
  object-fit:contain!important;object-position:center!important;
- display:block;
+ border-radius:0!important;display:block!important;
 }
 </style>
 </head>
