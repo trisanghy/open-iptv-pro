@@ -46,7 +46,7 @@
   function scrollPageTo(target){
    const serial=++scrollSerial;
    const run=()=>{
-    if(serial!==scrollSerial||!target?.isConnected)return;
+    if(serial!==scrollSerial||!target?.isConnected||!doc.getElementById('page-tv')?.classList.contains('active-page'))return;
     const port=doc.querySelector('#appShell > .main > .content');
     if(!port)return;
     const top=target.getBoundingClientRect().top-port.getBoundingClientRect().top+port.scrollTop-8;
@@ -71,7 +71,8 @@
    scrollPageTo(doc.getElementById('page-tv'));
   });
   // Return to normal TV channels whenever another source, filter, or hub tab is selected.
-  sidebar.addEventListener('click',e=>{if(e.target.closest?.('.nav[data-page]'))reset({activateNormal:true});},true);
+  doc.addEventListener('openiptv:routechange',e=>{if(e.detail?.page!=='tv')reset({activateNormal:true});});
+  sidebar.addEventListener('click',e=>{if(e.target.closest?.('.nav[data-page="tv"]'))reset({activateNormal:true});},true);
   filters.addEventListener('click',e=>{if(e.target.closest?.('.filter-tab:not([data-ai-quick])'))reset({activateNormal:true});},true);
   hubNav.addEventListener('click',e=>{
    const ai=e.target.closest?.('.web-hub-tab[data-ai-tab]');
