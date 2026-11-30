@@ -25,21 +25,31 @@
   const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
   return all.filter(ch=>normalize(ch.name+' '+ch.group).includes(normalize(query)));
  }
- // Spatial navigation uses actual card positions, including responsive columns.
+ // Navigate by visual rows and columns, including controls of different sizes.
  function spatialIndex(rects,index,key){
   if(!rects.length)return -1;
   if(index<0||index>=rects.length)return 0;
   const a=rects[index],horizontal=key==='ArrowLeft'||key==='ArrowRight',sign=key==='ArrowLeft'||key==='ArrowUp'?-1:1;
-  let best=index,score=Infinity;
+  const aw=a.width||a.height||1,ah=a.height||1;
+  const candidates=[];
   for(let i=0;i<rects.length;i++){
    if(i===index)continue;
-   const b=rects[i],dx=b.x-a.x,dy=b.y-a.y,primary=(horizontal?dx:dy)*sign,cross=Math.abs(horizontal?dy:dx);
+   const b=rects[i],bw=b.width||b.height||1,bh=b.height||1,dx=b.x-a.x,dy=b.y-a.y;
+   const primary=(horizontal?dx:dy)*sign;
    if(primary<2)continue;
-   if(horizontal&&cross>Math.max(4,a.height/2))continue;
-   const cost=primary+cross*4;
-   if(cost<score){score=cost;best=i;}
+   const cross=Math.abs(horizontal?dy:dx);
+   const crossHalf=horizontal?(ah+bh)/2:(aw+bw)/2;
+   if(horizontal&&cross>=crossHalf-1)continue;
+   // Up/down prefers the immediately adjacent visual row, even if its
+   // controls are narrower than the channel grid or the full-width search.
+   const gap=Math.max(0,primary-(horizontal?aw+bw:ah+bh)/2);
+   candidates.push({i,gap,primary,cross,overlap:cross<crossHalf});
   }
-  return best;
+  if(!candidates.length)return index;
+  const minGap=Math.min(...candidates.map(x=>x.gap));
+  const row=candidates.filter(x=>x.gap<=minGap+10);
+  row.sort((x,y)=>Number(y.overlap)-Number(x.overlap)||x.cross-y.cross||x.primary-y.primary||x.i-y.i);
+  return row[0].i;
  }
  function init(){
   const doc=w?.document,box=doc?.getElementById('playerBox'),bar=doc?.getElementById('fullscreenUX');
@@ -47,13 +57,17 @@
   const $=id=>doc.getElementById(id),menus=[['fsEpgInline','fsEpgPanel'],['fsChannelsBtn','fsChannelsPanel'],['fsFitBtn','fsFitPanel'],['fsLinkBtn','fsLinkPanel']];
   const fit=$('videoFit'),links=$('manualStreamSelect'),video=$('video');
   const active=()=>doc.fullscreenElement===box||box.classList.contains('mobile-theater');
-  const picker=$('fsChannelsPanel'),host=$('fsChannelHubHost');let home=null,focusPending=false;
+  const picker=$('fsChannelsPanel'),host=$('fsChannelHubHost');let home=null,focusPending=false,editing=null;
   const focusInGrid=target=>{
    if(!target)return;target.focus({preventScroll:true});
-   const grid=target.closest('.web-ai-grid');if(!grid)return;
-   const a=target.getBoundingClientRect(),b=grid.getBoundingClientRect();
-   if(a.top<b.top)grid.scrollTop+=a.top-b.top;
-   else if(a.bottom>b.bottom)grid.scrollTop+=a.bottom-b.bottom;
+   for(const area of [target.closest('.web-ai-grid'),target.closest('#webChannelIntelligence'),target.closest('.web-ai-chips'),target.closest('.web-hub-tabs')]){
+    if(!area)continue;
+    const a=target.getBoundingClientRect(),b=area.getBoundingClientRect();
+    if(a.top<b.top)area.scrollTop+=a.top-b.top;
+    else if(a.bottom>b.bottom)area.scrollTop+=a.bottom-b.bottom;
+    if(a.left<b.left)area.scrollLeft+=a.left-b.left;
+    else if(a.right>b.right)area.scrollLeft+=a.right-b.right;
+   }
   };
   const focusCard=()=>{
    if(picker.hidden||!focusPending)return;
@@ -75,7 +89,7 @@
   }
   function closeOrOpen(name){
    const wasOpen=!picker.hidden;
-   if(name!=='fsChannelsPanel'&&home){focusPending=false;doc.dispatchEvent(new CustomEvent('openiptv:hub-before-move'));picker.hidden=true;moveHub(false);}
+   if(name!=='fsChannelsPanel'&&home){focusPending=false;editing=null;doc.dispatchEvent(new CustomEvent('openiptv:hub-before-move'));picker.hidden=true;moveHub(false);}
    for(const [button,panel] of menus){$(panel).hidden=panel!==name;$(button).setAttribute('aria-expanded',String(panel===name));}
    if(name==='fsChannelsPanel'&&!home){sizePicker();focusPending=true;moveHub(true);focusCard();}
    else if(wasOpen&&name!=='fsChannelsPanel'&&active())$('fsChannelsBtn').focus({preventScroll:true});
@@ -151,22 +165,53 @@
   doc.addEventListener('pointerdown',e=>{if(active()&&!bar.contains(e.target)&&!picker.contains(e.target))closeOrOpen('');});
   doc.addEventListener('openiptv:hub-rendered',focusCard);
   w.addEventListener('resize',()=>{if(!picker.hidden)sizePicker();},{passive:true});
+  const editControl=el=>el?.matches?.('input,select,textarea,[contenteditable=true]');
+  const focusables=(includeStars=false)=>[...picker.querySelectorAll('button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(el=>{
+   if(el.disabled||el.tabIndex<0||el.closest('[hidden]')||!el.getClientRects().length)return false;
+   if(!includeStars&&el.matches('.web-hub-favorite'))return false;
+   const style=w.getComputedStyle(el);return style.visibility!=='hidden'&&style.display!=='none';
+  });
+  picker.addEventListener('pointerdown',e=>{const el=e.target.closest('input,select,textarea,[contenteditable=true]');editing=el||null;focusPending=false;});
+  picker.addEventListener('focusout',e=>{if(e.target===editing)editing=null;});
   doc.addEventListener('keydown',e=>{
-   if(!picker.hidden&&active()&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(e.key)){
+   if(!picker.hidden&&active()){
+    const target=doc.activeElement,inPicker=picker.contains(target),key=e.key;
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
-    const target=doc.activeElement;
-    if(target?.closest('input,select,textarea,[contenteditable=true]'))return;
-    e.stopImmediatePropagation();
-    if(e.key==='Enter'){if(target?.closest('#fsChannelsPanel')&&target.matches('button,summary')){e.preventDefault();if(!e.repeat)target.click();}return;}
-    e.preventDefault();focusPending=false;
-    const tab=target?.closest('.web-hub-tab');
-    if(tab&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
-     const tabs=[...host.querySelectorAll('.web-hub-tab')],i=tabs.indexOf(tab),next=tabs[Math.max(0,Math.min(tabs.length-1,i+(e.key==='ArrowLeft'?-1:1)))];next?.focus({preventScroll:true});return;
+    if(key==='Escape'&&editing===target&&inPicker){
+     editing=null;e.stopImmediatePropagation();if(target.tagName!=='SELECT')e.preventDefault();return;
     }
-    const cards=[...host.querySelectorAll('.web-hub-play')];if(!cards.length)return;
-    const index=cards.indexOf(target?.closest('.web-hub-play')||target?.closest('.web-hub-tile')?.querySelector('.web-hub-play'));
-    const rects=cards.map(b=>{const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,height:r.height};});
-    const next=cards[spatialIndex(rects,index,e.key)];focusInGrid(next);return;
+    if(key==='Tab'){
+     const all=focusables(true);if(!all.length)return;
+     e.preventDefault();e.stopImmediatePropagation();editing=null;focusPending=false;
+     const index=all.indexOf(target),next=index<0?(e.shiftKey?all.length-1:0):(index+(e.shiftKey?-1:1)+all.length)%all.length;
+     focusInGrid(all[next]);return;
+    }
+    if(inPicker&&editControl(target)){
+     if(key==='Enter'){
+      e.stopImmediatePropagation();
+      if(target.tagName==='SELECT'){
+       editing=target;return; // keep native select/Enter behavior
+      }
+      e.preventDefault();editing=editing===target?null:target;return;
+     }
+     if(editing===target||key.length===1||key==='Backspace'||key==='Delete'){
+      editing=target;e.stopImmediatePropagation();return;
+     }
+    }
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(key)){
+     e.preventDefault();e.stopImmediatePropagation();focusPending=false;
+     if(key==='Enter'){
+      if(inPicker&&target.matches('button,summary')&&!e.repeat)target.click();
+      else if(!inPicker)focusInGrid(focusables()[0]);
+      return;
+     }
+     editing=null;
+     const controls=focusables();if(!controls.length)return;
+     const from=target?.closest('.web-hub-favorite')?target.closest('.web-hub-tile')?.querySelector('.web-hub-play'):target;
+     const index=controls.indexOf(from);
+     const rects=controls.map(el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,width:r.width,height:r.height};});
+     focusInGrid(controls[spatialIndex(rects,index,key)]);return;
+    }
    }
    if(e.key==='Escape'&&active()&&menus.some(([,p])=>!$(p).hidden)){
     e.preventDefault();e.stopImmediatePropagation?.();closeOrOpen('');
