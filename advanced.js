@@ -48,21 +48,21 @@
  function stopTile(i){const old=multi[i];if(!old)return;try{old.video.pause();old.hls?.destroy();old.video.removeAttribute('src');old.video.load();}catch{}multi[i]=null;}
  function stopMulti(){for(let i=0;i<4;i++)stopTile(i);quietTiles();}
  async function startTile(i,ch){stopTile(i);const card=$(`#multiTile${i}`),video=card.querySelector('video'),status=card.querySelector('.multi-status');
-  multi[i]={root:card,video,hls:null,channel:ch};video.muted=true;video.playsInline=true;video.preload='auto';status.textContent='Đang kết nối…';
-  const original=ch.url;try{const url=window.streamleaf?.proxy?await window.streamleaf.proxy(original):original;if(multi[i]?.channel!==ch)return;
+  const session={root:card,video,hls:null,channel:ch};multi[i]=session;video.muted=true;video.playsInline=true;video.preload='auto';status.textContent='Đang kết nối…';
+  const original=ch.url;try{const url=window.streamleaf?.proxy?await window.streamleaf.proxy(original):original;if(multi[i]!==session)return;
    const hls=/\.m3u8?(?:$|\?)/i.test(original);
-   if(hls&&!video.canPlayType('application/vnd.apple.mpegurl')){const H=await ctx.loadHlsLib();if(!H.isSupported())throw Error('Không hỗ trợ HLS');const instance=new H({enableWorker:true,lowLatencyMode:false,capLevelToPlayerSize:true,maxBufferLength:5,maxMaxBufferLength:12,backBufferLength:3,maxBufferSize:10*1000*1000});multi[i].hls=instance;instance.loadSource(url);instance.attachMedia(video);instance.on(H.Events.ERROR,(_,e)=>{if(e.fatal)status.textContent='Luồng lỗi: '+e.details;});}
+   if(hls&&!video.canPlayType('application/vnd.apple.mpegurl')){const H=await ctx.loadHlsLib();if(multi[i]!==session)return;if(!H.isSupported())throw Error('Không hỗ trợ HLS');const instance=new H({enableWorker:true,lowLatencyMode:false,capLevelToPlayerSize:true,maxBufferLength:5,maxMaxBufferLength:12,backBufferLength:3,maxBufferSize:10*1000*1000});session.hls=instance;instance.loadSource(url);instance.attachMedia(video);instance.on(H.Events.ERROR,(_,e)=>{if(multi[i]===session&&e.fatal)status.textContent='Luồng lỗi: '+e.details;});}
    else video.src=url;
-   video.addEventListener('playing',()=>status.textContent=ch.name+' · Đang phát',{once:true});video.addEventListener('error',()=>status.textContent='Không phát được');
-   await video.play().catch(()=>{status.textContent='Nhấn ▶ để phát';});
-  }catch(e){status.textContent='Lỗi: '+e.message;}
+   video.addEventListener('playing',()=>{if(multi[i]===session)status.textContent=ch.name+' · Đang phát';},{once:true});video.addEventListener('error',()=>{if(multi[i]===session)status.textContent='Không phát được';},{once:true});
+   await video.play().catch(()=>{if(multi[i]===session)status.textContent='Nhấn ▶ để phát';});
+  }catch(e){if(multi[i]===session)status.textContent='Lỗi: '+e.message;}
  }
  function renderMulti(){const root=$('#multiGrid');if(!root)return;const all=channels();const selected=multi.map(x=>x?.channel?.id||'');root.replaceChildren();
   for(let i=0;i<4;i++){
    const tile=document.createElement('article');tile.className='multi-tile';tile.id='multiTile'+i;
    tile.innerHTML=`<div class="multi-head"><strong>Ô ${i+1}</strong><select aria-label="Chọn kênh ô ${i+1}"><option value="">Chọn kênh…</option>${all.map(c=>`<option value="${esc(c.id)}" ${selected[i]===c.id?'selected':''}>${esc(c.name)} (${esc(c.group)})</option>`).join('')}</select></div><video muted playsinline preload="none"></video><div class="multi-bottom"><span class="multi-status">Chưa chọn kênh</span><button class="multi-play" aria-label="Phát ô ${i+1}">▶</button><button class="multi-clear" aria-label="Dừng ô ${i+1}">■</button></div>`;
    root.append(tile);const picker=tile.querySelector('select'),video=tile.querySelector('video');
-   picker.onchange=async()=>{const ch=all.find(x=>x.id===picker.value);if(!ch){stopTile(i);tile.querySelector('.multi-status').textContent='Chưa chọn';return;}if(!(await allowChannel(ch))){picker.value='';return;}startTile(i,ch);};
+   picker.onchange=async()=>{const ch=all.find(x=>x.id===picker.value);if(!ch){stopTile(i);tile.querySelector('.multi-status').textContent='Chưa chọn';return;}if(!(await allowChannel(ch))){picker.value='';return;}if(!tile.isConnected||!$('#page-multiview').classList.contains('active-page')||document.hidden||picker.value!==ch.id)return;startTile(i,ch);};
    tile.querySelector('.multi-play').onclick=()=>{if(multi[i]?.video)multi[i].video.play().catch(()=>{});};
    tile.querySelector('.multi-clear').onclick=()=>{stopTile(i);picker.value='';tile.querySelector('.multi-status').textContent='Đã dừng';};
    tile.addEventListener('mouseenter',()=>quietTiles(i));tile.addEventListener('mouseleave',()=>quietTiles());
@@ -188,7 +188,13 @@
   save();
  }
  function onChannel(){}
- function onPage(p,last){hidePreview();if(last==='multiview'&&p!=='multiview'){stopMulti();ctx.player.muted=previousMainMuted;}if(p==='multiview'&&last!=='multiview'){previousMainMuted=ctx.player.muted;ctx.player.muted=true;renderMulti();}if(p==='health')renderHealth();if(p==='doctor')doctor();if(p==='profiles')renderProfiles();if(p==='epg')renderEpgSearch();applyProfileUI();}
+ let multiRouteActive=false;
+ function onRouteChange(p){
+  hidePreview();
+  if(p!=='multiview'&&multiRouteActive){multiRouteActive=false;stopMulti();ctx.player.muted=previousMainMuted;}
+  if(p==='multiview'&&!multiRouteActive){multiRouteActive=true;previousMainMuted=ctx.player.muted;ctx.player.muted=true;renderMulti();}
+ }
+ function onPage(p){if(p==='health')renderHealth();if(p==='doctor')doctor();if(p==='profiles')renderProfiles();if(p==='epg')renderEpgSearch();applyProfileUI();}
  $('#epgSearchResults').textContent='Nhập tên chương trình để tìm và đặt nhắc lịch.';
  $('#bufferPreset').value=state.optimizer;
  function setAlternatesBatch(entries){
@@ -203,7 +209,7 @@
   }
   if(changed){save();ctx.refreshManualLinks?.();}
  }
- window.IPTVProAdvanced={decorateRow,closePreview:hidePreview,allowChannel,onCheck,onPlaying,onLoadStart,onQuality,onStreamError,onChannel,onStop,onPage,onFavoritesChanged,hlsOptions,recordHealth:record,doctor,playCatchup,remind,setAlternatesBatch,setAlternates:(id,urls)=>{state.alternates[id]=[...new Set(urls)].slice(0,15);save();ctx.refreshManualLinks?.();},canEdit:()=>!profile().child,canEnterPage:p=>!profile().child||!['sources','discovery','folders','settings','health','doctor'].includes(p)};
+ window.IPTVProAdvanced={decorateRow,closePreview:hidePreview,allowChannel,onCheck,onPlaying,onLoadStart,onQuality,onStreamError,onChannel,onStop,onRouteChange,onPage,onFavoritesChanged,hlsOptions,recordHealth:record,doctor,playCatchup,remind,setAlternatesBatch,setAlternates:(id,urls)=>{state.alternates[id]=[...new Set(urls)].slice(0,15);save();ctx.refreshManualLinks?.();},canEdit:()=>!profile().child,canEnterPage:p=>!profile().child||!['sources','discovery','folders','settings','health','doctor'].includes(p)};
  onFavoritesChanged();
  applyProfileUI();
  setInterval(checkReminders,30000);checkReminders();
