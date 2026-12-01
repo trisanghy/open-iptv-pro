@@ -420,7 +420,7 @@ struct ContentView: View {
     private var outputControls: some View {
         HStack(spacing: 5) {
             transportButton(model.player.muted || model.player.volume == 0 ? "muted" : "volume", title: "Bật / tắt tiếng") { model.player.muted.toggle() }
-            Slider(value: $model.player.volume, in: 0...1).frame(minWidth: 40, idealWidth: 76, maxWidth: 100)
+            Slider(value: Binding(get: { model.player.volume }, set: { model.player.volume = $0 }), in: 0...1).frame(minWidth: 40, idealWidth: 76, maxWidth: 100)
             transportButton("expand", title: "Toàn màn hình cửa sổ") { NSApp.keyWindow?.toggleFullScreen(nil) }
         }
     }
@@ -476,7 +476,7 @@ struct ContentView: View {
     }
     private var playerOptions: some View {
         HStack(spacing: 7) {
-            Picker("Khung hình", selection: $model.player.fit) {
+            Picker("Khung hình", selection: Binding(get: { model.player.fit }, set: { model.player.fit = $0 })) {
                 Text("Vừa khung").tag("contain")
                 Text("Lấp đầy").tag("fill")
                 Text("Kéo giãn").tag("stretch")
