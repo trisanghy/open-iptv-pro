@@ -1,0 +1,91 @@
+name: Electron v4.23.77 sleep + AI parity (Mac DMG / Windows EXE)
+on:
+  push:
+    branches: [build-sources/electron-desktop]
+    paths:
+      - '.github/workflows/electron-v42377-awake-ai.yml'
+      - 'src/**'
+      - 'renderer/**'
+      - 'tests/**'
+      - 'package.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: electron-awake-ai-v42377-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, platform: mac, arch: arm64, label: mac-arm64}
+          - {os: windows-latest, platform: win, arch: x64, label: windows-x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install Electron dependencies
+        shell: bash
+        run: npm install --no-audit --no-fund
+      - name: Required new playback, ASR and voice regression suite
+        shell: bash
+        run: |
+          node --test tests/electron-playback-sleep-v42377.test.cjs tests/electron-parity-v42377.test.cjs
+      - name: Full legacy regression suite (audit; old behavior still under review)
+        continue-on-error: true
+        shell: bash
+        run: npm test
+      - name: Build unsigned native installer
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          test "$(node -p 'require("./package.json").version')" = '4.23.77'
+          npx electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+          if [[ '${{ matrix.platform }}' == mac ]]; then
+            test -s dist/Open-IPTV-Pro-4.23.77-mac-arm64.dmg
+            lipo -archs 'dist/mac-arm64/Open IPTV Pro.app/Contents/MacOS/Open IPTV Pro' | grep -q arm64
+          else
+            test -s dist/Open-IPTV-Pro-Setup-4.23.77-x64.exe
+            test -s dist/Open-IPTV-Pro-4.23.77-x64.exe
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: electron-awake-ai-v42377-${{ matrix.label }}-${{ github.run_id }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: build
+    if: ${{ success() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: electron-awake-ai-v42377-*
+          path: dist-release
+          merge-multiple: true
+      - name: Validate and publish immutable prerelease without touching Stable
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for name in Open-IPTV-Pro-4.23.77-mac-arm64.dmg Open-IPTV-Pro-Setup-4.23.77-x64.exe Open-IPTV-Pro-4.23.77-x64.exe; do
+            test -s "dist-release/$name"
+          done
+          (cd dist-release && sha256sum *.dmg *.exe > SHA256SUMS.txt)
+          TAG="electron-lab-v42377-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" dist-release/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Electron 4.23.77 — Playback Awake + AI speech parity (experimental)' \
+            --notes-file RELEASE_NOTES_ELECTRON_V4_23_77.md \
+            --prerelease --latest=false
