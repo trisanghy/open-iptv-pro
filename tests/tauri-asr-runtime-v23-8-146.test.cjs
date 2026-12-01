@@ -16,6 +16,8 @@ test('Silero VAD chooses the actual model again for every completed utterance',(
  assert.ok(body.includes('let (runtime_bin,runtime_model)=caption_files(&ai_clone);'));
  assert.ok(body.includes('let (model_id,model_name,model_engine)=caption_model_identity(&ai_clone,&model);'));
  assert.ok(body.includes('"type":"model-applied"'));
+ assert.ok(body.indexOf('match cycle{')<body.indexOf('"type":"model-applied"'));
+ assert.ok(body.indexOf('Ok(_)=>{')<body.indexOf('"type":"model-applied"'));
  assert.ok(body.includes('"modelName":model_name,"message":format!("Đang nhận diện bằng {model_name} · Silero VAD")'));
  assert.ok(body.includes('let alt=onnx_id(&ai_clone,&model);'));
  assert.ok(body.includes('let bin=runtime_bin.ok_or('));
@@ -30,6 +32,7 @@ test('Configured model is not misreported as currently running ASR',()=>{
  assert.ok(ui.includes("window.dispatchEvent(new CustomEvent('rustlab:asr-runtime-applied'"));
  assert.ok(ui.includes('runningModelName=name;'));
  assert.ok(ui.includes("if(requestedModelId&&result.modelId!==requestedModelId)"));
+ assert.ok(ui.includes('await api.captionStop();'));
  assert.ok(ui.includes("setStatus('Đang khởi động '+startingModelName"));
  assert.ok(picker.includes("window.addEventListener?.('rustlab:asr-runtime-applied'"));
  assert.ok(picker.includes('Đang chạy thực tế: '));
