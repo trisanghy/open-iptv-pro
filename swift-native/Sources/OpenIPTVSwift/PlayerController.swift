@@ -13,9 +13,9 @@ final class PlayerController: ObservableObject {
     @Published var fit = "contain"
     @Published var muted = false { didSet { player.isMuted = muted } }
     @Published private(set) var seekableDuration: Double = 0
-    private var clock: Any?
+    private var clock: Timer?
     private var intentToPlay = false
-    private var waitingSince: Date?
+    private var stall = PlaybackStallWatchdog()
     @Published var volume: Double = 0.8 {
         didSet { player.volume = Float(volume) }
     }
@@ -31,24 +31,33 @@ final class PlayerController: ObservableObject {
             DispatchQueue.main.async {
                 self?.isPlaying = player.timeControlStatus == .playing
                 self?.awake.active(player.timeControlStatus == .playing)
-                if player.timeControlStatus == .playing { self?.status = "Đang phát" }
-                else if player.timeControlStatus == .waitingToPlayAtSpecifiedRate { self?.status = "Đang kết nối..." }
-                else if self?.activeChannel != nil { self?.status = "Đã tạm dừng" }
+                if player.timeControlStatus == .playing {
+                    self?.intentToPlay = true
+                    self?.status = "Đang phát"
+                } else if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+                    self?.intentToPlay = true
+                    self?.status = "Đang kết nối..."
+                } else if let self, self.activeChannel != nil,
+                          !self.status.hasPrefix("Luồng này không phát được") {
+                    self.status = "Đã tạm dừng"
+                }
             }
         }
-        clock = player.addPeriodicTimeObserver(forInterval:CMTime(seconds:1,preferredTimescale:600),queue:.main) { [weak self] _ in
+        // AVPlayer's media clock may stop during buffering. A wall-clock timer
+        // still checks the stream while video time is not advancing.
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        clock = timer
     }
 
     private func tick() {
-        seekableDuration = player.currentItem?.seekableTimeRanges.last.map { CMTimeGetSeconds($0.timeRangeValue.duration) } ?? 0
-        if !seekableDuration.isFinite { seekableDuration = 0 }
-        guard intentToPlay, activeChannel != nil else { waitingSince = nil; return }
-        if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
-            if waitingSince == nil { waitingSince = Date() }
-            if let since = waitingSince, Date().timeIntervalSince(since) > 12 { waitingSince = nil; nextAlternate() }
-        } else { waitingSince = nil }
+        let duration = player.currentItem?.seekableTimeRanges.last.map { CMTimeGetSeconds($0.timeRangeValue.duration) } ?? 0
+        let safeDuration = duration.isFinite ? max(0, duration) : 0
+        if abs(seekableDuration - safeDuration) > 0.1 { seekableDuration = safeDuration }
+        let waiting = intentToPlay && activeChannel != nil && player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+        if stall.observe(waiting: waiting, now: ProcessInfo.processInfo.systemUptime) { nextAlternate() }
     }
 
     func seekBack(_ seconds: Double) {
@@ -66,12 +75,13 @@ final class PlayerController: ObservableObject {
 
     func play(_ channel: IPTVChannel) {
         activeChannel = channel
-        intentToPlay = true; waitingSince = nil
+        intentToPlay = true; stall.reset()
         currentCandidateIndex = 0
         openCandidate()
     }
     private func openCandidate() {
         guard let channel = activeChannel else { return }
+        stall.reset()
         let candidates = [channel.url] + channel.alternates
         guard candidates.indices.contains(currentCandidateIndex),
               let url = URL(string: candidates[currentCandidateIndex]),
@@ -101,14 +111,19 @@ final class PlayerController: ObservableObject {
             intentToPlay = false; player.pause(); awake.active(false)
         }
     }
-    func toggle() { intentToPlay.toggle(); waitingSince = nil; if intentToPlay { player.play() } else { player.pause() } }
+    func toggle() {
+        guard player.currentItem != nil else { return }
+        stall.reset()
+        intentToPlay = player.timeControlStatus == .paused
+        if intentToPlay { player.play() } else { player.pause() }
+    }
     func stop() {
-        intentToPlay = false; waitingSince = nil
+        intentToPlay = false; stall.reset()
         player.pause(); player.replaceCurrentItem(with: nil)
         activeChannel = nil; activeURL = ""; status = "Đã dừng"
         awake.active(false)
     }
-    deinit { if let clock { player.removeTimeObserver(clock) }; awake.active(false) }
+    deinit { clock?.invalidate(); awake.active(false) }
 }
 
 private final class PlaybackAwakeAssertion {

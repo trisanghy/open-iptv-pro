@@ -140,4 +140,26 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertTrue(ChannelSearch.matches("hanoii",channel:c))
         XCTAssertFalse(ChannelSearch.matches("VTV2",channel:IPTVChannel(name:"VTV1",group:"TV",url:"https://example.org")))
     }
+
+    func test24StallWatchdogUsesElapsedWallClock() {
+        var watchdog = PlaybackStallWatchdog()
+        XCTAssertFalse(watchdog.observe(waiting:true, now:100))
+        XCTAssertFalse(watchdog.observe(waiting:true, now:111.9))
+        XCTAssertTrue(watchdog.observe(waiting:true, now:112))
+        XCTAssertFalse(watchdog.observe(waiting:true, now:113))
+    }
+    func test25StallWatchdogResetsOnRecoveryOrPause() {
+        var watchdog = PlaybackStallWatchdog()
+        XCTAssertFalse(watchdog.observe(waiting:true, now:100))
+        XCTAssertFalse(watchdog.observe(waiting:false, now:111))
+        XCTAssertFalse(watchdog.observe(waiting:true, now:150))
+        XCTAssertTrue(watchdog.observe(waiting:true, now:162))
+    }
+    func test26StallWatchdogResetsWhenOpeningAnotherLink() {
+        var watchdog = PlaybackStallWatchdog()
+        XCTAssertFalse(watchdog.observe(waiting:true, now:100))
+        watchdog.reset()
+        XCTAssertFalse(watchdog.observe(waiting:true, now:120))
+        XCTAssertTrue(watchdog.observe(waiting:true, now:132))
+    }
 }

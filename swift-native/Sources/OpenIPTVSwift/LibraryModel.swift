@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import AVFoundation
+import Combine
 import OpenIPTVCore
 
 @MainActor
@@ -22,6 +23,7 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var checkingLinks = false
     let player = PlayerController()
     private let speech = AVSpeechSynthesizer()
+    private var playerUpdates: AnyCancellable?
 
     private static var storageURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -36,6 +38,7 @@ final class LibraryModel: ObservableObject {
         darkMode = library.preferredTheme != "light"
         epgURL = library.lastEPGURL ?? ""
         resumeOnLaunch = library.resumeOnLaunch ?? false
+        playerUpdates = player.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         if resumeOnLaunch { resumeLast() }
     }
 
@@ -82,7 +85,8 @@ final class LibraryModel: ObservableObject {
         persist()
     }
     func resumeLast() {
-        guard let id = library.lastChannelID, let channel = library.channels.first(where: { $0.id == id }) else { return }
+        guard let id = library.lastChannelID, let channel = library.channels.first(where: { $0.id == id }),
+              library.sources.contains(where: { sourceEnabled($0) && $0.channelIDs.contains(id) }) else { return }
         select(channel)
     }
     func toggleFavorite() {

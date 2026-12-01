@@ -53,3 +53,10 @@ Further gaps outside the 20 audit rows include Smart Discovery, LAN proxy, exact
 - 23 core tests per round. Remaining gaps: actual live AI, full Rust theme/UI, Cast/cloud, recording/timeshift and extended codecs. Do not claim full parity.
 
 - 0.2 additional increment: native Swift DVR scheduling/recording via external FFmpeg, persisted jobs and file picker, single active job; requires FFmpeg and open app. Native AVPlayer seekable-window rewind and return to live (NOT full Rust rolling timeshift), video gravity, mute, volume, alternate-link watchdog. Native UI compilation and real recording unverified at commit time.
+
+## Immediate QA round — playback state and stall recovery
+- Baseline Rust: bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Swift reviewed at 959d0f2009eb491d993d9b9f4243246d6a7e6270; previous 0.2 workflow was queued, not a verified release.
+- Fix a real watchdog defect: use an independent wall-clock Timer and monotonic uptime instead of an AVPlayer periodic media-time callback that can stop during buffering. Forward nested player state changes to the main UI (header, active selection, playback state). Prevent startup resume of disabled sources.
+- Add three deterministic watchdog XCTest cases (26 core tests total, 520 invocations if all 20 suites pass). These do not prove real-stream stall recovery or visual parity. Native build and actual GUI tests remain pending.
+- CI: do not cancel an active build for later source changes; skip publishing a superseded source build. The currently verified DMG stays available until a current build passes.
+- Still missing: full UI/theme parity, Cast, Supabase, live AI, codec/proxy support, rolling Timeshift and native end-to-end recording QA.
