@@ -8,7 +8,7 @@ on:
       - '.github/workflows/swift-native-macos.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: swift-native-macos-${{ github.ref }}
   cancel-in-progress: true
@@ -79,3 +79,31 @@ jobs:
             swift-native/docs/PARITY_20_AREAS.md
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    name: Publish direct-download Swift Mac DMG prerelease
+    needs: native-build
+    runs-on: ubuntu-latest
+    if: ${{ success() }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: swift-native-mac-${{ github.run_id }}-${{ github.run_attempt }}
+          path: swift-release
+          merge-multiple: true
+      - name: Verify downloadable .dmg and publish experimental release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd swift-release
+          test -s OpenIPTVPro-SwiftLab-mac-arm64.dmg
+          sha256sum --check SHA256SUMS-SWIFT.txt
+          test "$(grep -c $'\\tpass\\t' QA20-ROUNDS.tsv)" -eq 20
+          TAG="swift-lab-mac-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" OpenIPTVPro-SwiftLab-mac-arm64.dmg SHA256SUMS-SWIFT.txt QA20-ROUNDS.tsv PARITY_20_AREAS.md \\
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \\
+            --title "Swift Lab native macOS build ${GITHUB_RUN_ID} (experimental)" \\
+            --notes "Native SwiftUI Apple Silicon DMG. Experimental and NOT 100% feature-equivalent to Rust/Tauri. Detailed gaps in PARITY_20_AREAS.md. Ad-hoc signed, not notarized. Core QA repeated 20 times; real-device playback and AI parity remain unverified." \\
+            --prerelease --latest=false
