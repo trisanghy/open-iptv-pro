@@ -215,6 +215,16 @@ fn onnx_id(ai:&LocalAi,path:&Path)->Option<String>{
  onnx_models().iter().filter_map(|m|m["id"].as_str()).find(|id|onnx_ready(ai,id)&&fs::canonicalize(onnx_file(ai,id)).ok().as_ref()==Some(&actual)).map(str::to_owned)
 }
 fn speech_models()->Vec<Value>{serde_json::from_str(include_str!("../../renderer/whisper-models.json")).expect("valid embedded Whisper catalog")}
+fn caption_model_identity(ai:&LocalAi,model:&Path)->(String,String,String){
+ let active=onnx_id(ai,model).or_else(||model.file_name().map(|f|f.to_string_lossy().into_owned())).unwrap_or_default();
+ if let Some(def)=onnx_models().iter().find(|m|m["id"].as_str()==Some(active.as_str())){
+  return (active,def["name"].as_str().unwrap_or("ONNX ASR").to_owned(),"sherpa-onnx".to_owned());
+ }
+ if let Some(def)=speech_models().iter().find(|m|m["file"].as_str()==Some(active.as_str())){
+  return (def["id"].as_str().unwrap_or("whisper").to_owned(),def["name"].as_str().unwrap_or("Whisper").to_owned(),"whisper.cpp".to_owned());
+ }
+ let name=active.clone();(active,name,"whisper.cpp".to_owned())
+}
 pub fn caption_model_catalog(ai:&LocalAi)->Value{
  let root=ai.caption_root().join("auto");
  let mut models:Vec<Value>=speech_models().into_iter().map(|mut m|{
@@ -362,8 +372,6 @@ pub async fn caption_stop(ai:&LocalAi)->Value{
 pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool,target:&str,engine:&str,resource_mode:&str)->Result<Value,String>{
  let parsed=reqwest::Url::parse(url).map_err(error)?;
  if !matches!(parsed.scheme(),"http"|"https"){return Err("Chỉ nhận URL http/https".into());}
- let (bin,model)=caption_files(&ai);
- let bin=bin.ok_or("Chưa cài whisper-cli")?;let model=model.ok_or("Chưa cài mô hình Whisper")?;
  let ffmpeg=ai.ffmpeg.clone().ok_or("Thiếu FFmpeg")?;
  let target=if translate{target}else{"en"};
  if translate && !translation_supported(target){return Err("Ngôn ngữ dịch chưa được hỗ trợ".into());}
@@ -371,8 +379,12 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
   return Err("Bộ dịch không hợp lệ".into());
  }
  if !matches!(resource_mode,"balanced"|"saver"|"quality"){return Err("Chế độ AI không hợp lệ".into());}
- // One Whisper loop serves Live Caption AND Live Translate.
+ // Stop previous recognition before resolving the newly selected ASR.
  caption_stop(&ai).await;
+ let (bin,model)=caption_files(&ai);
+ let _bin=bin.ok_or("Chưa cài whisper-cli")?;
+ let model=model.ok_or("Chưa cài mô hình nhận diện")?;
+ let (initial_model_id,initial_model_name,initial_model_engine)=caption_model_identity(&ai,&model);
  let id=ai.next.fetch_add(1,Ordering::SeqCst)+1;
  let ai_clone=ai.clone();let src=url.to_owned();let target=target.to_owned();let result_language=target.clone();
  let engine=engine.to_owned();let resource_mode=resource_mode.to_owned();
@@ -385,9 +397,24 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
   // Whisper and optional translation process complete utterances independently.
   let (speech_tx,mut speech_rx)=tokio::sync::mpsc::channel(3);
   let _capture_guard=AbortOnDrop(tokio::spawn(speech_vad::capture_source(ffmpeg,src,speech_tx,app.clone(),id)));
+  let mut previous_model=String::new();
   while let Some(pcm)=speech_rx.recv().await {
-   let _=app.emit("caption:event",json!({"type":"status","id":id,"message":"Đang nhận diện cụm lời nói hoàn chỉnh (Silero VAD)…"}));
+   // Every completed utterance uses the current model, even if UI restart is missed.
+   let (runtime_bin,runtime_model)=caption_files(&ai_clone);
+   let Some(model)=runtime_model else {
+    let _=app.emit("caption:event",json!({"type":"error","id":id,"message":"Không có mô hình nhận diện đang chọn"}));
+    break;
+   };
+   let (model_id,model_name,model_engine)=caption_model_identity(&ai_clone,&model);
+   if model_id!=previous_model {
+    previous_model=model_id.clone();
+    let _=app.emit("caption:event",json!({"type":"model-applied","id":id,
+     "modelId":model_id,"modelName":model_name,"modelEngine":model_engine}));
+   }
+   let _=app.emit("caption:event",json!({"type":"status","id":id,"modelId":model_id,
+    "modelName":model_name,"message":format!("Đang nhận diện bằng {model_name} · Silero VAD")}));
    let cycle=async{
+    let bin=runtime_bin.ok_or("Thiếu whisper-cli để chạy mô hình đã chọn")?;
     tokio::fs::write(&wav,speech_vad::pcm_to_wav(&pcm)).await.map_err(error)?;
     if !exists(&wav,6_000){return Err("Cụm âm thanh quá ngắn để nhận diện".to_string());}
     let output_stem=dir.join("recognized");
@@ -479,7 +506,9 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
   let _=app.emit("caption:event",json!({"type":"stopped","id":id}));
  });
  *ai.caption.lock().await=Some(task);
- Ok(json!({"running":true,"id":id,"language":if translate{result_language.as_str()}else{"auto"},"translated":translate}))
+ Ok(json!({"running":true,"id":id,"language":if translate{result_language.as_str()}else{"auto"},
+  "translated":translate,"modelId":initial_model_id,"modelName":initial_model_name,
+  "modelEngine":initial_model_engine}))
 }
 const LANGS:[(&str,&str);10]=[
  ("vi","vi_VN-25hours_single-low"),("en","en_US-lessac-low"),("es","es_ES-mls_10246-low"),
