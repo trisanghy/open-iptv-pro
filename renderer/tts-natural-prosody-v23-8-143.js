@@ -48,7 +48,7 @@
    while(remaining.length>145){
     // Search complete punctuation boundaries, not individual character offsets.
     // Prefer the earliest meaningful clause at roughly 60–115 characters.
-    const marks=/[,;:!?…](?=\\s|$)|\\.(?=\\s|$)/gu;
+    const marks=/[,;:!?…](?=\s|$)|\.(?=\s|$)/gu;
     let match,cut=0,score=Infinity;
     while((match=marks.exec(remaining))){
      const end=match.index+match[0].length;
