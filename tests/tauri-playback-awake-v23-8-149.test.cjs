@@ -1,0 +1,20 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('Rust/Tauri playback keeps Mac/Windows awake only for active IPTV media',()=>{
+ const rust=read('src-tauri/src/power_inhibit.rs');
+ const lib=read('src-tauri/src/lib.rs'),bridge=read('src-tauri/src/bridge.rs');
+ const shim=read('renderer/tauri-bridge.js');
+ const ui=read('renderer/playback-awake-v1.js');
+ const loader=read('renderer/app-entry.js');
+ assert.ok(rust.includes('Command::new("/usr/bin/caffeinate")'));
+ assert.ok(rust.includes('SetThreadExecutionState('));
+ assert.ok(rust.includes('fn drop(&mut self)'));
+ assert.ok(lib.includes('app.manage(power_inhibit::PowerInhibit::default())'));
+ assert.ok(bridge.includes('"power:playback"'));
+ assert.ok(shim.includes("powerPlayback: 'power:playback'"));
+ assert.ok(loader.includes("'playback-awake-v1.js'"));
+ assert.ok(ui.includes('api.powerPlayback(next)'));
+ assert.ok(ui.includes("'pause','ended'"));
+ assert.ok(ui.includes("window.addEventListener('pagehide'"));
+});

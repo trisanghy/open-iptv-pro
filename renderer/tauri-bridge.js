@@ -8,6 +8,7 @@
   }
   const invoke = (op, ...args) => window.__TAURI__.core.invoke('bridge', { op, args });
   const commands = {
+    powerPlayback: 'power:playback',
     captionStatus: 'caption:status', captionStart: 'caption:start',
     captionStop: 'caption:stop', captionChooseFile: 'caption:chooseFile',
     captionModelCatalog: 'caption:modelCatalog', captionInstallModel: 'caption:installModel',
