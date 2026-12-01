@@ -34,6 +34,7 @@ struct ContentView: View {
     @State private var showRecordings = false
     @State private var showImportRights = false
     @State private var showEPG = false
+    @State private var showGuide = false
     @State private var showSources = false
     @State private var showSettings = false
     @State private var showImportURL = false
@@ -48,6 +49,7 @@ struct ContentView: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .tint(accent)
+        .onChange(of:model.channelSort) { _ in model.persist() }
         .alert("Thông báo", isPresented: $model.showError) {
             Button("Đóng", role: .cancel) {}
         } message: { Text(model.message) }
@@ -116,6 +118,11 @@ struct ContentView: View {
                 Menu {
                     Button("Thêm file hoặc URL M3U", systemImage: "plus") { showImportRights = true }
                     Button("Quản lý nguồn", systemImage: "rectangle.stack") { showSources.toggle() }
+                    Picker("Sắp xếp kênh", selection:$model.channelSort) {
+                        Text("Thủ công").tag("manual")
+                        Text("Theo tên A–Z").tag("name")
+                        Text("Theo nhóm").tag("group")
+                    }
                     Button("Xuất M3U", systemImage: "square.and.arrow.up") { model.exportPlaylist() }
                     Button("Kiểm tra HTTP các kênh") { model.checkVisibleLinks() }.disabled(model.checkingLinks)
                     Button("Sao lưu dữ liệu") { model.saveBackup() }
@@ -144,7 +151,7 @@ struct ContentView: View {
             Divider()
             HStack(spacing: 12) {
                 Button { showSources.toggle() } label: { Label("Nguồn", systemImage: "folder") }
-                Button { showEPG.toggle() } label: { Label("EPG", systemImage: "calendar") }
+                Button { showGuide = true } label: { Label("EPG", systemImage: "calendar") }
                 Button { showSettings.toggle() } label: { Image(systemName: "gearshape") }
             }.buttonStyle(.borderless).font(.caption).padding(13)
         }
@@ -181,6 +188,16 @@ struct ContentView: View {
             .background(selected ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
+            .contextMenu {
+                Button(model.library.favoriteIDs.contains(channel.id) ? "Bỏ yêu thích" : "Thêm yêu thích") { model.toggleFavorite(channel) }
+                Button("Đưa kênh lên") { model.moveChannel(channel,by:-1) }.disabled(model.channelSort != "manual")
+                Button("Đưa kênh xuống") { model.moveChannel(channel,by:1) }.disabled(model.channelSort != "manual")
+            }
+            .draggable(channel.id)
+            .dropDestination(for:String.self) { items, _ in
+                guard let source = items.first else { return false }
+                return model.moveChannel(source,to:channel.id)
+            }
     }
 
     private var main: some View {
@@ -238,10 +255,11 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.2 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.3 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
+        .sheet(isPresented: $showGuide) { EPGGuidePanel(model:model,recordings:recordings) }
         .sheet(isPresented: $showSources) { sourcesSheet }
         .sheet(isPresented: $showSettings) { settingsSheet }
         .sheet(isPresented: $showRecordings) { RecordingsPanel(center: recordings, channel: model.selectedChannel) }
@@ -251,7 +269,7 @@ struct ContentView: View {
             HStack {
                 Label("Lịch phát sóng", systemImage: "calendar.badge.clock").font(.subheadline.bold())
                 Spacer()
-                Button("Lịch đầy đủ") { showEPG = true }.buttonStyle(.bordered)
+                Button("Lịch đầy đủ") { showGuide = true }.buttonStyle(.bordered)
                 Button("Nhập XMLTV") { model.importEPGFile() }.buttonStyle(.bordered)
                 Button { model.speakProgramTitle() } label: { Label("Đọc tiêu đề", systemImage: "waveform") }
                     .buttonStyle(.bordered).disabled(model.selectedChannel == nil)
@@ -298,7 +316,10 @@ struct ContentView: View {
                 Spacer()
                 Button("Đóng") { showEPG = false }
             }
-            Text("Đã nhận \(model.programs.count) chương trình. Hỗ trợ XMLTV và gzip.")
+            Stepper("Lệch giờ: \(model.epgOffset) phút", value:$model.epgOffset, in:-720...720, step:15)
+                .onChange(of:model.epgOffset) { _ in model.persist() }
+            if let time = model.epgLoadedAt { Text("Cập nhật lần cuối: " + time.formatted()).font(.caption) }
+            Text("Đã nhận \(model.programs.count) chương trình. Hỗ trợ XMLTV và gzip; lưu EPG qua lần mở app.")
                 .font(.caption).foregroundStyle(.secondary)
         }.padding(24).frame(width: 560)
     }

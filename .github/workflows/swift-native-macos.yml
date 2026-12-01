@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(grep -Ec '^    func test[0-9]+' swift-native/Tests/IPTVCoreTests.swift)" -eq 26
+          test "$(grep -Ec '^    func test[0-9]+' swift-native/Tests/IPTVCoreTests.swift)" -eq 33
           if grep -RIE 'import (Tauri|Rust|Electron)|tauri::|axum::|nodeIntegration' swift-native/Sources; then
             echo 'Unexpected non-Swift runtime dependency'; exit 1
           fi
@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           cd swift-native
           xcrun swift build --configuration release --jobs 2
-      - name: Run 20 separate test suites (26 cases each)
+      - name: Run 20 separate test suites (33 cases each)
         shell: bash
         run: |
           set -euo pipefail
@@ -51,12 +51,12 @@ jobs:
             xcrun swift test --configuration release --jobs 2 > "dist/qa-round-$round.log" 2>&1 || {
               tail -100 "dist/qa-round-$round.log"; exit 1;
             }
-            if ! grep -Eq 'Executed 26 tests, with 0 failures' "dist/qa-round-$round.log"; then
+            if ! grep -Eq 'Executed 33 tests, with 0 failures' "dist/qa-round-$round.log"; then
               tail -70 "dist/qa-round-$round.log"; exit 1
             fi
             printf '%s\tpass\t%s\n' "$round" "$GITHUB_SHA" >> dist/QA20-ROUNDS.tsv
           done
-          echo '20 rounds complete, 520 individual core test invocations passed.'
+          echo '20 rounds complete, 660 individual core test invocations passed.'
       - name: Build DMG and SHA256
         shell: bash
         run: bash swift-native/scripts/build-mac.sh
@@ -89,6 +89,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: experiment/swift-native-macos
+          fetch-depth: 0
           persist-credentials: true
       - uses: actions/download-artifact@v4
         with:
@@ -107,7 +108,8 @@ jobs:
           SUM_ABS="$(realpath "$SUM")"
           (cd "$(dirname "$DMG")" && sha256sum --check "$SUM_ABS")
           awk -F '\t' '$2=="pass"{n++} END{printf "Verified %d QA rounds\\n",n;exit n==20?0:1}' "$QA"
-          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+          # Ignore release-only commits; reject builds of superseded application sources.
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- swift-native/Sources swift-native/Tests swift-native/Package.swift swift-native/scripts/build-mac.sh; then
             echo 'A newer source commit exists; retain the current downloadable DMG until its build passes.'
             exit 0
           fi

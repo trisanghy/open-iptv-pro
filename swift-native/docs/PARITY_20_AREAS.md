@@ -60,3 +60,11 @@ Further gaps outside the 20 audit rows include Smart Discovery, LAN proxy, exact
 - Add three deterministic watchdog XCTest cases (26 core tests total, 520 invocations if all 20 suites pass). These do not prove real-stream stall recovery or visual parity. Native build and actual GUI tests remain pending.
 - CI: do not cancel an active build for later source changes; skip publishing a superseded source build. The currently verified DMG stays available until a current build passes.
 - Still missing: full UI/theme parity, Cast, Supabase, live AI, codec/proxy support, rolling Timeshift and native end-to-end recording QA.
+
+## 0.3 — EPG, channel library and DVR scheduling from the guide (source increment)
+- Previous macOS 0.2 build 46693181910 succeeded: 23 core cases × 20 rounds, recorded in the published QA20-ROUNDS.tsv. This does not certify live TV recording or GUI parity.
+- Port Rust XMLTV display-name mapping, conservative film-title/episode extraction, indexed station lookup, manual channel mapping and time-offset correction. Ambiguous station aliases are not guessed.
+- EPG cache survives app restarts; cap decompressed XML and cache size. Native full-day schedule browser with channel/date/title filter, current-program progress, watch and schedule recording actions. Recording still needs FFmpeg; no background scheduling after app exits.
+- Persistent channel sorting (manual/name/group), drag/drop and context-menu reorder, per-channel favorite toggle without switching playback. EPG search uses per-station indexed windows.
+- Seven new core tests (33 total, 660 invocations if CI passes); native GUI and actual DVR execution are not yet verified. Remaining: full Rust UI and themes, live ASR/translation/TTS, Cast/Supabase, rolling Timeshift, proxy/codec support, full end-to-end QA.
+- Release check now ignores binary-only publication commits while rejecting newer application source revisions.

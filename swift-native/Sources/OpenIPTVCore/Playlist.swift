@@ -164,5 +164,8 @@ public struct IPTVLibraryData: Codable, Sendable {
     public var preferredTheme: String = "dark"
     public var disabledSourceIDs: Set<UUID>? = nil
     public var resumeOnLaunch: Bool? = nil
+    public var epgOffsetMinutes: Int? = nil
+    public var epgMappings: [String: String]? = nil
+    public var channelSort: String? = nil
     public init() {}
 }

@@ -11,7 +11,14 @@ final class LibraryModel: ObservableObject {
     @Published var selectedGroup = "Tất cả"
     @Published var selectedSource: UUID?
     @Published var favoritesOnly = false
-    @Published private(set) var programs: [IPTVProgram] = []
+    @Published private(set) var epgDocument = EPGDocument()
+    @Published var epgOffset = 0
+    @Published var channelSort = "manual"
+    private var epgIndex = EPGIndex(EPGDocument())
+    var programs: [IPTVProgram] { epgDocument.programs }
+    var epgStations: [String] { epgIndex.stationIDs }
+    var epgLoadedAt: Date? { programs.isEmpty ? nil : epgDocument.loadedAt }
+    private static var epgCacheURL: URL { storageURL.deletingLastPathComponent().appendingPathComponent("epg-v2.json") }
     @Published var working = false
     @Published var message = ""
     @Published var showError = false
@@ -38,6 +45,12 @@ final class LibraryModel: ObservableObject {
         darkMode = library.preferredTheme != "light"
         epgURL = library.lastEPGURL ?? ""
         resumeOnLaunch = library.resumeOnLaunch ?? false
+        epgOffset = max(-720, min(720, library.epgOffsetMinutes ?? 0))
+        channelSort = library.channelSort ?? "manual"
+        if let data = try? Data(contentsOf:Self.epgCacheURL), data.count <= 64 * 1024 * 1024,
+           let cached = try? JSONDecoder().decode(EPGDocument.self, from:data) {
+            epgDocument = cached; epgIndex = EPGIndex(cached)
+        }
         playerUpdates = player.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         if resumeOnLaunch { resumeLast() }
     }
@@ -52,17 +65,28 @@ final class LibraryModel: ObservableObject {
     var filteredChannels: [IPTVChannel] {
         let term = IPTVParser.folded(search)
         let enabled = Set(library.sources.filter { !(library.disabledSourceIDs ?? []).contains($0.id) }.flatMap(\.channelIDs))
-        let activePrograms = term.isEmpty ? [] : programs.filter { $0.stop > Date() && $0.start < Date().addingTimeInterval(86400) }
-        let titles = Dictionary(grouping: activePrograms, by: { IPTVParser.folded($0.channelID) })
+        let now = Date()
+        let activeEnd = now.addingTimeInterval(86400)
         let allowed: Set<String>? = selectedSource.flatMap { id in
             library.sources.first(where: { $0.id == id }).map { Set($0.channelIDs) }
         }
-        return library.channels.filter { c in
+        let matched = library.channels.filter { c in
             if !enabled.contains(c.id) { return false }
             if favoritesOnly && !library.favoriteIDs.contains(c.id) { return false }
             if selectedGroup != "Tất cả" && selectedGroup != c.group { return false }
             if let allowed, !allowed.contains(c.id) { return false }
-            return ChannelSearch.matches(term, channel: c, programs: (titles[IPTVParser.folded(c.tvgID)] ?? []).map(\.title))
+            if ChannelSearch.matches(term, channel: c) { return true }
+            return !term.isEmpty && ChannelSearch.matches(term, channel:c,
+                programs:epgIndex.schedule(for:c, manual:library.epgMappings?[c.id], offsetMinutes:epgOffset,
+                    from:now, to:activeEnd).map(\.title))
+        }
+        switch channelSort {
+        case "name": return matched.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case "group": return matched.sorted {
+            if $0.group == $1.group { return $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            return $0.group.localizedStandardCompare($1.group) == .orderedAscending
+        }
+        default: return matched
         }
     }
     var selectedChannel: IPTVChannel? { player.activeChannel }
@@ -71,6 +95,8 @@ final class LibraryModel: ObservableObject {
     func persist() {
         library.preferredTheme = darkMode ? "dark" : "light"
         library.resumeOnLaunch = resumeOnLaunch
+        library.epgOffsetMinutes = epgOffset
+        library.channelSort = channelSort
         let destination = Self.storageURL
         do {
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -90,10 +116,23 @@ final class LibraryModel: ObservableObject {
         select(channel)
     }
     func toggleFavorite() {
-        guard let id = selectedChannel?.id else { return }
-        if library.favoriteIDs.contains(id) { library.favoriteIDs.remove(id) }
-        else { library.favoriteIDs.insert(id) }
+        guard let channel = selectedChannel else { return }
+        toggleFavorite(channel)
+    }
+    func toggleFavorite(_ channel: IPTVChannel) {
+        if library.favoriteIDs.contains(channel.id) { library.favoriteIDs.remove(channel.id) }
+        else { library.favoriteIDs.insert(channel.id) }
         persist()
+    }
+    func moveChannel(_ id: String, to target: String) -> Bool {
+        guard channelSort == "manual" else { return false }
+        if ChannelOrder.move(&library.channels, from:id, to:target) { persist(); return true }
+        return false
+    }
+    func moveChannel(_ channel: IPTVChannel, by step: Int) {
+        let visible = filteredChannels
+        guard let index = visible.firstIndex(where: {$0.id == channel.id}), visible.indices.contains(index+step) else { return }
+        _ = moveChannel(channel.id, to:visible[index+step].id)
     }
     func cycleChannel(step: Int) {
         let list = filteredChannels
@@ -164,7 +203,7 @@ final class LibraryModel: ObservableObject {
         panel.title = "Chọn EPG XMLTV (.xml hoặc .gz)"
         panel.allowedFileTypes = ["xml", "xmltv", "gz"]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { programs = try EPGParser.parse(try readableXML(from: url))
+        do { try acceptEPG(EPGParser.parseDocument(try readableXML(from: url)))
             message = "Đã tải \(programs.count) chương trình EPG"
         } catch { fail("Lỗi EPG: \(error.localizedDescription)") }
     }
@@ -176,7 +215,15 @@ final class LibraryModel: ObservableObject {
         let output = Pipe(); proc.standardOutput = output
         proc.standardError = FileHandle.nullDevice
         try proc.run()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
+        // Bound decompressed size before allocating the full XML document.
+        var data = Data()
+        while let chunk = try output.fileHandleForReading.read(upToCount: 65536), !chunk.isEmpty {
+            if data.count + chunk.count > 35 * 1024 * 1024 {
+                proc.terminate(); output.fileHandleForReading.closeFile(); proc.waitUntilExit()
+                throw IPTVParseError.tooLarge
+            }
+            data.append(chunk)
+        }
         proc.waitUntilExit()
         if proc.terminationStatus != 0 { throw IPTVParseError.invalidText }
         return data
@@ -197,16 +244,40 @@ final class LibraryModel: ObservableObject {
                     defer { try? FileManager.default.removeItem(at: folder) }
                     let file = folder.appendingPathComponent("epg.xml.gz")
                     try data.write(to: file)
-                    programs = try EPGParser.parse(try readableXML(from: file))
-                } else { programs = try EPGParser.parse(data) }
+                    try acceptEPG(EPGParser.parseDocument(try readableXML(from:file)))
+                } else { try acceptEPG(EPGParser.parseDocument(data)) }
                 library.lastEPGURL = raw; persist()
                 message = "Đã tải \(programs.count) chương trình EPG"
             } catch { fail("Không tải được XMLTV (URL .gz cần tải file trước): \(error.localizedDescription)") }
             working = false
         }
     }
+    private func acceptEPG(_ document: EPGDocument) throws {
+        let data = try JSONEncoder().encode(document)
+        guard data.count <= 64 * 1024 * 1024 else { throw IPTVParseError.tooLarge }
+        let target = Self.epgCacheURL
+        try FileManager.default.createDirectory(at:target.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try data.write(to:target,options:.atomic)
+        epgIndex = EPGIndex(document); epgDocument = document
+    }
     func currentProgram(_ channel: IPTVChannel, now: Date = Date()) -> (IPTVProgram?, IPTVProgram?) {
-        EPGParser.currentAndNext(for: channel, programs: programs, now: now)
+        epgIndex.currentAndNext(for:channel,manual:library.epgMappings?[channel.id],offsetMinutes:epgOffset,now:now)
+    }
+    func guideSchedule(_ channel: IPTVChannel, day: Date) -> [IPTVProgram] {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for:day)
+        let end = calendar.date(byAdding:.day,value:1,to:start) ?? start.addingTimeInterval(86400)
+        return epgIndex.schedule(for:channel,manual:library.epgMappings?[channel.id],offsetMinutes:epgOffset,from:start,to:end)
+    }
+    func mapping(for channel: IPTVChannel) -> String { library.epgMappings?[channel.id] ?? "" }
+    func setMapping(_ id: String, for channel: IPTVChannel) {
+        var mappings = library.epgMappings ?? [:]
+        if id.isEmpty { mappings.removeValue(forKey:channel.id) }
+        else if epgStations.contains(id) { mappings[channel.id] = id }
+        library.epgMappings = mappings; persist()
+    }
+    func resolvedEPG(for channel: IPTVChannel) -> String? {
+        epgIndex.station(for:channel,manual:library.epgMappings?[channel.id])
     }
     func sourceEnabled(_ source: IPTVSource) -> Bool { !(library.disabledSourceIDs ?? []).contains(source.id) }
     func toggleSource(_ source: IPTVSource) {
@@ -267,6 +338,7 @@ final class LibraryModel: ObservableObject {
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             player.stop(); library = next; selectedSource = nil; selectedGroup = "Tất cả"
             darkMode = next.preferredTheme != "light"; resumeOnLaunch = next.resumeOnLaunch ?? false
+            epgOffset = max(-720,min(720,next.epgOffsetMinutes ?? 0)); channelSort = next.channelSort ?? "manual"
             persist(); message = "Đã khôi phục dữ liệu"
         } catch { fail("Không thể khôi phục: \(error.localizedDescription)") }
     }

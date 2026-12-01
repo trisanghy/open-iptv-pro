@@ -162,4 +162,70 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertFalse(watchdog.observe(waiting:true, now:120))
         XCTAssertTrue(watchdog.observe(waiting:true, now:132))
     }
+
+    func test27EPGDisplayNameMapping() throws {
+        let xml = """
+        <tv><channel id="custom-one"><display-name>VTV1 HD</display-name></channel>
+        <programme channel="custom-one" start="20261201190000 +0700" stop="20261201200000 +0700">
+        <title>Thời sự</title></programme></tv>
+        """
+        let doc = try EPGParser.parseDocument(Data(xml.utf8))
+        let index = EPGIndex(doc)
+        let c = IPTVChannel(name:"VTV1",group:"TV",url:"https://example.org")
+        XCTAssertEqual(index.station(for:c),"custom-one")
+    }
+    func test28EPGAmbiguousAliasAndManualMapping() {
+        let now = Date(), stop = now.addingTimeInterval(3600)
+        let doc = EPGDocument(programs:[
+            IPTVProgram(channelID:"one",start:now,stop:stop,title:"A"),
+            IPTVProgram(channelID:"two",start:now,stop:stop,title:"B")
+        ],aliases:["one":["VTV HD"],"two":["VTV"]])
+        let i = EPGIndex(doc), c = IPTVChannel(name:"VTV",group:"TV",url:"https://example.org")
+        XCTAssertNil(i.station(for:c))
+        XCTAssertEqual(i.station(for:c,manual:"two"),"two")
+    }
+    func test29EPGOffsetAndOverlappingWindow() {
+        let start = Date(timeIntervalSince1970:10000)
+        let doc = EPGDocument(programs:[IPTVProgram(channelID:"one",start:start,stop:start.addingTimeInterval(3600),title:"A")])
+        let i = EPGIndex(doc), c = IPTVChannel(name:"TV",group:"TV",url:"https://example.org",tvgID:"one")
+        let items = i.schedule(for:c,offsetMinutes:60,from:start.addingTimeInterval(4000),to:start.addingTimeInterval(5000))
+        XCTAssertEqual(items.count,1)
+        XCTAssertEqual(items.first?.start,start.addingTimeInterval(3600))
+    }
+    func test30EPGFilmTitleAndSubtitle() throws {
+        let xml = """
+        <tv><programme channel="one" start="20261201190000 +0700" stop="20261201200000 +0700">
+        <title>Phim truyện</title><sub-title>Tình yêu trong ngõ nhỏ - Tập 21</sub-title>
+        <desc>Nội dung tóm tắt. Không phải tên phim.</desc></programme></tv>
+        """
+        let doc = try EPGParser.parseDocument(Data(xml.utf8))
+        XCTAssertEqual(doc.programs.first?.title,"Phim truyện: Tình yêu trong ngõ nhỏ - Tập 21")
+        XCTAssertEqual(EPGDocument.detailedTitle("Phim truyện",description:"Đây là một câu. Đây là nội dung.",subtitle:""),"Phim truyện")
+    }
+    func test31EPGCacheRoundTrip() throws {
+        let now = Date()
+        let doc = EPGDocument(programs:[IPTVProgram(channelID:"one",start:now,stop:now.addingTimeInterval(60),title:"A")],aliases:["one":["VTV1"]])
+        let copy = try JSONDecoder().decode(EPGDocument.self,from:JSONEncoder().encode(doc))
+        XCTAssertEqual(copy.programs,doc.programs)
+        XCTAssertEqual(copy.aliases,doc.aliases)
+    }
+    func test32ManualChannelReorder() {
+        let a = IPTVChannel(name:"A",group:"1",url:"https://a.example")
+        let b = IPTVChannel(name:"B",group:"2",url:"https://b.example")
+        let c = IPTVChannel(name:"C",group:"1",url:"https://c.example")
+        var list = [a,b,c]
+        XCTAssertTrue(ChannelOrder.move(&list,from:a.id,to:c.id))
+        XCTAssertEqual(list.map(\.name),["B","C","A"])
+        XCTAssertTrue(ChannelOrder.move(&list,from:a.id,to:b.id))
+        XCTAssertEqual(list.map(\.name),["A","B","C"])
+        XCTAssertFalse(ChannelOrder.move(&list,from:"missing",to:c.id))
+    }
+    func test33LibraryGuideSettingsPersistence() throws {
+        var lib = IPTVLibraryData()
+        lib.epgOffsetMinutes = 60; lib.epgMappings = ["a":"one"]; lib.channelSort = "manual"
+        let copy = try JSONDecoder().decode(IPTVLibraryData.self,from:JSONEncoder().encode(lib))
+        XCTAssertEqual(copy.epgOffsetMinutes,60)
+        XCTAssertEqual(copy.epgMappings?["a"],"one")
+        XCTAssertEqual(copy.channelSort,"manual")
+    }
 }
