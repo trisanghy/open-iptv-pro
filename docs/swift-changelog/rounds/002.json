@@ -1,0 +1,21 @@
+{
+  "kind": "round",
+  "version": "0.2",
+  "date": "2026-12-01T16:36:16Z",
+  "sha": "959d0f2009eb491d993d9b9f4243246d6a7e6270",
+  "title": "Quản lý thư viện, sao lưu và DVR",
+  "status": "CI thành công",
+  "changes": [
+    "Nhập dữ liệu Rust .iptvbackup; bật/tắt nguồn, làm mới playlist, tìm gần đúng và theo EPG, XMLTV gzip.",
+    "DVR Swift sử dụng FFmpeg ngoài; chỉnh tỷ lệ khung hình, chuyển link và tua trong cửa sổ HLS."
+  ],
+  "tests": [
+    "Build 46693181910 thành công; 23 × 20 kiểm thử lõi."
+  ],
+  "gaps": [
+    "DVR thực tế cần FFmpeg; chưa có Timeshift bộ đệm đầy đủ hoặc kiểm thử GUI."
+  ],
+  "images": [],
+  "imageNote": "Chưa lưu ảnh chụp CI của bản 0.2.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46693181910"
+}

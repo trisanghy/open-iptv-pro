@@ -1,0 +1,93 @@
+# Swift Lab · Nhật ký phát triển
+
+[Trang HTML tương tác](index.html) · [Đối chiếu Rust](../../swift-native/docs/PARITY_20_AREAS.md) · [DMG công bố mới nhất](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/swift-native/releases/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
+
+## 0.3 — EPG nâng cao, sắp xếp kênh và lịch ghi hình
+
+2026-12-01T16:48:45Z · **CI đang chờ tại thời điểm ghi**
+
+[Commit 654248ce](https://github.com/trisanghy/open-iptv-pro/commit/654248ce369c5b75de41a96cd22591cde32c938e) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46695693117)
+
+**Thay đổi**
+
+- Lịch theo kênh/ngày, cache EPG, ánh xạ XMLTV tự động/thủ công, thông tin phim/số tập.
+- Hẹn ghi từ lịch, kéo thả kênh, sắp xếp và yêu thích từng kênh.
+
+**Kiểm thử**
+
+- 33 ca × 20 lượt được cấu hình; chưa có kết quả CI.
+
+**Còn thiếu**
+
+- Cần port AI trực tiếp, Cast, Supabase, Timeshift, proxy/codec và giao diện Rust.
+
+*Chưa có ảnh của revision 0.3.*
+
+## 0.2 · QA — Sửa chuyển link khi đứng hình
+
+2026-12-01T16:42:29Z · **CI đang chờ tại thời điểm ghi**
+
+[Commit 94de58a4](https://github.com/trisanghy/open-iptv-pro/commit/94de58a4288bddf903bfc8c7f0bdf08cd1d47445) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46694440543)
+
+**Thay đổi**
+
+- Watchdog theo đồng hồ độc lập, cập nhật trạng thái player và không tự phát nguồn đã tắt.
+
+**Kiểm thử**
+
+- 26 ca mỗi lượt được cấu hình; kết quả CI chưa xác nhận.
+
+**Còn thiếu**
+
+- Chưa xác minh video thực tế.
+
+*Đang chờ bản build tương ứng.*
+
+## 0.2 — Quản lý thư viện, sao lưu và DVR
+
+2026-12-01T16:36:16Z · **CI thành công**
+
+[Commit 959d0f20](https://github.com/trisanghy/open-iptv-pro/commit/959d0f2009eb491d993d9b9f4243246d6a7e6270) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46693181910)
+
+**Thay đổi**
+
+- Nhập dữ liệu Rust .iptvbackup; bật/tắt nguồn, làm mới playlist, tìm gần đúng và theo EPG, XMLTV gzip.
+- DVR Swift sử dụng FFmpeg ngoài; chỉnh tỷ lệ khung hình, chuyển link và tua trong cửa sổ HLS.
+
+**Kiểm thử**
+
+- Build 46693181910 thành công; 23 × 20 kiểm thử lõi.
+
+**Còn thiếu**
+
+- DVR thực tế cần FFmpeg; chưa có Timeshift bộ đệm đầy đủ hoặc kiểm thử GUI.
+
+*Chưa lưu ảnh chụp CI của bản 0.2.*
+
+## 0.1 — Bản SwiftUI native đầu tiên
+
+2026-12-01T16:05:25Z · **Đã build native**
+
+[Commit 2c89f7f4](https://github.com/trisanghy/open-iptv-pro/commit/2c89f7f499673fc6944d6eec168ff6da0866020f) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46686946929)
+
+**Thay đổi**
+
+- SwiftUI/AVKit độc lập, nhập M3U, yêu thích, XMLTV, tìm không dấu, chống sleep.
+
+**Kiểm thử**
+
+- Native build thành công, 20 × 20 kiểm thử lõi; bước phát hành ban đầu bị lỗi.
+
+**Còn thiếu**
+
+- Chưa đạt toàn bộ giao diện, AI, DVR, Timeshift, Cast và Supabase.
+
+*Không có ảnh CI lưu trữ đúng commit này.*
+
+---
+
+### Quy trình cập nhật
+
+Thêm JSON mới vào `rounds/` theo các ví dụ có sẵn. CI thêm `builds/`, ảnh PNG thật trong `screenshots/`. Chạy `python3 scripts/build-swift-changelog.py` để tạo lại HTML và README. Không ghi đè lịch sử.

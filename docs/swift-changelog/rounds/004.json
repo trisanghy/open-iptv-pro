@@ -1,0 +1,21 @@
+{
+  "kind": "round",
+  "version": "0.3",
+  "date": "2026-12-01T16:48:45Z",
+  "sha": "654248ce369c5b75de41a96cd22591cde32c938e",
+  "title": "EPG nâng cao, sắp xếp kênh và lịch ghi hình",
+  "status": "CI đang chờ tại thời điểm ghi",
+  "changes": [
+    "Lịch theo kênh/ngày, cache EPG, ánh xạ XMLTV tự động/thủ công, thông tin phim/số tập.",
+    "Hẹn ghi từ lịch, kéo thả kênh, sắp xếp và yêu thích từng kênh."
+  ],
+  "tests": [
+    "33 ca × 20 lượt được cấu hình; chưa có kết quả CI."
+  ],
+  "gaps": [
+    "Cần port AI trực tiếp, Cast, Supabase, Timeshift, proxy/codec và giao diện Rust."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh của revision 0.3.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46695693117"
+}

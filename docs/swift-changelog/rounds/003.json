@@ -1,0 +1,20 @@
+{
+  "kind": "round",
+  "version": "0.2 · QA",
+  "date": "2026-12-01T16:42:29Z",
+  "sha": "94de58a4288bddf903bfc8c7f0bdf08cd1d47445",
+  "title": "Sửa chuyển link khi đứng hình",
+  "status": "CI đang chờ tại thời điểm ghi",
+  "changes": [
+    "Watchdog theo đồng hồ độc lập, cập nhật trạng thái player và không tự phát nguồn đã tắt."
+  ],
+  "tests": [
+    "26 ca mỗi lượt được cấu hình; kết quả CI chưa xác nhận."
+  ],
+  "gaps": [
+    "Chưa xác minh video thực tế."
+  ],
+  "images": [],
+  "imageNote": "Đang chờ bản build tương ứng.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46694440543"
+}

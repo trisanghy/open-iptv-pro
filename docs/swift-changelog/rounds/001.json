@@ -1,0 +1,20 @@
+{
+  "kind": "round",
+  "version": "0.1",
+  "date": "2026-12-01T16:05:25Z",
+  "sha": "2c89f7f499673fc6944d6eec168ff6da0866020f",
+  "title": "Bản SwiftUI native đầu tiên",
+  "status": "Đã build native",
+  "changes": [
+    "SwiftUI/AVKit độc lập, nhập M3U, yêu thích, XMLTV, tìm không dấu, chống sleep."
+  ],
+  "tests": [
+    "Native build thành công, 20 × 20 kiểm thử lõi; bước phát hành ban đầu bị lỗi."
+  ],
+  "gaps": [
+    "Chưa đạt toàn bộ giao diện, AI, DVR, Timeshift, Cast và Supabase."
+  ],
+  "images": [],
+  "imageNote": "Không có ảnh CI lưu trữ đúng commit này.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46686946929"
+}
