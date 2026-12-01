@@ -1,0 +1,31 @@
+name: Publish already built Swift Lab DMG from verified artifact
+on:
+  push:
+    branches: [experiment/swift-native-macos]
+    paths: ['.github/workflows/swift-native-release-existing.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-verified:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: swift-native-mac-46686946929-1
+          run-id: 46686946929
+          github-token: ${{ github.token }}
+          path: swift-release
+      - name: Check DMG, SHA256 and 20 completed QA rounds
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd swift-release
+          test -s OpenIPTVPro-SwiftLab-mac-arm64.dmg
+          sha256sum --check SHA256SUMS-SWIFT.txt
+          awk -F '\t' 'NR>1 && $2=="pass" {n++} END {if(n!=20)exit 1}' QA20-ROUNDS.tsv
+          TAG=swift-lab-mac-46686946929-1
+          gh release create "$TAG" OpenIPTVPro-SwiftLab-mac-arm64.dmg SHA256SUMS-SWIFT.txt QA20-ROUNDS.tsv PARITY_20_AREAS.md --repo "$GITHUB_REPOSITORY" --target 2c89f7f499673fc6944d6eec168ff6da0866020f --title "Swift Lab native macOS 46686946929 (experimental)" --notes "Verified SwiftUI Apple Silicon DMG, core QA 20/20 rounds. Not full Rust parity; read PARITY_20_AREAS.md. Ad-hoc signed, not notarized." --prerelease --latest=false

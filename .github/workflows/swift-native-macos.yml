@@ -81,7 +81,7 @@ jobs:
           retention-days: 30
 
   publish:
-    name: Publish direct-download Swift Mac DMG prerelease
+    name: Publish verified Swift DMG prerelease
     needs: native-build
     runs-on: ubuntu-latest
     if: ${{ success() }}
@@ -91,7 +91,7 @@ jobs:
           pattern: swift-native-mac-${{ github.run_id }}-${{ github.run_attempt }}
           path: swift-release
           merge-multiple: true
-      - name: Verify downloadable .dmg and publish experimental release
+      - name: Validate artifact and publish direct DMG URL
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,10 +100,6 @@ jobs:
           cd swift-release
           test -s OpenIPTVPro-SwiftLab-mac-arm64.dmg
           sha256sum --check SHA256SUMS-SWIFT.txt
-          test "$(grep -c $'\\tpass\\t' QA20-ROUNDS.tsv)" -eq 20
+          awk -F '\t' 'NR>1 && $2=="pass" {n++} END {if(n!=20)exit 1}' QA20-ROUNDS.tsv
           TAG="swift-lab-mac-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" OpenIPTVPro-SwiftLab-mac-arm64.dmg SHA256SUMS-SWIFT.txt QA20-ROUNDS.tsv PARITY_20_AREAS.md \\
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \\
-            --title "Swift Lab native macOS build ${GITHUB_RUN_ID} (experimental)" \\
-            --notes "Native SwiftUI Apple Silicon DMG. Experimental and NOT 100% feature-equivalent to Rust/Tauri. Detailed gaps in PARITY_20_AREAS.md. Ad-hoc signed, not notarized. Core QA repeated 20 times; real-device playback and AI parity remain unverified." \\
-            --prerelease --latest=false
+          gh release create "$TAG" OpenIPTVPro-SwiftLab-mac-arm64.dmg SHA256SUMS-SWIFT.txt QA20-ROUNDS.tsv PARITY_20_AREAS.md --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Swift Lab native macOS ${GITHUB_RUN_ID} (experimental)" --notes "Native SwiftUI Apple Silicon DMG. Experimental; NOT yet 100% feature-equivalent to Rust/Tauri. See PARITY_20_AREAS.md for gaps. Ad-hoc signed, not notarized. 20 core QA rounds passed; live-device media/AI testing incomplete." --prerelease --latest=false
