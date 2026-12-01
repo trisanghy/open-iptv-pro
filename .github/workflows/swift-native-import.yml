@@ -4,7 +4,7 @@ on:
     branches:
       - experiment/swift-native-macos
     paths:
-      - '.source-staging/swift-native.tar.xz.b64'
+      - '.source-staging/READY'
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,7 +25,9 @@ jobs:
           python3 - <<'PY'
           import base64,io,lzma,os,pathlib,tarfile
           root=pathlib.Path('.').resolve()
-          blob=pathlib.Path('.source-staging/swift-native.tar.xz.b64').read_text().strip()
+          parts=sorted(pathlib.Path('.source-staging').glob('part-*.b64'))
+          assert len(parts)==9, f'Expected 9 source parts; got {len(parts)}'
+          blob=''.join(p.read_text().strip() for p in parts)
           compressed=base64.b64decode(blob,validate=True)
           with tarfile.open(fileobj=io.BytesIO(lzma.decompress(compressed)),mode='r:') as tar:
               members=tar.getmembers()
