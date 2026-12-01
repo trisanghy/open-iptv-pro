@@ -10,6 +10,7 @@
  const testTranslate=$('captionTestTranslate');
  if(!api?.captionStart||!caption||!translate||!status||!box||!video||!target)return;
  let activeId=0,currentURL='',busy=false,queued=false,lastTranslate=false,lastTarget='',lastDetected='';
+ let requestedModelId='',startingModelName='',runningModelName='';
  let installingPair='',failedPair='',lifecycle=0;
  const mediaActive=()=>!video.paused&&!video.ended&&!!video.currentSrc;
  const preference='rustlab:live-translate-target';
@@ -84,8 +85,13 @@
     engine:window.AISettings?.getEngine?.()||'auto',
     resourceMode:window.AISettings?.getMode?.()||'balanced'});
    if(!(caption.checked||translate.checked)||ticket!==lifecycle||!mediaActive()){await api.captionStop();return;}
+   if(requestedModelId&&result.modelId!==requestedModelId){
+    throw Error('Đã chọn '+requestedModelId+' nhưng phiên nhận diện đang dùng '+(result.modelId||'mô hình không rõ'));
+   }
    activeId=result.id;currentURL=actual;lastTranslate=translate.checked;lastTarget=selected;
-   setStatus(translate.checked?'Đang nhận diện ngôn ngữ → dịch '+(target.selectedOptions?.[0]?.textContent||selected)+'…':'Đang nghe để tạo phụ đề…');
+   startingModelName=String(result.modelName||result.modelId||'mô hình chưa xác định');
+   runningModelName='';
+   setStatus('Đang khởi động '+startingModelName+' · chờ cụm lời nói để xác nhận mô hình chạy thực tế…');
   }catch(e){
    activeId=0;currentURL='';
    if(ticket!==lifecycle||!mediaActive())return;
@@ -214,6 +220,14 @@
  window.OpenIPTVCaptionSpeechSession=e=>!!activeId&&e?.id===activeId&&mediaActive()&&currentURL===preferredURL()&&lastTranslate===translate.checked&&(!translate.checked||lastTarget===target.value);
  if(api.captionOnEvent)api.captionOnEvent(e=>{
   if(!e||!activeId||e.id!==activeId||!mediaActive())return;
+  if(e.type==='model-applied'){
+   const name=String(e.modelName||e.modelId||'mô hình chưa rõ');
+   runningModelName=name;
+   setStatus('Đang chạy '+name+' · '+(e.modelEngine||'nhận diện offline')+' · Silero VAD');
+   window.dispatchEvent(new CustomEvent('rustlab:asr-runtime-applied',{
+    detail:{id:e.modelId,name,engine:e.modelEngine,sessionId:e.id}
+   }));
+  }
   if(e.type==='segment'){
    lastDetected=String(e.sourceLanguage||'');
    status.dataset.sourceLanguage=lastDetected;
@@ -224,7 +238,7 @@
    document.dispatchEvent(new CustomEvent('rustlab:caption-segment',{detail:{text:e.text,originalText:e.originalText,translated:e.translated,language:e.language,sourceLanguage:e.sourceLanguage}}));
    setStatus(e.route==='same'&&translate.checked?'Đang nói tiếng '+lastDetected+' · không cần dịch':
     e.translated?'Live Translate · '+lastDetected+' → '+(e.target||target.value)+' ('+(e.route||'offline')+')':
-    'Live Caption · '+lastDetected);
+    'Live Caption · '+lastDetected+(runningModelName?' · '+runningModelName:''));
   }
   if(e.type==='needs-model'){
    const engine=window.AISettings?.getEngine?.()||'auto';
@@ -248,7 +262,10 @@
     setStatus('Cài bộ dịch '+key+' lỗi: '+String(err.message||err).slice(0,110),true);
    });
   }
-  if(e.type==='status')setStatus(e.message||'');
+  if(e.type==='status'){
+   if(e.modelName)runningModelName=String(e.modelName);
+   setStatus(e.message||'');
+  }
   if(e.type==='error'){activeId=0;setStatus(e.message||'Lỗi nhận diện',true);}
   if(e.type==='stopped'&&e.id===activeId)activeId=0;
  });
@@ -260,7 +277,10 @@
  window.addEventListener('rustlab:ai-settings-changed',()=>{if(translate.checked)void reconcile(true);});
  // The ASR loop snapshots the model on caption:start. Hot-swap the recognition
  // session only, preserving the player, the desktop app and selected voice.
- window.addEventListener('rustlab:caption-model-changed',()=>{
+ window.addEventListener('rustlab:caption-model-changed',event=>{
+  requestedModelId=String(event?.detail?.id||'');
+  startingModelName=String(event?.detail?.name||'');
+  runningModelName='';
   lastDetected='';
   if(caption.checked||translate.checked)void reconcile(true);
   else void refreshState();
