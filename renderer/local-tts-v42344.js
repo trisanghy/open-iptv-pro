@@ -183,12 +183,12 @@
  // Only the most recent NOT-YET-PLAYED subtitle is kept, to avoid old backlogs.
  const speechQueue=window.OpenIPTVSpeechQueue.createSpeechQueue({
   // Prioritize fresh live subtitles to reduce audible speech lag.
-  maxPendingAgeMs:14000,
-  maxSynthAgeMs:12000,
+  maxPendingAgeMs:60000,
+  maxSynthAgeMs:60000,
   notify:message=>{if(enabled)status(message);},
   synthesize:async payload=>{
    if(!enabled||source()!==payload.streamUrl||!mediaActive())throw Error('Video không còn phát');
-   const chunks=window.OpenIPTVTTSChunks?.split?.(payload.text,{first:58,rest:105,max:360})||[payload.text.slice(0,360)];
+   const chunks=window.OpenIPTVTtsProsody?.splitLive?.(payload.text)||window.OpenIPTVTTSChunks?.split?.(payload.text,{max:360})||[payload.text.slice(0,360)];
    if(!chunks.length)throw Error('Câu phụ đề trống');
    // Live Translate has ALREADY produced target-language text. Do not run a
    // second expensive Argos / MLX translation inside the voice worker.
@@ -345,7 +345,11 @@
   resetPlayback({stopSynthesis:false});
   void previewCoordinator.run({language:target.value,voiceId:voice.value});
  });
- window.addEventListener('openiptv:ai-translate-settings-changed',()=>{
+ window.addEventListener('rustlab:caption-model-changed',()=>{
+   resetPlayback();recentLines.clear();
+   if(enabled)status('Đã đổi mô hình nhận diện · chờ phụ đề mới');
+  });
+  window.addEventListener('openiptv:ai-translate-settings-changed',()=>{
   resetForModelChange();
   if(enabled)status('Đã đổi mô hình dịch · chờ phụ đề mới để đọc');
  });
@@ -386,8 +390,8 @@
    sequence:number,lang:target.value,voiceId:voice.value,streamUrl:source()};
   const wasBusy=speechQueue.status();
   speechQueue.enqueue(payload);
-  if(wasBusy.playing)status('Đang đọc hết câu hiện tại · đã cập nhật câu chờ');
-  else if(wasBusy.busy)status('Đang tổng hợp giọng · ưu tiên phụ đề mới nhất');
+  if(wasBusy.playing)status('Đang đọc · '+speechQueue.status().pendingCount+' câu đang chờ theo thứ tự');
+  else if(wasBusy.busy)status('Đang tổng hợp giọng · '+speechQueue.status().pendingCount+' câu đang chờ');
  });
  document.addEventListener('openiptv:media-info',updateSession);
  const haltSpeech=()=>{
