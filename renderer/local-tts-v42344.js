@@ -6,8 +6,10 @@
  const voice=$('liveTtsVoice'),preview=$('liveTtsVoicePreview'),speed=$('liveTtsSpeed');
  const captions=$('liveCaptionToggle'),translate=$('liveTranslateToggle'),output=$('liveCaptionOutput');
  if(!toggle||!target||!duck||!install||!info||!api?.ttsStatus||!video)return;
- let enabled=false,playing=null,previewAudio=null,taskId=0,busy=false,queued='',sourceId='',ducked=false,baseVolume=0.8,validSession=0,previewInFlight=false,previewTicket=0,releasePlayback=null;
- const recentSpeech=new Map(),DEDUP_MS=45000;
+ let enabled=false,playing=null,previewAudio=null,taskId=0,busy=false,queued=[],sourceId='',ducked=false,baseVolume=0.8,validSession=0,previewInFlight=false,previewTicket=0,releasePlayback=null;
+ const recentSpeech=new Map(),DEDUP_MS=18000;
+ const MAX_PENDING_SPEECH=12, STALE_SPEECH_MS=60000;
+ let droppedSpeech=0;
  const bounded=async(promise,ms)=>{let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Quá thời gian tổng hợp giọng')),ms);})]);}finally{clearTimeout(timer);}};
  const playbackSpeed=()=>{const n=Number(speed?.value||1);return Number.isFinite(n)?Math.max(.6,Math.min(2,n)):1;};
  if(speed){try{const saved=localStorage.getItem('rustlab-tts-speed-v23-4');if([...speed.options].some(o=>o.value===saved))speed.value=saved;}catch{}}
@@ -21,7 +23,7 @@
   const now=Date.now();
   for(const [old,t] of recentSpeech){if(now-t>DEDUP_MS)recentSpeech.delete(old);}
   for(const [old,t] of recentSpeech){
-   if(old===key||(now-t<18000&&Math.min(old.length,key.length)>=18&&
+   if(old===key||(now-t<10000&&Math.min(old.length,key.length)>=18&&
       (old.includes(key)||key.includes(old))))return false;
   }
   recentSpeech.set(key,now);
@@ -75,8 +77,26 @@
  video.addEventListener('playing',()=>{if(enabled)status('Đang chờ phụ đề để đọc giọng dịch…');});
  video.addEventListener('playing',()=>{if(enabled)applyDuck();});
  video.addEventListener('loadedmetadata',()=>{if(enabled)applyDuck();});
+ function enqueueSpeech(payload){
+  if(queued.length>=MAX_PENDING_SPEECH){
+   queued.shift();droppedSpeech++;
+   status('TTS không theo kịp chương trình · đã bỏ '+droppedSpeech+' câu cũ; chọn giọng nhẹ hơn để giảm mất lời.');
+  }
+  queued.push(payload);
+ }
+ function playQueued(){
+  if(!enabled||video.paused||video.ended||busy||playing||previewInFlight||previewAudio)return;
+  while(queued.length){
+   const next=queued.shift();
+   if(next.enqueuedAt&&Date.now()-next.enqueuedAt>STALE_SPEECH_MS){
+    droppedSpeech++;continue;
+   }
+   void speak(next);return;
+  }
+  if(droppedSpeech)status('TTS đã bỏ '+droppedSpeech+' câu quá cũ để giữ đồng bộ với TV.');
+ }
  function resetPlayback(){
-  taskId++;previewTicket++;previewInFlight=false;queued='';busy=false;
+  taskId++;previewTicket++;previewInFlight=false;queued.length=0;busy=false;droppedSpeech=0;
   if(releasePlayback){const done=releasePlayback;releasePlayback=null;done();}
   ttsEvent('tts-end');
   const audio=playing;playing=null;
@@ -101,7 +121,7 @@
   if(!captions?.checked&&!translate?.checked&&captions){captions.checked=true;captions.dispatchEvent(new Event('change',{bubbles:true}));}
  }
  async function speak(input){
-  if(!enabled||video.paused||video.ended||busy||playing||previewInFlight||previewAudio||!input||input.enqueuedAt&&Date.now()-input.enqueuedAt>12000)return;
+  if(!enabled||video.paused||video.ended||busy||playing||previewInFlight||previewAudio||!input||input.enqueuedAt&&Date.now()-input.enqueuedAt>STALE_SPEECH_MS)return;
   const payload=typeof input==='string'?{text:input,sourceLanguage:'en'}:input;
   const text=String(payload.text||'').trim();if(!text)return;
   const chunks=speechChunks(text.slice(0,900));if(!chunks.length)return;
@@ -118,7 +138,6 @@
    }),45000);
    for(let i=0;i<chunks.length;i++){
     if(!enabled||video.paused||video.ended||generation!==taskId||source()!==src)break;
-    if(i>0&&queued)break; // New subtitle wins over an old phrase's remaining chunks.
     const chunk=chunks[i];
     // While speech audio plays, render the NEXT WAV concurrently to avoid
     // pauses between words. A new subtitle always wins over old unfinished work.
@@ -147,7 +166,7 @@
      applyDuck();
      audio.play().then(()=>{
       if(generation!==taskId||video.paused||video.ended){done();return;}
-      if(i+1<chunks.length&&!queued){
+      if(i+1<chunks.length){
        nextAudioResult=synthesizeChunk(chunks[i+1]).then(
         value=>({ok:true,value}),error=>({ok:false,error}));
       }
@@ -164,9 +183,7 @@
   }finally{
    if(generation===taskId){
     busy=false;
-    if(enabled&&!video.paused&&!video.ended&&!playing&&!previewAudio&&!previewInFlight&&queued){
-     const next=queued;queued='';void speak(next);
-    }
+    playQueued();
    }
   }
  }
@@ -203,12 +220,12 @@
    if(!data?.audioBase64||data.mime!=='audio/wav')throw Error('Không có âm thanh nghe thử');
    const audio=new Audio('data:audio/wav;base64,'+data.audioBase64);
    previewAudio=audio;audio.playbackRate=playbackSpeed();
-   audio.addEventListener('ended',()=>{if(previewAudio!==audio)return;previewAudio=null;if(enabled&&queued){const next=queued;queued='';void speak(next);}},{once:true});
+   audio.addEventListener('ended',()=>{if(previewAudio!==audio)return;previewAudio=null;if(enabled)playQueued();},{once:true});
    audio.addEventListener('error',()=>{if(previewAudio!==audio)return;previewAudio=null;if(enabled&&queued){const next=queued;queued='';void speak(next);}},{once:true});
    await audio.play();
    status('Đang nghe thử '+(voice.selectedOptions?.[0]?.textContent||'giọng Việt'));
   }catch(e){if(ticket===previewTicket){try{void api.ttsStop?.();}catch{}if(previewAudio){try{previewAudio.pause();}catch{}previewAudio=null;}status('Nghe thử lỗi: '+String(e.message||e).slice(0,125));}}
-  finally{if(ticket===previewTicket){previewInFlight=false;preview.disabled=false;if(enabled&&!previewAudio&&queued){const next=queued;queued='';void speak(next);}}}
+  finally{if(ticket===previewTicket){previewInFlight=false;preview.disabled=false;if(enabled&&!previewAudio)playQueued();}}
  });
  install.addEventListener('click',async()=>{
   if(install.disabled)return;
@@ -258,7 +275,7 @@
   if(!text||!sourceLanguage)return;
   if(!acceptSpeech(sourceLanguage+' '+text))return;
   const payload={text,sourceLanguage,englishFallbackText:direct?'':englishFallback,originalText:original,enqueuedAt:Date.now()};
-  if(busy||playing||previewInFlight||previewAudio){queued=payload;return;}
+  if(busy||playing||previewInFlight||previewAudio){enqueueSpeech(payload);return;}
   void speak(payload);
  });
  const captionModeChanged=()=>{
