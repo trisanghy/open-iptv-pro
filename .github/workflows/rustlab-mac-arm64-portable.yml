@@ -72,7 +72,13 @@ jobs:
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent "$APP" dist/OpenIPTVPro-RustLab-mac-arm64.app.zip
           test -s dist/OpenIPTVPro-RustLab-mac-arm64.app.zip
-          (cd dist && shasum -a 256 OpenIPTVPro-RustLab-mac-arm64.app.zip > SHA256SUMS-MAC.txt)
+          # Also produce a conventional macOS installer image, without changing Stable.
+          DMG_ROOT="$(mktemp -d "$RUNNER_TEMP/rustlab-dmg.XXXXXX")"
+          ditto "$APP" "$DMG_ROOT/$(basename "$APP")"
+          hdiutil create -quiet -volname "Open IPTV Pro Rust Lab" -srcfolder "$DMG_ROOT" -ov -format UDZO dist/OpenIPTVPro-RustLab-mac-arm64.dmg
+          test -s dist/OpenIPTVPro-RustLab-mac-arm64.dmg
+          rm -rf -- "$DMG_ROOT"
+          (cd dist && shasum -a 256 OpenIPTVPro-RustLab-mac-arm64.app.zip OpenIPTVPro-RustLab-mac-arm64.dmg > SHA256SUMS-MAC.txt)
           printf "Rust Lab version: %s\nCommit: %s\nBranch: %s\nArchitecture: arm64\nSignature: unsigned experimental build\n" \
             "$(node -p 'require("./package.json").version')" "$GITHUB_SHA" "$GITHUB_REF_NAME" > dist/BUILD-INFO.txt
           ls -lh dist/
@@ -92,8 +98,8 @@ jobs:
           TAG="rust-lab-mac-portable-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           VERSION="$(node -p 'require("./package.json").version')"
           gh release create "$TAG" \
-            dist/OpenIPTVPro-RustLab-mac-arm64.app.zip dist/SHA256SUMS-MAC.txt dist/BUILD-INFO.txt \
+            dist/OpenIPTVPro-RustLab-mac-arm64.app.zip dist/OpenIPTVPro-RustLab-mac-arm64.dmg dist/SHA256SUMS-MAC.txt dist/BUILD-INFO.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Rust Lab ${VERSION} - Mac Apple Silicon temporary app" \
-            --notes "Experimental unsigned arm64 Mac .app ZIP, verified by SHA-256. Built from experiment/rust-tauri-v2 at commit ${GITHUB_SHA}. Does not modify main or replace Stable. Use scripts/RUN_RUSTLAB_MAC_LATEST_TEMP.sh for one-time launch and automatic app cleanup." \
+            --notes "Experimental unsigned arm64 Mac .app ZIP and DMG, verified by SHA-256. Built from experiment/rust-tauri-v2 at commit ${GITHUB_SHA}. Does not modify main or replace Stable. Use scripts/RUN_RUSTLAB_MAC_LATEST_TEMP.sh for one-time launch and automatic app cleanup." \
             --prerelease --latest=false
