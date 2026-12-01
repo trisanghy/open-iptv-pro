@@ -1,6 +1,6 @@
 //! Electron preload -> Tauri IPC compatibility. The frontend still calls
 //! window.streamleaf.*; all implemented native operations run in Rust.
-use crate::{AppState,stream,smart,backup,recordings,compat,primary_store,link_checker,local_ai,safe_network,video_enhance};
+use crate::{AppState,stream,smart,backup,recordings,compat,primary_store,link_checker,local_ai,safe_network,video_enhance,power_inhibit};
 use std::{sync::Arc,fs,path::PathBuf};
 use tauri::{AppHandle,State};
 use tauri_plugin_dialog::DialogExt;
@@ -133,7 +133,7 @@ async fn epg_import(app:AppHandle)->Result<Value,String>{
 fn version_status()->Value{json!({"phase":"disabled","message":"Nhánh thử nghiệm Tauri độc lập: đã tắt cập nhật từ bản Electron chính.","mode":"manual","progress":0})}
 
 #[tauri::command]
-pub async fn bridge(app:AppHandle,state:State<'_,Arc<AppState>>,local_ai_state:State<'_,Arc<local_ai::LocalAi>>,op:String,args:Vec<Value>)->Result<Value,String>{
+pub async fn bridge(app:AppHandle,state:State<'_,Arc<AppState>>,local_ai_state:State<'_,Arc<local_ai::LocalAi>>,power:State<'_,power_inhibit::PowerInhibit>,op:String,args:Vec<Value>)->Result<Value,String>{
  let s=state.inner();
  let ai=local_ai_state.inner();
  match op.as_str() {
@@ -141,6 +141,7 @@ pub async fn bridge(app:AppHandle,state:State<'_,Arc<AppState>>,local_ai_state:S
    "ffmpegExists":s.ffmpeg.is_some(),"snapshotBase":format!("http://127.0.0.1:{}/snapshot?key={}&file=",s.port,s.secret),
    "version":"4.23.17-tauri.23.8.2","runtime":"tauri2-rust"})),
   // v20: Native, local-only AI services from Electron v4.23.45 feature port.
+  "power:playback"=>Ok(json!({"active":power.set(item(&args,0).as_bool().unwrap_or(false))?})),
   "caption:status"=>Ok(local_ai::caption_status(ai)),
   "caption:modelCatalog"=>Ok(local_ai::caption_model_catalog(ai)),
   "caption:installModel"=>local_ai::caption_install_model(app.clone(),ai.clone(),text(&args,0)?).await,

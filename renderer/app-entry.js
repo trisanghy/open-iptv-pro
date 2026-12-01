@@ -4,7 +4,7 @@
  try{await window.IPTVPrimaryPersistence.ready;}
  catch(error){console.error('Storage bootstrap failed:',error);}
  const modules=[
-  'video-source-aspect-v17.js','app.js','auto-pip-v42363.js','features.js','advanced.js','collector.js',
+  'video-source-aspect-v17.js','app.js','playback-awake-v1.js','auto-pip-v42363.js','features.js','advanced.js','collector.js',
   'doctor-v2.js','smart-discovery-ui.js','doctor-v3.js','backup-ui.js',
   'dvr-ui.js','settings-ui.js','ui-style.js','theme-stage.js','player-ux.js','fullscreen-panels.js','fullscreen-web-parity-v23-8-59.js',
   'rust-ai-preferences-v23-8-4.js','live-captions-v42343.js','tts-natural-prosody-v23-8-143.js','local-tts-v42344.js','whisper-auto-v42345.js','local-ai-install-progress-v23-8-87.js',
