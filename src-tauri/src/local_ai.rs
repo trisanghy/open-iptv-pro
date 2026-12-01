@@ -441,11 +441,17 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
   let wav=dir.join("speech.wav");let mut errors=0;
   // Continuous FFmpeg PCM capture and 800ms Silero speech-boundary detector.
   // Whisper and optional translation process complete utterances independently.
-  let (speech_tx,mut speech_rx)=tokio::sync::mpsc::channel(3);
+  let (speech_tx,mut speech_rx)=tokio::sync::mpsc::channel(12);
   let _capture_guard=AbortOnDrop(tokio::spawn(speech_vad::capture_source(ffmpeg,src,speech_tx,app.clone(),id)));
   let mut previous_model=String::new();
   let mut onnx_worker:Option<OnnxAsrWorker>=None;
   while let Some(pcm)=speech_rx.recv().await {
+   // Report backlog instead of silently swallowing missing captions.
+   let backlog=speech_rx.len();
+   if backlog>=6 {
+    let _=app.emit("caption:event",json!({"type":"status","id":id,
+      "message":format!("Bộ nhận diện chậm hơn luồng TV: {backlog} cụm âm thanh đang chờ xử lý.")}));
+   }
    // Every completed utterance uses the current model, even if UI restart is missed.
    let (runtime_bin,runtime_model)=caption_files(&ai_clone);
    let Some(model)=runtime_model else {
