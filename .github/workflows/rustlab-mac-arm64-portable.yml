@@ -52,6 +52,7 @@ jobs:
         shell: bash
         run: |
           node --test \
+            tests/tauri-whisper-vad-v23-8-144.test.cjs \
             tests/tauri-tts-prosody-v23-8-143.test.cjs \
             tests/tauri-tts-realtime-v23-8-8.test.cjs \
             tests/tauri-caption-tts-lowlatency-v23-8-11.test.cjs \

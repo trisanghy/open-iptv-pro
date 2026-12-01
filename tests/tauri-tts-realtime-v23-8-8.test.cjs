@@ -1,9 +1,10 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
-test('Whisper samples audio in 10-second windows and keeps 4 CPU threads',()=>{
+test('Whisper consumes Silero speech boundaries from continuous PCM and keeps 4 CPU threads',()=>{
  const src=read('src-tauri/src/local_ai.rs');
- assert.ok(src.includes('"pcm_s16le","-t","10"'));
+ assert.ok(src.includes("speech_vad::capture_source(ffmpeg,src,speech_tx,app.clone(),id)"));
+ assert.ok(!src.includes('"pcm_s16le","-t","10"'));
  assert.ok(src.includes('"-nt","-np","-t","4","-oj","-of"'));
 });
 test('VieNeu worker is preloaded without downloading and reused for successive phrases',()=>{
