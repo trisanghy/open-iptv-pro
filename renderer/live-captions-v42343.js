@@ -18,7 +18,7 @@
  }catch{}
  if(!lang.value||!Object.hasOwn(LANGUAGE_NAMES,lang.value))lang.value='vi';
  let activeId=0,activeUrl='',activeSignature='',busy=false,queued=false,epoch=0,track=null,oldCue=null;
- let lastError='',lastLang=lang.value,lastTranslationFailureAt=0,lastShownSequence=0;
+ let lastError='',lastLang=lang.value,lastTranslationFailureAt=0,lastShownSequence=0,requestedModelId='';
  const message=(s,isError=false)=>{
   status.textContent=String(s||'').slice(0,200);
   status.title=status.textContent;
@@ -119,7 +119,12 @@
     await api.captionStop();
     return;
    }
+   if(requestedModelId&&res?.modelId!==requestedModelId){
+    await api.captionStop();
+    throw Error('Đã chọn '+requestedModelId+' nhưng phiên nhận diện đang dùng '+(res?.modelName||'mô hình khác'));
+   }
    activeId=res?.id||0;activeUrl=url;activeSignature=signature();lastLang='';lastShownSequence=0;
+   message('Đang khởi động '+(res?.modelName||'mô hình nhận diện')+' · chờ câu đầu để xác nhận');
    message(translate.checked?'Đang xác định ngôn ngữ → ưu tiên dịch trực tiếp '+LANGUAGE_NAMES[lang.value]:'Đang nghe để tạo phụ đề…');
   }catch(e){
    // Don't silently untick user's choices. Show reason with retry.
@@ -212,16 +217,20 @@
   // A running FFmpeg/Whisper worker can finish an old 10s window after Pause.
   // Never resurrect captions while the actual video element isn't playing.
   if(!mediaActive()){clearOutput();return;}
+  if(ev.type==='model-applied'){
+   message('Đang chạy thực tế: '+(ev.modelName||ev.modelId)+' · '+(ev.modelEngine||'offline'));
+   window.dispatchEvent(new CustomEvent('rustlab:asr-runtime-applied',{detail:{id:ev.modelId,name:ev.modelName,engine:ev.modelEngine}}));
+  }
   if(ev.type==='segment'){
    const order=Number(ev.sequence)||0;
-   if(order&&order<lastShownSequence)return;
+   if(order&&order<lastShownSequence&&(!translate.checked||ev.translated))return;
    if(translate.checked){
     const target=lang.value;
     // Whisper's raw/interim segments drive audio but are never shown to viewers.
     if(!ev.translated||ev.language!==target){
      if(order&&order>lastShownSequence){
-      lastShownSequence=order;
-      clearOutput();
+      // Show early original, but do not consume the final translated sequence.
+      outputWords(ev.text,ev.sourceLanguage||'auto',false);
      }
      return;
     }
@@ -276,6 +285,10 @@
   else if(activeId)void stopCurrent();
  },1600);
  window.addEventListener('openiptv:ai-translate-settings-changed',()=>{if(translate.checked)void reconcile(true);});
+ window.addEventListener('rustlab:caption-model-changed',event=>{
+  requestedModelId=String(event?.detail?.id||'');lastShownSequence=0;
+  if(caption.checked||translate.checked)void reconcile(true);
+ });
  window.addEventListener('pagehide',()=>{
   clearStall();
   clearInterval(sourceWatcher);
