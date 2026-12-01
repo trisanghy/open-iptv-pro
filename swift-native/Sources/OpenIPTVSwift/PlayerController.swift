@@ -10,6 +10,12 @@ final class PlayerController: ObservableObject {
     @Published private(set) var status = "Chưa phát"
     @Published private(set) var isPlaying = false
     @Published private(set) var activeURL = ""
+    @Published var fit = "contain"
+    @Published var muted = false { didSet { player.isMuted = muted } }
+    @Published private(set) var seekableDuration: Double = 0
+    private var clock: Any?
+    private var intentToPlay = false
+    private var waitingSince: Date?
     @Published var volume: Double = 0.8 {
         didSet { player.volume = Float(volume) }
     }
@@ -30,10 +36,37 @@ final class PlayerController: ObservableObject {
                 else if self?.activeChannel != nil { self?.status = "Đã tạm dừng" }
             }
         }
+        clock = player.addPeriodicTimeObserver(forInterval:CMTime(seconds:1,preferredTimescale:600),queue:.main) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+    }
+
+    private func tick() {
+        seekableDuration = player.currentItem?.seekableTimeRanges.last.map { CMTimeGetSeconds($0.timeRangeValue.duration) } ?? 0
+        if !seekableDuration.isFinite { seekableDuration = 0 }
+        guard intentToPlay, activeChannel != nil else { waitingSince = nil; return }
+        if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+            if waitingSince == nil { waitingSince = Date() }
+            if let since = waitingSince, Date().timeIntervalSince(since) > 12 { waitingSince = nil; nextAlternate() }
+        } else { waitingSince = nil }
+    }
+
+    func seekBack(_ seconds: Double) {
+        guard let range = player.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return }
+        let current = CMTimeGetSeconds(player.currentTime())
+        let first = CMTimeGetSeconds(range.start)
+        let last = CMTimeGetSeconds(CMTimeRangeGetEnd(range))
+        guard current.isFinite, first.isFinite, last.isFinite else { return }
+        player.seek(to: CMTime(seconds:min(last,max(first,current-seconds)),preferredTimescale:600))
+    }
+    func jumpLive() {
+        guard let range = player.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return }
+        player.seek(to:CMTimeRangeGetEnd(range)); intentToPlay = true; player.play()
     }
 
     func play(_ channel: IPTVChannel) {
         activeChannel = channel
+        intentToPlay = true; waitingSince = nil
         currentCandidateIndex = 0
         openCandidate()
     }
@@ -52,7 +85,7 @@ final class PlayerController: ObservableObject {
         itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
-                if item.status == .failed { self.nextAlternate() }
+                if self.player.currentItem === item && item.status == .failed && self.intentToPlay { self.nextAlternate() }
             }
         }
         player.replaceCurrentItem(with: item)
@@ -65,16 +98,17 @@ final class PlayerController: ObservableObject {
             openCandidate()
         } else {
             status = "Luồng này không phát được bằng AVPlayer (có thể thiếu codec hoặc DASH)."
-            player.pause(); awake.active(false)
+            intentToPlay = false; player.pause(); awake.active(false)
         }
     }
-    func toggle() { isPlaying ? player.pause() : player.play() }
+    func toggle() { intentToPlay.toggle(); waitingSince = nil; if intentToPlay { player.play() } else { player.pause() } }
     func stop() {
+        intentToPlay = false; waitingSince = nil
         player.pause(); player.replaceCurrentItem(with: nil)
         activeChannel = nil; activeURL = ""; status = "Đã dừng"
         awake.active(false)
     }
-    deinit { awake.active(false) }
+    deinit { if let clock { player.removeTimeObserver(clock) }; awake.active(false) }
 }
 
 private final class PlaybackAwakeAssertion {
@@ -108,5 +142,6 @@ struct NativeVideoPlayer: NSViewRepresentable {
     }
     func updateNSView(_ view: AVPlayerView, context: Context) {
         if view.player !== controller.player { view.player = controller.player }
+        view.videoGravity = controller.fit == "fill" ? .resizeAspectFill : controller.fit == "stretch" ? .resize : .resizeAspect
     }
 }

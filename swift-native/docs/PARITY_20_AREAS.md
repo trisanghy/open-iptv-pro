@@ -51,3 +51,5 @@ Further gaps outside the 20 audit rows include Smart Discovery, LAN proxy, exact
 - Swift JSON backup export/restore, source toggles and refresh preserving name-based favorites, optional startup resume.
 - Remote gzip EPG, program-aware search with simple one-edit tolerance, programme description and HTTP HEAD diagnostics (not playback verification).
 - 23 core tests per round. Remaining gaps: actual live AI, full Rust theme/UI, Cast/cloud, recording/timeshift and extended codecs. Do not claim full parity.
+
+- 0.2 additional increment: native Swift DVR scheduling/recording via external FFmpeg, persisted jobs and file picker, single active job; requires FFmpeg and open app. Native AVPlayer seekable-window rewind and return to live (NOT full Rust rolling timeshift), video gravity, mute, volume, alternate-link watchdog. Native UI compilation and real recording unverified at commit time.

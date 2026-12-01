@@ -30,6 +30,8 @@ struct OpenIPTVSwiftApp: App {
 
 struct ContentView: View {
     @ObservedObject var model: LibraryModel
+    @StateObject private var recordings = RecordingCenter()
+    @State private var showRecordings = false
     @State private var showImportRights = false
     @State private var showEPG = false
     @State private var showSources = false
@@ -225,6 +227,8 @@ struct ContentView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 15))
                     .padding(.horizontal, 20)
                     .padding(.bottom, 13)
+                    PlaybackToolbar(controller: model.player, openDVR: { showRecordings = true })
+                        .padding(.horizontal, 22).padding(.bottom, 10)
                     epgPanel
                 }
             }
@@ -240,6 +244,7 @@ struct ContentView: View {
         .sheet(isPresented: $showEPG) { epgSheet }
         .sheet(isPresented: $showSources) { sourcesSheet }
         .sheet(isPresented: $showSettings) { settingsSheet }
+        .sheet(isPresented: $showRecordings) { RecordingsPanel(center: recordings, channel: model.selectedChannel) }
     }
     private var epgPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -337,5 +342,26 @@ struct ContentView: View {
                 .font(.caption).foregroundStyle(.secondary)
             HStack { Spacer(); Button("Đóng") { showSettings = false } }
         }.padding(25).frame(width: 520)
+    }
+}
+
+struct PlaybackToolbar: View {
+    @ObservedObject var controller: PlayerController
+    let openDVR: () -> Void
+    var body: some View {
+        HStack(spacing:12) {
+            Button { controller.muted.toggle() } label: { Image(systemName:controller.muted ? "speaker.slash.fill" : "speaker.wave.2.fill") }
+            Slider(value:$controller.volume,in:0...1).frame(width:95)
+            Picker("Khung hình",selection:$controller.fit) {
+                Text("Vừa khung").tag("contain")
+                Text("Lấp đầy").tag("fill")
+                Text("Kéo giãn").tag("stretch")
+            }.frame(width:160)
+            Button("Link tiếp") { controller.nextAlternate() }.disabled(controller.activeChannel == nil)
+            Button("−30s") { controller.seekBack(30) }.disabled(controller.seekableDuration < 30)
+            Button("LIVE") { controller.jumpLive() }.disabled(controller.seekableDuration <= 0)
+            Spacer()
+            Button { openDVR() } label: { Label("Ghi hình · DVR",systemImage:"record.circle") }
+        }.buttonStyle(.bordered)
     }
 }
