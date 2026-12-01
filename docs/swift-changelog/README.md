@@ -4,6 +4,73 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46700106213 — Build native và bằng chứng giao diện
+
+2026-12-01T17:26:21.689700+00:00 · **Build abandoned · công bố skipped · thiếu bằng chứng**
+
+[Commit 8882d282](https://github.com/trisanghy/open-iptv-pro/commit/8882d28261da1db320defdf53962954c6d8b5a78) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46700106213)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: abandoned; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+- Không đánh dấu vòng hoàn tất nếu thiếu ảnh thật hoặc DMG đúng commit.
+
+*Không có ảnh đúng revision: build thất bại hoặc chưa có GUI trên runner.*
+
+## 0.6 — Lưới kênh native và lưu bằng chứng từng phiên bản
+
+2026-12-01T17:25:05Z · **Đã commit · chưa có kết quả CI**
+
+[Commit 400c33b2](https://github.com/trisanghy/open-iptv-pro/commit/400c33b2d2a7e360eb33efced1e45fe35e2a4814) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46702902955)
+
+**Thay đổi**
+
+- Port browser dạng lưới/danh sách từ Rust: logo, nhóm, yêu thích, phân trang 20 kênh, lọc chung, sắp xếp và phát thật bằng LibraryModel.
+- Lưu DMG, SHA-256, QA 20 vòng và ảnh PNG theo run/attempt, kiểm tra SHA nguồn, không ghi đè hồ sơ cũ.
+- Chặn công bố DMG latest khi ảnh thật không hợp lệ; thêm phương pháp dự phòng lấy nội dung NSWindow từ ứng dụng chạy thật.
+- Trang changelog lấy catalog mới từ nhánh Swift và ghép ảnh, DMG theo đúng commit.
+
+**Kiểm thử**
+
+- CI 46702902955 chưa hoàn thành.
+
+**Còn thiếu**
+
+- Chưa có bằng chứng ảnh thực tế hoặc DMG 0.6. Chưa xác nhận compile native; MultiView, Cast, Live AI vẫn thiếu.
+
+*Chờ ảnh của đúng revision 0.6; không dùng ảnh cũ.*
+
+## 0.5 — Port giao diện Rust: sidebar độc lập, transport và công cụ nhanh
+
+2026-12-01T17:18:00Z · **Đã commit · CI chưa hoàn thành**
+
+[Commit 22d0b8f0](https://github.com/trisanghy/open-iptv-pro/commit/22d0b8f0c426f326e273da73002e2a31add84ecc) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46701884833)
+
+**Thay đổi**
+
+- Đối chiếu renderer/index.html và các CSS Rust v23.8.149: tách thanh điều hướng khỏi danh sách kênh, lưu trạng thái thu gọn, tôn trọng Reduce Motion.
+- Port bảng màu semantic, ô tìm kiếm, viền kênh chọn, cụm transport dưới video với Play 51 px, toolbar thích ứng độ rộng.
+- Thu gọn EPG, thêm công cụ nhanh dùng các hành động hiện có, tăng phiên bản bundle 0.5.0.
+
+**Kiểm thử**
+
+- CI 46701884833 đã được tạo; 40 ca × 20 lượt theo workflow hiện hành, chưa có kết quả.
+
+**Còn thiếu**
+
+- Chưa có ảnh thật của 0.5; chưa xác nhận compile SwiftUI hoặc đánh giá tỷ lệ giao diện.
+- Chưa port đầy đủ browser lưới, MultiView, Cast/PiP, Live AI và các màn hình còn thiếu.
+
+*Chỉ chấp nhận ảnh cửa sổ thực tế từ build đúng commit, không dùng ảnh bản cũ.*
+
 ## 0.4 — Port trực tiếp module Rust: kiểm tra luồng, dữ liệu và bộ lọc ASR
 
 2026-12-01T17:10:58Z · **Đã commit · CI đang chờ**
@@ -26,7 +93,6 @@ Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa
 - Chưa port strict DNS pinning của safe_network.rs, toàn bộ AI, Timeshift, Cast và giao diện tương đương. HLS mã hóa chưa có bằng chứng media được đánh dấu chưa rõ.
 
 *Chờ ảnh thật đúng commit 0.4 trên macOS CI; không dùng ảnh cũ thay thế.*
-
 
 ## CI 46697194422 — Build native và bằng chứng giao diện
 
