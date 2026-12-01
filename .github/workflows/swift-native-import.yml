@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add swift-native .github/workflows/swift-native-macos.yml GET_OPEN_IPTV_SWIFT.command
+          git add swift-native GET_OPEN_IPTV_SWIFT.command
           if ! git diff --cached --quiet; then
             git commit -m 'feat(swift-lab): add native SwiftUI/AVKit player, 20 core QA cases and DMG builder'
             git push origin HEAD:experiment/swift-native-macos
