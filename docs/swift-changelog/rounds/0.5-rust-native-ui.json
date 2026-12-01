@@ -1,0 +1,23 @@
+{
+  "kind": "round",
+  "version": "0.5",
+  "date": "2026-12-01T17:18:00Z",
+  "sha": "22d0b8f0c426f326e273da73002e2a31add84ecc",
+  "title": "Port giao diện Rust: sidebar độc lập, transport và công cụ nhanh",
+  "status": "Đã commit · CI chưa hoàn thành",
+  "changes": [
+    "Đối chiếu renderer/index.html và các CSS Rust v23.8.149: tách thanh điều hướng khỏi danh sách kênh, lưu trạng thái thu gọn, tôn trọng Reduce Motion.",
+    "Port bảng màu semantic, ô tìm kiếm, viền kênh chọn, cụm transport dưới video với Play 51 px, toolbar thích ứng độ rộng.",
+    "Thu gọn EPG, thêm công cụ nhanh dùng các hành động hiện có, tăng phiên bản bundle 0.5.0."
+  ],
+  "tests": [
+    "CI 46701884833 đã được tạo; 40 ca × 20 lượt theo workflow hiện hành, chưa có kết quả."
+  ],
+  "gaps": [
+    "Chưa có ảnh thật của 0.5; chưa xác nhận compile SwiftUI hoặc đánh giá tỷ lệ giao diện.",
+    "Chưa port đầy đủ browser lưới, MultiView, Cast/PiP, Live AI và các màn hình còn thiếu."
+  ],
+  "images": [],
+  "imageNote": "Chỉ chấp nhận ảnh cửa sổ thực tế từ build đúng commit, không dùng ảnh bản cũ.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46701884833"
+}
