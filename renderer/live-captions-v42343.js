@@ -86,6 +86,8 @@
     resourceMode:window.AISettings?.getMode?.()||'balanced'});
    if(!(caption.checked||translate.checked)||ticket!==lifecycle||!mediaActive()){await api.captionStop();return;}
    if(requestedModelId&&result.modelId!==requestedModelId){
+    // Do not leave an untracked FFmpeg/Whisper worker alive after mismatch.
+    await api.captionStop();
     throw Error('Đã chọn '+requestedModelId+' nhưng phiên nhận diện đang dùng '+(result.modelId||'mô hình không rõ'));
    }
    activeId=result.id;currentURL=actual;lastTranslate=translate.checked;lastTarget=selected;
