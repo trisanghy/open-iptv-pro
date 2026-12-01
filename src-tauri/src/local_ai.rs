@@ -820,7 +820,8 @@ fn natural_env(cmd:&mut Command,ai:&LocalAi,offline:bool){
  let root=ai.tts_root();
  cmd.env("HF_HOME",root.join("huggingface"))
   .env("HUGGINGFACE_HUB_CACHE",root.join("huggingface/hub"))
-  .env("HF_HUB_DISABLE_TELEMETRY","1");
+  .env("HF_HUB_DISABLE_TELEMETRY","1")
+   .env("PYTHONIOENCODING","utf-8");
  if offline{cmd.env("HF_HUB_OFFLINE","1");}
 }
 pub fn tts_voice_status(ai:&LocalAi,voice:&str)->Value{
