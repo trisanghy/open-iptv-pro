@@ -1,0 +1,1 @@
+Native source staged with verified 20 Swift Core XCTest cases. CI should extract and commit all files on the experiment branch; this file marks the intended bundle contents.
