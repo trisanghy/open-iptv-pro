@@ -17,6 +17,8 @@ jobs:
     name: Compile SwiftUI / test x20 / create unsigned DMG
     runs-on: macos-15
     timeout-minutes: 80
+    outputs:
+      capture_ok: ${{ steps.capture.outcome }}
     steps:
       - uses: actions/checkout@v4
       - name: Show compiler and host architecture
@@ -69,6 +71,7 @@ jobs:
           test "$(wc -l < swift-native/dist/QA20-ROUNDS.tsv | tr -d ' ')" -eq 21
           test "$(grep -c $'\tpass\t' swift-native/dist/QA20-ROUNDS.tsv)" -eq 20
       - name: Capture real Swift application window
+        id: capture
         if: ${{ success() }}
         continue-on-error: true
         shell: bash
@@ -97,7 +100,7 @@ jobs:
     name: Publish verified Swift DMG prerelease
     needs: native-build
     runs-on: ubuntu-latest
-    if: ${{ success() }}
+    if: ${{ success() && needs.native-build.outputs.capture_ok == 'success' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -160,6 +163,11 @@ jobs:
         with:
           name: swift-gui-${{ github.run_id }}-${{ github.run_attempt }}
           path: swift-capture
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: swift-native-mac-${{ github.run_id }}-${{ github.run_attempt }}
+          path: swift-versioned-dmg
       - name: Record build, screenshot or missing-image reason
         env:
           BUILD_RESULT: ${{ needs.native-build.result }}
@@ -183,6 +191,7 @@ jobs:
           git add docs/swift-changelog/
           git add -f docs/swift-changelog/builds/ docs/swift-changelog/catalog.json docs/swift-changelog/index.html docs/swift-changelog/README.md
           if [[ -d docs/swift-changelog/screenshots ]]; then git add -f docs/swift-changelog/screenshots/; fi
+          if [[ -d docs/swift-changelog/artifacts ]]; then git add -f docs/swift-changelog/artifacts/; fi
           git diff --cached --quiet && exit 0
           git commit -m 'docs(swift): archive native CI and real screenshot evidence [skip ci]'
           # Never force push. On concurrent edits retain the downloadable evidence artifact.

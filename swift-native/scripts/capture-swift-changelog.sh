@@ -37,7 +37,7 @@ exit(1)
 SWIFT
 # Do not use user accounts, sources or credentials; CI runs in a fresh disposable account.
 /usr/bin/xcrun swiftc "$WORK/Window.swift" -o "$WORK/window" || { write_status 'Không biên dịch được công cụ tìm cửa sổ.'; exit 1; }
-"$APP/Contents/MacOS/OpenIPTVSwift" >"$OUT/app-launch.log" 2>&1 &
+CI=true SWIFT_CI_WINDOW_PNG="$OUT/window-content.png" "$APP/Contents/MacOS/OpenIPTVSwift" >"$OUT/app-launch.log" 2>&1 &
 PID=$!
 ID=""
 for i in $(seq 1 15); do
@@ -46,13 +46,11 @@ for i in $(seq 1 15); do
   ID=""
   sleep 2
 done
-if [[ -z "$ID" ]]; then write_status 'Runner không có cửa sổ ứng dụng hiển thị hoặc app không mở được; chưa xác minh GUI.'; exit 1; fi
+# Try WindowServer capture first; if absent or blank, use actual rendered
+# NSWindow content saved by the running binary, never a synthetic UI.
 sleep 2
-if ! /usr/sbin/screencapture -x -l "$ID" "$OUT/home-real.png"; then
-  rm -f "$OUT/home-real.png"; write_status 'macOS runner không cho chụp cửa sổ (GUI/TCC).'; exit 1
-fi
-if ! /usr/bin/sips -g pixelWidth -g pixelHeight "$OUT/home-real.png" > "$OUT/dimensions.txt" 2>&1 || [[ ! -s "$OUT/home-real.png" ]]; then
-  rm -f "$OUT/home-real.png"; write_status 'Ảnh cửa sổ không hợp lệ.'; exit 1
+if [[ -n "$ID" ]]; then
+  /usr/sbin/screencapture -x -l "$ID" "$OUT/home-real.png" || rm -f "$OUT/home-real.png"
 fi
 # Decode and reject blank/near-uniform output (typical when capture permission is absent).
 cat > "$WORK/Verify.swift" <<'SWIFT'
@@ -68,7 +66,19 @@ for y in stride(from:0,to:image.pixelsHigh,by:13) {
 }
 exit(hi-lo>0.12 ? 0 : 1)
 SWIFT
+METHOD="WindowServer"
 if ! /usr/bin/xcrun swift "$WORK/Verify.swift" "$OUT/home-real.png"; then
-  rm -f "$OUT/home-real.png"; write_status 'Ảnh trống/không đủ nội dung; chưa xác minh GUI.'; exit 1
+  rm -f "$OUT/home-real.png"
+  for i in $(seq 1 12); do
+    [[ -s "$OUT/window-content.png" ]] && break
+    sleep 1
+  done
+  if ! /usr/bin/xcrun swift "$WORK/Verify.swift" "$OUT/window-content.png"; then
+    write_status 'Không có ảnh cửa sổ thật hợp lệ (WindowServer và nội dung NSWindow đều thất bại).'; exit 1
+  fi
+  cp "$OUT/window-content.png" "$OUT/home-real.png"
+  METHOD="NSWindow content view"
 fi
-write_status 'Đã chụp cửa sổ chính từ binary macOS CI đúng revision; chưa kiểm chứng các màn hình chức năng khác.'
+/usr/bin/sips -g pixelWidth -g pixelHeight "$OUT/home-real.png" > "$OUT/dimensions.txt" 2>&1 || exit 1
+printf '%s\n' "$METHOD" > "$OUT/method.txt"
+write_status "Đã chụp giao diện thật đúng revision bằng $METHOD; chưa kiểm chứng từng chức năng."

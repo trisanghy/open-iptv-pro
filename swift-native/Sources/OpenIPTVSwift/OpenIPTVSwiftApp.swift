@@ -1,15 +1,37 @@
 import SwiftUI
 import AVKit
+import AppKit
 import OpenIPTVCore
 
 @main
 struct OpenIPTVSwiftApp: App {
     @StateObject private var model = LibraryModel()
+    // Capture the actual content view of this running application only on disposable CI.
+    @MainActor private func captureWindowForCI() async {
+        guard ProcessInfo.processInfo.environment["CI"] == "true",
+              let destination = ProcessInfo.processInfo.environment["SWIFT_CI_WINDOW_PNG"],
+              !destination.isEmpty else { return }
+        for _ in 0..<12 {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            if Task.isCancelled { return }
+            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
+                  let view = window.contentView,
+                  view.bounds.width >= 700, view.bounds.height >= 450 else { continue }
+            view.layoutSubtreeIfNeeded()
+            view.displayIfNeeded()
+            guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            guard let png = bitmap.representation(using: .png, properties: [:]) else { continue }
+            do { try png.write(to: URL(fileURLWithPath: destination), options: .atomic); return }
+            catch { continue }
+        }
+    }
     var body: some Scene {
         WindowGroup("Open IPTV Pro · Swift Lab") {
             ContentView(model: model)
                 .preferredColorScheme(model.darkMode ? .dark : .light)
                 .frame(minWidth: 920, minHeight: 600)
+                .task { await captureWindowForCI() }
         }
         .windowStyle(.titleBar)
         .defaultSize(width: 1380, height: 850)
@@ -39,6 +61,8 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var showImportURL = false
     @State private var confirmedRights = false
+    @State private var browserPage = 0
+    @AppStorage("swift.browserListMode") private var browserListMode = false
     @AppStorage("swift.navigationCollapsed") private var navigationCollapsed = false
     @AppStorage("swift.channelsCollapsed") private var channelsCollapsed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -316,6 +340,7 @@ struct ContentView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(edge))
                     epgPanel
                     quickTools
+                    channelBrowser
                 }.padding(.horizontal, 12).padding(.bottom, 8)
                 }
             }
@@ -325,7 +350,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.5 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.6 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -388,6 +413,95 @@ struct ContentView: View {
                 .background(control, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(edge))
         }.buttonStyle(.plain)
+    }
+
+    // Native translation of Rust renderer/rust-channel-browser-v23-8-60.css.
+    // One shared LibraryModel is used for filtering, sorting, favorites and playback.
+    private var channelBrowser: some View {
+        let channels = model.filteredChannels
+        let pageSize = 20
+        let total = max(1, (channels.count + pageSize - 1) / pageSize)
+        let page = min(max(0, browserPage), total - 1)
+        let visible = Array(channels.dropFirst(page * pageSize).prefix(pageSize))
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text("Danh sách kênh").font(.system(size: 13, weight: .bold))
+                Spacer()
+                Button { model.favoritesOnly = false; browserPage = 0 } label: {
+                    Text("Tất cả").foregroundStyle(!model.favoritesOnly ? accent : Color.secondary)
+                }.buttonStyle(.plain)
+                Button { model.favoritesOnly = true; browserPage = 0 } label: {
+                    Label("Yêu thích", systemImage: "star").foregroundStyle(model.favoritesOnly ? accent : Color.secondary)
+                }.buttonStyle(.plain)
+                Button { browserListMode.toggle() } label: {
+                    Image(systemName: browserListMode ? "square.grid.2x2" : "list.bullet")
+                        .frame(width: 30, height: 30)
+                }.buttonStyle(.bordered).help(browserListMode ? "Hiện dạng lưới" : "Hiện dạng danh sách")
+            }
+            HStack(spacing: 7) {
+                TextField("Tìm kênh, nhóm, chương trình…", text: $model.search).textFieldStyle(.roundedBorder)
+                Picker("Nhóm", selection: $model.selectedGroup) {
+                    ForEach(model.groups, id: \.self) { Text($0).tag($0) }
+                }.labelsHidden().frame(maxWidth: 150)
+                Picker("Sắp xếp", selection: $model.channelSort) {
+                    Text("Thủ công").tag("manual")
+                    Text("A–Z").tag("name")
+                    Text("Theo nhóm").tag("group")
+                }.labelsHidden().frame(maxWidth: 105)
+            }
+            if visible.isEmpty {
+                Text("Không có kênh phù hợp.").font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 60)
+            } else if browserListMode {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 6)], spacing: 6) {
+                    ForEach(visible) { channel in channelRow(channel) }
+                }
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 88, maximum: 128), spacing: 7)], spacing: 7) {
+                    ForEach(visible) { channel in browserCard(channel) }
+                }
+            }
+            HStack {
+                Text(channels.isEmpty ? "0 kênh" : "\(page * pageSize + 1)–\(min((page + 1) * pageSize, channels.count)) / \(channels.count) kênh")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Spacer()
+                Button { browserPage = max(0, page - 1) } label: { Image(systemName: "chevron.left") }
+                    .disabled(page == 0).help("Trang trước")
+                Text("\(page + 1)/\(total)").font(.caption.monospacedDigit())
+                Button { browserPage = min(total - 1, page + 1) } label: { Image(systemName: "chevron.right") }
+                    .disabled(page + 1 >= total).help("Trang sau")
+            }.buttonStyle(.bordered)
+        }
+        .padding(10).background(surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
+        .onChange(of: model.search) { _ in browserPage = 0 }
+        .onChange(of: model.selectedGroup) { _ in browserPage = 0 }
+        .onChange(of: model.favoritesOnly) { _ in browserPage = 0 }
+        .onChange(of: model.channelSort) { _ in browserPage = 0 }
+        .onChange(of: model.selectedSource) { _ in browserPage = 0 }
+    }
+
+    private func browserCard(_ channel: IPTVChannel) -> some View {
+        let selected = model.selectedChannel?.id == channel.id
+        let favorite = model.library.favoriteIDs.contains(channel.id)
+        return Button { model.select(channel) } label: {
+            VStack(spacing: 6) {
+                AsyncImage(url: URL(string: channel.logo)) { image in image.resizable().scaledToFit() }
+                    placeholder: { Image(systemName: "tv").foregroundStyle(.secondary) }
+                    .frame(width: 46, height: 40)
+                    .background(surface, in: RoundedRectangle(cornerRadius: 8))
+                Text(channel.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                Text(channel.group).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+            }.padding(6).frame(maxWidth: .infinity, minHeight: 92)
+                .background(selected ? accent.opacity(0.18) : control, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? accent : edge))
+                .overlay(alignment: .topTrailing) {
+                    if favorite { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(.yellow).padding(5) }
+                }
+        }.buttonStyle(.plain).help(channel.name)
+            .contextMenu {
+                Button(favorite ? "Bỏ yêu thích" : "Thêm yêu thích") { model.toggleFavorite(channel) }
+            }
     }
 
     private var epgPanel: some View {
