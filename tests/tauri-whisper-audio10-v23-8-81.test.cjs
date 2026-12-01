@@ -4,7 +4,6 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('Rust Lab: continuous FFmpeg PCM flows into 16k Silero VAD, Whisper uses four CPU threads',()=>{
  const rust=read('src-tauri/src/local_ai.rs');
  const vad=read('src-tauri/src/speech_vad.rs');
- assert.match(vad,/'-map'/); // independent segmenter owns FFmpeg input
  assert.ok(vad.includes('"-map","0:a:0"'));
  assert.ok(vad.includes('"-f","s16le","-acodec","pcm_s16le","-"'));
  assert.ok(vad.includes('const END_SILENCE_FRAMES: usize = 26'));
