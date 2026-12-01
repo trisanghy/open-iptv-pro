@@ -221,7 +221,7 @@
    const audio=new Audio('data:audio/wav;base64,'+data.audioBase64);
    previewAudio=audio;audio.playbackRate=playbackSpeed();
    audio.addEventListener('ended',()=>{if(previewAudio!==audio)return;previewAudio=null;if(enabled)playQueued();},{once:true});
-   audio.addEventListener('error',()=>{if(previewAudio!==audio)return;previewAudio=null;if(enabled&&queued){const next=queued;queued='';void speak(next);}},{once:true});
+   audio.addEventListener('error',()=>{if(previewAudio!==audio)return;previewAudio=null;if(enabled)playQueued();},{once:true});
    await audio.play();
    status('Đang nghe thử '+(voice.selectedOptions?.[0]?.textContent||'giọng Việt'));
   }catch(e){if(ticket===previewTicket){try{void api.ttsStop?.();}catch{}if(previewAudio){try{previewAudio.pause();}catch{}previewAudio=null;}status('Nghe thử lỗi: '+String(e.message||e).slice(0,125));}}
