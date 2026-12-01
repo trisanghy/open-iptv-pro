@@ -227,19 +227,24 @@ pub fn caption_model_catalog(ai:&LocalAi)->Value{
   m["installed"]=json!(onnx_ready(ai,&id));m["file"]=json!(id);
   m.as_object_mut().unwrap().remove("sha");m.as_object_mut().unwrap().remove("archive");models.push(m);
  }
- json!({"models":models,"active":caption_status(ai)["modelName"],"installing":ai.installing_caption.load(Ordering::SeqCst)})
+ let active=caption_status(ai)["modelName"].as_str().unwrap_or_default().to_owned();
+ let selected=models.iter().find(|m|m["file"].as_str()==Some(active.as_str()));
+ let active_id=selected.and_then(|m|m["id"].as_str()).unwrap_or_default().to_owned();
+ let active_name=selected.and_then(|m|m["name"].as_str()).unwrap_or(active.as_str()).to_owned();
+ json!({"models":models,"active":active,"activeId":active_id,"activeName":active_name,
+  "installing":ai.installing_caption.load(Ordering::SeqCst)})
 }
 pub async fn caption_install(app:AppHandle,ai:Arc<LocalAi>)->Result<Value,String>{
- caption_install_inner(app,ai,None).await
+ caption_install_inner(app,ai,None,true).await
 }
 pub async fn caption_install_model(app:AppHandle,ai:Arc<LocalAi>,id:&str)->Result<Value,String>{
  if onnx_models().iter().any(|m|m["id"].as_str()==Some(id)){return install_onnx(app,ai,id).await;}
- caption_install_inner(app,ai,Some(id)).await
+ caption_install_inner(app,ai,Some(id),true).await
 }
 async fn install_onnx(app:AppHandle,ai:Arc<LocalAi>,id:&str)->Result<Value,String>{
  let def=onnx_models().into_iter().find(|m|m["id"].as_str()==Some(id)).ok_or("Model ONNX không hợp lệ")?;
  // Preserve the current model; ensure the existing Whisper binary and fallback on first setup.
- if !caption_status(&ai)["available"].as_bool().unwrap_or(false){caption_install_inner(app.clone(),ai.clone(),None).await?;}
+ if !caption_status(&ai)["available"].as_bool().unwrap_or(false){caption_install_inner(app.clone(),ai.clone(),None,false).await?;}
  if ai.installing_caption.compare_exchange(false,true,Ordering::SeqCst,Ordering::SeqCst).is_err(){return Err("Đang cài model nhận diện".into());}
  let result=async{
   let root=onnx_root(&ai);let python=onnx_python(&ai);
@@ -268,12 +273,20 @@ async fn install_onnx(app:AppHandle,ai:Arc<LocalAi>,id:&str)->Result<Value,Strin
   if !onnx_ready(&ai,id){return Err("Model ONNX chưa sẵn sàng".into());}
   let mut check=crate::hidden_process::tokio(&python);check.args(["-c",ONNX_SCRIPT,"check"]);output_timeout(&mut check,30).await?;
   let status=caption_choose(&ai,"model",&onnx_file(&ai,id))?;
-  Ok(json!({"installed":true,"caption":status}))
+  if status["modelName"].as_str()!=Some(id){return Err("Chưa kích hoạt đúng mô hình ONNX đã chọn".into());}
+  let name=def["name"].as_str().unwrap_or(id).to_owned();
+  Ok(json!({"installed":true,"caption":status,"modelId":id,"modelName":name}))
  }.await;
+ if let Ok(ref installed)=result{
+  let _=app.emit("caption:event",json!({"type":"setup-progress","phase":"complete","percent":100,
+   "modelId":id,"modelName":installed["modelName"],"message":format!("{} đã cài và kích hoạt thành công",installed["modelName"].as_str().unwrap_or(id))}));
+ }else if let Err(ref e)=result{
+  let _=app.emit("caption:event",json!({"type":"setup-error","phase":"failed","modelId":id,"message":e,"details":e}));
+ }
  ai.installing_caption.store(false,Ordering::SeqCst);
  result
 }
-async fn caption_install_inner(app:AppHandle,ai:Arc<LocalAi>,id:Option<&str>)->Result<Value,String>{
+async fn caption_install_inner(app:AppHandle,ai:Arc<LocalAi>,id:Option<&str>,announce:bool)->Result<Value,String>{
  let def=speech_models().into_iter().find(|m|m["id"].as_str()==Some(id.unwrap_or("base"))).ok_or("Model Whisper không hợp lệ")?;
  let file=def["file"].as_str().ok_or("Thiếu tên model")?;
  let mb=def["mb"].as_u64().ok_or("Thiếu dung lượng model")?;
@@ -305,11 +318,26 @@ async fn caption_install_inner(app:AppHandle,ai:Arc<LocalAi>,id:Option<&str>)->R
   }
   let status=caption_status(&ai);
   if !status["available"].as_bool().unwrap_or(false){return Err("Công cụ/mô hình chưa sẵn sàng sau cài đặt".into());}
-  caption_progress(&app,"Whisper đã cài xong và có thể chạy offline.");
-  Ok(json!({"installed":true,"caption":status}))
+  let catalog=caption_model_catalog(&ai);
+  let active_id=catalog["activeId"].as_str().unwrap_or_default().to_owned();
+  let active_name=catalog["activeName"].as_str().filter(|s|!s.is_empty()).unwrap_or("Mô hình nhận diện").to_owned();
+  if let Some(requested)=id {
+   if active_id!=requested{return Err(format!("Đã tải nhưng chưa chọn được đúng mô hình {requested}"));}
+  }
+  Ok(json!({"installed":true,"caption":status,"modelId":active_id,"modelName":active_name}))
  }.await;
- if let Err(ref e)=result{let _=app.emit("caption:event",json!({"type":"setup-error","phase":"failed","message":e,"details":e}));}
- else{let _=app.emit("caption:event",json!({"type":"setup-progress","phase":"complete","percent":100,"message":"Whisper cài đặt hoàn tất"}));}
+ if announce {
+  if let Ok(ref installed)=result {
+   let label=installed["modelName"].as_str().unwrap_or("Mô hình nhận diện");
+   let requested=installed["modelId"].as_str().unwrap_or_default();
+   let _=app.emit("caption:event",json!({"type":"setup-progress","phase":"complete","percent":100,
+    "modelId":requested,"modelName":label,"message":format!("{label} đã cài và kích hoạt thành công")}));
+  }else if let Err(ref e)=result{
+   let _=app.emit("caption:event",json!({"type":"setup-error","phase":"failed","message":e,"details":e}));
+  }
+ }else if result.is_ok(){
+  caption_progress(&app,"Đã chuẩn bị bộ nhận diện Whisper Base dự phòng, tiếp tục cài mô hình đã chọn…");
+ }
  ai.installing_caption.store(false,Ordering::SeqCst);
  result
 }
