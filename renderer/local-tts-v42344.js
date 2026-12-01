@@ -39,19 +39,9 @@
    if(enabled&&chosen===selectedVoice()&&result?.ready)status('Đã nạp sẵn giọng · sẵn sàng đọc nhanh');
   }).catch(error=>{if(enabled)console.warn('TTS warmup:',error);});
  };
- const speechChunks=value=>{
-  const parts=[],words=String(value||'').trim().match(/\S+\s*/gu)||[];
-  let chunk='';
-  for(const word of words){
-   // Start speaking with a short complete phrase; remaining chunks can be longer.
-   const limit=parts.length===0?60:105;
-   if(chunk&&chunk.length+word.length>limit){parts.push(chunk.trim());chunk='';}
-   chunk+=word;
-   if(chunk.length>=45&&/[.!?…;:]\s*$/u.test(word)){parts.push(chunk.trim());chunk='';}
-  }
-  if(chunk.trim())parts.push(chunk.trim());
-  return parts; // Keep the whole phrase; newer captions may interrupt stale chunks.
- };
+ // One natural phrase per WAV whenever possible; no mid-sentence 60/105-char cuts.
+ const speechChunks=value=>window.OpenIPTVTtsProsody?.split(value)
+  ||(String(value||'').trim()?[String(value).trim()]:[]);
  const ttsEvent=(type,detail={})=>document.dispatchEvent(new CustomEvent('rustlab:'+type,{detail}));
  const volumeInput=$('volume');
  const source=()=>String(window.IPTVState?.getCurrent?.()?.lastPlayableUrl||window.IPTVState?.getCurrent?.()?.url||video.currentSrc||'');
@@ -113,7 +103,7 @@
   if(!enabled||video.paused||video.ended||busy||playing||previewInFlight||previewAudio||!input||input.enqueuedAt&&Date.now()-input.enqueuedAt>12000)return;
   const payload=typeof input==='string'?{text:input,sourceLanguage:'en'}:input;
   const text=String(payload.text||'').trim();if(!text)return;
-  const chunks=speechChunks(text.slice(0,360));if(!chunks.length)return;
+  const chunks=speechChunks(text.slice(0,900));if(!chunks.length)return;
   busy=true;
   const generation=taskId,lang=target.value,src=source(),began=Date.now();
   try{
