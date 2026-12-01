@@ -1,0 +1,47 @@
+# Open IPTV Pro Swift Lab 0.1 — 20-area Rust/Tauri parity audit
+
+Source baseline: `experiment/rust-tauri-v2` at `bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc` (Rust Lab v23.8.149).
+New isolated branch: `experiment/swift-native-macos`.
+
+**Critical truthfulness:** This is a clean SwiftUI/AVKit **native implementation**, not a fully completed 1:1 port of Rust/Tauri's entire product. The 20 automated testing rounds consist of 20 repeated suites of 20 core M3U/XMLTV tests (400 test invocations). They are **not 20 end-to-end visual QA passes** and do not establish 100% Rust feature parity. Native video, system Sleep and Apple AirPlay behavior require testing on real Apple Silicon hardware.
+
+| # | Rust feature area | Swift Lab 0.1 implementation | Parity status |
+|---|---|---|---|
+| 01 | Desktop app runtime | Pure SwiftUI macOS app; no Rust/Tauri runtime in new binary | Native shell implemented; presentation differs |
+| 02 | 10 theme variants | Dark/light setting | PARTIAL (2 of Rust's many variants) |
+| 03 | M3U file import | Native Foundation parser + file dialog | BASIC IMPLEMENTED |
+| 04 | M3U HTTP/HTTPS source | URLSession download, 25 MB cap | BASIC IMPLEMENTED |
+| 05 | Channel/group metadata | EXTINF logo/tvg-id/group/language | BASIC IMPLEMENTED |
+| 06 | Favorites | JSON persistence + favorites filter | BASIC IMPLEMENTED |
+| 07 | Search correction, non-accent | Vietnamese folded search, name/group/id | PARTIAL (no AI typo correction) |
+| 08 | Alternate links and auto failover | Duplicate-name/group URLs grouped; next link on AVPlayerItem failure | PARTIAL (no buffer-stall watchdog) |
+| 09 | HLS/MP4 player & controls | AVPlayer / AVPlayerView | PARTIAL (different codec/DRM behavior from WKWebView/FFmpeg) |
+| 10 | DASH/MPD and extended codecs | No native DASH engine | NOT PORTED |
+| 11 | XMLTV/EPG | XMLParser + current/next, timezone; local gzip | PARTIAL (remote .gz not auto-decompressed) |
+| 12 | Program details and progress | Current/next title, clock, progress and summary model | PARTIAL (no advanced EPG UI) |
+| 13 | Timeshift recording | Not available | NOT PORTED |
+| 14 | DVR scheduled recording | Not available | NOT PORTED |
+| 15 | Backup/Restore Rust .iptvbackup | Swift's own library JSON persisted | NOT COMPATIBLE |
+| 16 | Supabase login, user sync | Not available | NOT PORTED |
+| 17 | AirPlay, Google Cast, network remote | AVPlayerView has system playback surfaces; no Cast/discovery bridge | NOT PORTED (no parity claim) |
+| 18 | Live Caption, Whisper, Qwen3-ASR, Silero VAD | Not available | NOT PORTED |
+| 19 | Live Translate + multilingual TTS | Only native speech synthesis of current EPG title | NOT PORTED (basic TTS demo only) |
+| 20 | Keep display awake during video | Native macOS caffeinate subprocess only while AVPlayer is actually playing | IMPLEMENTED IN SOURCE; real-Mac test pending |
+
+Further gaps outside the 20 audit rows include Smart Discovery, LAN proxy, exact renderer pixel parity, animated UI, channel order drag/drop, cloud backups, advanced AI features, direct channel captions, Cast, native diagnostics, and FFmpeg snapshots.
+
+## Scope and safety
+
+- No stable branch changes. Branch history stays immutable.
+- Experimental builds are stored as GitHub Actions artifacts; no experimental GitHub Releases.
+- One Apple Silicon `.dmg` is produced. No app ZIP and no EXE, since SwiftUI implementation is macOS-only.
+- Unique bundle ID `org.openiptvpro.experiments.swiftlab` and library path `~/Library/Application Support/OpenIPTVSwiftNative` isolate user data from existing Rust/Electron installs.
+- Playback uses the user's authorized M3U streams only, no channel sources distributed.
+- DMG is ad-hoc signed, not Apple notarized. macOS may request user approval on first launch.
+
+## QA evidence and next work
+
+- Core XCTest suite has 20 distinct cases covering UTF-8 BOM, M3U attributes, alternate links, URL safety, search folding, Codable, export round-trip, XMLTV timezone, program selection and malformed XML.
+- Native macOS workflow repeats it 20 times, verifies the DMG, attaches SHA256 and `QA20-ROUNDS.tsv`.
+- A green pipeline certifies only the documented automated checks and bundle production, **not full functional parity**.
+- The next migration milestone must port backend networking/proxy, timeshift/DVR, Cloud auth, real ASR/TTS and detailed UI from Rust, followed by verified UI screenshots and end-to-end QA.
