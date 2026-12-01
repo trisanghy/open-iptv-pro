@@ -17,15 +17,19 @@ jobs:
           run-id: 46686946929
           github-token: ${{ github.token }}
           path: swift-release
-      - name: Check DMG, SHA256 and 20 completed QA rounds
+      - name: Locate verified artifact files and publish existing Swift DMG
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cd swift-release
-          test -s OpenIPTVPro-SwiftLab-mac-arm64.dmg
-          sha256sum --check SHA256SUMS-SWIFT.txt
-          awk -F '\t' 'NR>1 && $2=="pass" {n++} END {if(n!=20)exit 1}' QA20-ROUNDS.tsv
+          find swift-release -type f -maxdepth 5 -print
+          DMG="$(find swift-release -type f -name OpenIPTVPro-SwiftLab-mac-arm64.dmg -print -quit)"
+          SUM="$(find swift-release -type f -name SHA256SUMS-SWIFT.txt -print -quit)"
+          QA="$(find swift-release -type f -name QA20-ROUNDS.tsv -print -quit)"
+          PARITY="$(find swift-release -type f -name PARITY_20_AREAS.md -print -quit)"
+          for f in "$DMG" "$SUM" "$QA" "$PARITY"; do test -n "$f" && test -s "$f"; done
+          (cd "$(dirname "$DMG")" && sha256sum --check "$(realpath "$SUM")")
+          awk -F '\t' '$2=="pass"{n++} END{printf "Verified %d QA rounds\\n",n;exit n==20?0:1}' "$QA"
           TAG=swift-lab-mac-46686946929-1
-          gh release create "$TAG" OpenIPTVPro-SwiftLab-mac-arm64.dmg SHA256SUMS-SWIFT.txt QA20-ROUNDS.tsv PARITY_20_AREAS.md --repo "$GITHUB_REPOSITORY" --target 2c89f7f499673fc6944d6eec168ff6da0866020f --title "Swift Lab native macOS 46686946929 (experimental)" --notes "Verified SwiftUI Apple Silicon DMG, core QA 20/20 rounds. Not full Rust parity; read PARITY_20_AREAS.md. Ad-hoc signed, not notarized." --prerelease --latest=false
+          gh release create "$TAG" "$DMG" "$SUM" "$QA" "$PARITY" --repo "$GITHUB_REPOSITORY" --target 2c89f7f499673fc6944d6eec168ff6da0866020f --title "Swift Lab macOS Apple Silicon build 46686946929 (experimental)" --notes "Native SwiftUI Apple Silicon DMG. Core QA: 20 rounds. Experimental, not full Rust parity. Ad-hoc signed, not notarized." --prerelease --latest=false

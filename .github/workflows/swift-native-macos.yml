@@ -91,15 +91,20 @@ jobs:
           pattern: swift-native-mac-${{ github.run_id }}-${{ github.run_attempt }}
           path: swift-release
           merge-multiple: true
-      - name: Validate artifact and publish direct DMG URL
+      - name: Locate exact DMG, verify checksum and publish direct link
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cd swift-release
-          test -s OpenIPTVPro-SwiftLab-mac-arm64.dmg
-          sha256sum --check SHA256SUMS-SWIFT.txt
-          awk -F '\t' 'NR>1 && $2=="pass" {n++} END {if(n!=20)exit 1}' QA20-ROUNDS.tsv
+          echo 'Downloaded artifact file tree:'
+          find swift-release -type f -maxdepth 5 -print
+          DMG="$(find swift-release -type f -name OpenIPTVPro-SwiftLab-mac-arm64.dmg -print -quit)"
+          SUM="$(find swift-release -type f -name SHA256SUMS-SWIFT.txt -print -quit)"
+          QA="$(find swift-release -type f -name QA20-ROUNDS.tsv -print -quit)"
+          PARITY="$(find swift-release -type f -name PARITY_20_AREAS.md -print -quit)"
+          for f in "$DMG" "$SUM" "$QA" "$PARITY"; do test -n "$f" && test -s "$f"; done
+          (cd "$(dirname "$DMG")" && sha256sum --check "$(realpath "$SUM")")
+          awk -F '\t' '$2=="pass"{n++} END{printf "Verified %d QA rounds\\n",n;exit n==20?0:1}' "$QA"
           TAG="swift-lab-mac-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" OpenIPTVPro-SwiftLab-mac-arm64.dmg SHA256SUMS-SWIFT.txt QA20-ROUNDS.tsv PARITY_20_AREAS.md --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Swift Lab native macOS ${GITHUB_RUN_ID} (experimental)" --notes "Native SwiftUI Apple Silicon DMG. Experimental; NOT yet 100% feature-equivalent to Rust/Tauri. See PARITY_20_AREAS.md for gaps. Ad-hoc signed, not notarized. 20 core QA rounds passed; live-device media/AI testing incomplete." --prerelease --latest=false
+          gh release create "$TAG" "$DMG" "$SUM" "$QA" "$PARITY" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Swift Lab native macOS ${GITHUB_RUN_ID} (experimental)" --notes "Native SwiftUI Apple Silicon DMG, not yet 100% parity with Rust. 20 core QA rounds. Unsigned Apple notarization; review PARITY_20_AREAS.md." --prerelease --latest=false
