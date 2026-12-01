@@ -1,0 +1,99 @@
+name: Rust Lab macOS Apple Silicon portable app (ephemeral launcher)
+on:
+  push:
+    branches:
+      - experiment/rust-tauri-v2
+    paths:
+      - '.github/workflows/rustlab-mac-arm64-portable.yml'
+      - 'scripts/RUN_RUSTLAB_MAC_LATEST_TEMP.sh'
+      - 'renderer/**'
+      - 'src-tauri/**'
+      - 'tests/**'
+      - 'scripts/prepare-renderer.cjs'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rustlab-macos-portable-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-macos-arm64:
+    name: Build, verify and publish unsigned Mac M1 .app ZIP
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Checkout the exact branch commit
+        uses: actions/checkout@v4
+      - name: Check Apple Silicon runner
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(uname -m)" = arm64
+          echo "Native Apple Silicon runner: $(uname -m)"
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install Rust stable for Apple Silicon
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Cache Rust compilation
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Install Node dependencies
+        shell: bash
+        run: npm install --no-audit --no-fund
+      - name: Verify latest Vietnamese prosody regression and other quick tests
+        shell: bash
+        run: npm run test:quick
+      - name: Verify Rust native IPC wiring
+        shell: bash
+        run: npm run audit:bridge
+      - name: Build unsigned macOS Apple Silicon application
+        shell: bash
+        run: npm run build -- --target aarch64-apple-darwin --bundles app --ci --no-sign
+      - name: Verify native application, stage ZIP and SHA-256
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          APP="$(find src-tauri/target/aarch64-apple-darwin/release/bundle/macos -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP" && test -s "$APP/Contents/Info.plist"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          test -n "$EXECUTABLE" && test -s "$APP/Contents/MacOS/$EXECUTABLE"
+          lipo "$APP/Contents/MacOS/$EXECUTABLE" -verify_arch arm64
+          FFMPEG="$(find "$APP/Contents/Resources" -type f -name ffmpeg -print -quit)"
+          test -n "$FFMPEG" && test -s "$FFMPEG"
+          lipo "$FFMPEG" -verify_arch arm64
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP" dist/OpenIPTVPro-RustLab-mac-arm64.app.zip
+          test -s dist/OpenIPTVPro-RustLab-mac-arm64.app.zip
+          (cd dist && shasum -a 256 OpenIPTVPro-RustLab-mac-arm64.app.zip > SHA256SUMS-MAC.txt)
+          printf "Rust Lab version: %s\nCommit: %s\nBranch: %s\nArchitecture: arm64\nSignature: unsigned experimental build\n" \
+            "$(node -p 'require("./package.json").version')" "$GITHUB_SHA" "$GITHUB_REF_NAME" > dist/BUILD-INFO.txt
+          ls -lh dist/
+      - name: Upload exact-commit GitHub Actions ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenIPTV-RustLab-Mac-ARM64-${{ github.run_id }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish distinct immutable experimental prerelease (never Stable Latest)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          TAG="rust-lab-mac-portable-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          VERSION="$(node -p 'require("./package.json").version')"
+          gh release create "$TAG" \
+            dist/OpenIPTVPro-RustLab-mac-arm64.app.zip dist/SHA256SUMS-MAC.txt dist/BUILD-INFO.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Rust Lab ${VERSION} - Mac Apple Silicon temporary app" \
+            --notes "Experimental unsigned arm64 Mac .app ZIP, verified by SHA-256. Built from experiment/rust-tauri-v2 at commit ${GITHUB_SHA}. Does not modify main or replace Stable. Use scripts/RUN_RUSTLAB_MAC_LATEST_TEMP.sh for one-time launch and automatic app cleanup." \
+            --prerelease --latest=false
