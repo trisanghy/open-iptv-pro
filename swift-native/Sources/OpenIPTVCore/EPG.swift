@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(FoundationXML)
 import FoundationXML
+#endif
 
 public struct IPTVProgram: Codable, Hashable, Sendable {
     public var channelID: String
