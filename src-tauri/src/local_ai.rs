@@ -12,6 +12,7 @@ use futures_util::StreamExt;
 use uuid::Uuid;
 mod mlx_ai;
 #[path = "speech_vad.rs"] mod speech_vad;
+#[path = "asr_quality.rs"] mod asr_quality;
 // Cancels the capture subprocess on pause, seeking or channel changes.
 struct AbortOnDrop(tokio::task::JoinHandle<()>);
 impl Drop for AbortOnDrop {fn drop(&mut self){self.0.abort();}}
@@ -25,6 +26,12 @@ const NATURAL_PREFIX:&str="vieneu:";
 const NATIVE_PREFIX:&str="piper:";
 struct NaturalWorker{
  child:Child,
+ input:ChildStdin,
+ output:BufReader<ChildStdout>,
+}
+struct OnnxAsrWorker{
+ model_id:String,
+ _child:Child, // killed on drop with recognition session
  input:ChildStdin,
  output:BufReader<ChildStdout>,
 }
@@ -369,6 +376,45 @@ pub async fn caption_stop(ai:&LocalAi)->Value{
  if let Some(task)=ai.caption.lock().await.take(){task.abort();}
  json!(true)
 }
+async fn asr_worker_read(worker:&mut OnnxAsrWorker,id:Option<&str>,seconds:u64)->Result<Value,String>{
+ let deadline=tokio::time::Instant::now()+Duration::from_secs(seconds);
+ loop{
+  let remaining=deadline.saturating_duration_since(tokio::time::Instant::now());
+  if remaining.is_zero(){return Err("ASR ONNX quá thời gian phản hồi".into());}
+  let mut line=String::new();
+  let n=tokio::time::timeout(remaining,worker.output.read_line(&mut line)).await
+   .map_err(|_|"ASR ONNX không phản hồi đúng hạn")?.map_err(error)?;
+  if n==0{return Err("Tiến trình ASR ONNX đã đóng".into());}
+  let Some(payload)=line.trim().strip_prefix("OIPTV_ASR:") else {continue;};
+  let value:Value=serde_json::from_str(payload).map_err(error)?;
+  if let Some(wanted)=id{if value["id"].as_str()!=Some(wanted){continue;}}
+  if let Some(reason)=value["error"].as_str(){return Err(reason.to_owned());}
+  return Ok(value);
+ }
+}
+async fn asr_worker_start(ai:&LocalAi,model_id:&str)->Result<OnnxAsrWorker,String>{
+ let mut cmd=crate::hidden_process::tokio(onnx_python(ai));
+ cmd.arg("-c").arg(ONNX_SCRIPT).arg("serve").arg(model_id).arg(onnx_root(ai).join(model_id))
+   .env("PYTHONIOENCODING","utf-8").env("HF_HUB_DISABLE_TELEMETRY","1")
+   .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+ let mut child=cmd.spawn().map_err(error)?;
+ let input=child.stdin.take().ok_or("Thiếu stdin ASR ONNX")?;
+ let output=BufReader::new(child.stdout.take().ok_or("Thiếu stdout ASR ONNX")?);
+ let mut worker=OnnxAsrWorker{model_id:model_id.to_owned(),_child:child,input,output};
+ let ready=asr_worker_read(&mut worker,None,120).await?;
+ if ready["ready"]!=true||ready["modelId"].as_str()!=Some(model_id){
+  return Err("ASR ONNX chưa nạp đúng mô hình đã chọn".into());
+ }
+ Ok(worker)
+}
+async fn asr_worker_infer(worker:&mut OnnxAsrWorker,wav:&Path)->Result<Value,String>{
+ let call_id=Uuid::new_v4().to_string();
+ let request=json!({"op":"recognize","id":call_id,"wav":wav.to_string_lossy()}).to_string();
+ worker.input.write_all(request.as_bytes()).await.map_err(error)?;
+ worker.input.write_all(b"\n").await.map_err(error)?;
+ worker.input.flush().await.map_err(error)?;
+ asr_worker_read(worker,Some(&call_id),120).await
+}
 pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool,target:&str,engine:&str,resource_mode:&str)->Result<Value,String>{
  let parsed=reqwest::Url::parse(url).map_err(error)?;
  if !matches!(parsed.scheme(),"http"|"https"){return Err("Chỉ nhận URL http/https".into());}
@@ -398,6 +444,7 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
   let (speech_tx,mut speech_rx)=tokio::sync::mpsc::channel(3);
   let _capture_guard=AbortOnDrop(tokio::spawn(speech_vad::capture_source(ffmpeg,src,speech_tx,app.clone(),id)));
   let mut previous_model=String::new();
+  let mut onnx_worker:Option<OnnxAsrWorker>=None;
   while let Some(pcm)=speech_rx.recv().await {
    // Every completed utterance uses the current model, even if UI restart is missed.
    let (runtime_bin,runtime_model)=caption_files(&ai_clone);
@@ -416,21 +463,30 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
     let json_file=output_stem.with_extension("json");
     let is_pho=model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("phowhisper"));
     let alt=onnx_id(&ai_clone,&model);
-    if let Some(ref asr)=alt{
-     let mut cmd=crate::hidden_process::tokio(onnx_python(&ai_clone));
-     cmd.args(["-c",ONNX_SCRIPT,"recognize",asr.as_str()]).arg(onnx_root(&ai_clone).join(asr)).arg(&wav).arg(&json_file);
-     output_timeout(&mut cmd,120).await?;
+    let report:Value=if let Some(ref asr)=alt{
+     // Keep expensive Qwen3/Zipformer weights in memory across all speech phrases.
+     if onnx_worker.as_ref().map(|w|w.model_id.as_str())!=Some(asr.as_str()){
+      onnx_worker.take(); // closes previous worker when ASR model changes
+      onnx_worker=Some(asr_worker_start(&ai_clone,asr).await?);
+     }
+     asr_worker_infer(onnx_worker.as_mut().ok_or("Thiếu ONNX worker")?,&wav).await?
     }else{
+     onnx_worker.take();
      let mut wh=crate::hidden_process::tokio(&bin);
      wh.arg("-m").arg(&model).arg("-f").arg(&wav)
        .args(["-l",if is_pho{"vi"}else{"auto"},"-nt","-np","-t","4","-oj","-of"]).arg(&output_stem);
      output_timeout(&mut wh,70).await?;
-    }
-    let report:Value=serde_json::from_slice(&tokio::fs::read(&json_file).await.map_err(error)?).map_err(error)?;
+     serde_json::from_slice(&tokio::fs::read(&json_file).await.map_err(error)?).map_err(error)?
+    };
     let source=if is_pho{"vi".to_owned()}else{report["result"]["language"].as_str().unwrap_or("").to_lowercase()};
     let phrase=report["transcription"].as_array().map(|a|a.iter()
       .filter_map(|row|row["text"].as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
     let phrase=caption_text(phrase.as_bytes());
+    if asr_quality::known_ghien_mi_go_outro(&phrase){
+     let _=app.emit("caption:event",json!({"type":"status","id":id,
+      "message":"Đã lọc câu mẫu YouTube do Whisper tự tạo; không phát giọng giả."}));
+     return Ok::<(),String>(());
+    }
     if !phrase.is_empty(){
      if source.is_empty()||source=="auto"||!translation_supported(&source){
       let _=app.emit("caption:event",json!({"type":"status","id":id,"message":"Không xác định được ngôn ngữ gốc; chưa dịch để tránh sai"}));
@@ -501,7 +557,7 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
        "modelId":model_id,"modelName":model_name,"modelEngine":model_engine}));
      }
     },
-    Err(e)=>{errors+=1;let _=app.emit("caption:event",json!({"type":"status","id":id,"message":e}));
+    Err(e)=>{errors+=1;onnx_worker.take();let _=app.emit("caption:event",json!({"type":"status","id":id,"message":e}));
      if errors>=3{let _=app.emit("caption:event",json!({"type":"error","id":id,"message":"Không thể nhận diện tiếng sau 3 lần"}));break;}}
    }
   }
