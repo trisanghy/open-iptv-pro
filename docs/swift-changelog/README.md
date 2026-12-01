@@ -4,6 +4,30 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## 0.4 — Port trực tiếp module Rust: kiểm tra luồng, dữ liệu và bộ lọc ASR
+
+2026-12-01T17:10:58Z · **Đã commit · CI đang chờ**
+
+[Commit 8882d282](https://github.com/trisanghy/open-iptv-pro/commit/8882d28261da1db320defdf53962954c6d8b5a78) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46700106213)
+
+**Thay đổi**
+
+- Dịch link_checker.rs sang Swift: GET, master/media HLS, segment mới nhất, phân biệt 404/410 với 403, 4 luồng và hủy kiểm tra.
+- Dịch primary_store.rs: giới hạn 64 MiB, lưu nguyên tử, giữ bản trước và phục hồi thư viện.
+- Dịch bộ lọc ASR asr_quality.rs; chưa nối Live Caption. Ẩn thanh AVPlayer khi chưa chọn kênh.
+- Thêm bảng ánh xạ 18 tệp Rust backend và 170 tệp renderer.
+
+**Kiểm thử**
+
+- Bổ sung 7 bài test, cấu hình 40 × 20 lượt. Kết quả CI chưa có.
+
+**Còn thiếu**
+
+- Chưa port strict DNS pinning của safe_network.rs, toàn bộ AI, Timeshift, Cast và giao diện tương đương. HLS mã hóa chưa có bằng chứng media được đánh dấu chưa rõ.
+
+*Chờ ảnh thật đúng commit 0.4 trên macOS CI; không dùng ảnh cũ thay thế.*
+
+
 ## CI 46697194422 — Build native và bằng chứng giao diện
 
 2026-12-01T17:07:01.904032+00:00 · **Build success · công bố success**
