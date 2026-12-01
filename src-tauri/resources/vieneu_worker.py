@@ -21,7 +21,7 @@ MAX_AUDIO = 7 * 1024 * 1024
 PREFIX = "OIPTV_RESULT:"
 
 def emit(payload):
-    print(PREFIX + json.dumps(payload, ensure_ascii=False), flush=True)
+    print(PREFIX + json.dumps(payload, ensure_ascii=True), flush=True)
 
 def engine_load():
     # Some inference dependencies print progress to stdout. Keep protocol clean.
