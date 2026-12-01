@@ -115,6 +115,9 @@ struct ContentView: View {
                     Button("Thêm file hoặc URL M3U", systemImage: "plus") { showImportRights = true }
                     Button("Quản lý nguồn", systemImage: "rectangle.stack") { showSources.toggle() }
                     Button("Xuất M3U", systemImage: "square.and.arrow.up") { model.exportPlaylist() }
+                    Button("Kiểm tra HTTP các kênh") { model.checkVisibleLinks() }.disabled(model.checkingLinks)
+                    Button("Sao lưu dữ liệu") { model.saveBackup() }
+                    Button("Khôi phục Swift / Rust") { model.restoreBackup() }
                 } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).frame(width: 35)
             }.padding(.horizontal, 15).padding(.vertical, 9)
             Divider()
@@ -161,6 +164,7 @@ struct ContentView: View {
                         .lineLimit(1)
                     HStack(spacing: 4) {
                         Text(channel.group).lineLimit(1)
+                        if let result = model.linkResults[channel.id] { Text(result).lineLimit(1) }
                         if !channel.alternates.isEmpty { Text("· +\(channel.alternates.count) link") }
                     }.font(.system(size: 10)).foregroundStyle(.secondary)
                 }
@@ -208,7 +212,7 @@ struct ContentView: View {
                             VStack(spacing: 12) {
                                 Image(systemName: "tv.and.hifispeaker.fill")
                                     .font(.system(size: 68)).foregroundStyle(accent)
-                                Text("Ngồi Yên! Chọn một kênh để xem TV")
+                                Text("Chọn một kênh để xem TV")
                                     .font(.headline).foregroundStyle(.white)
                                 Text("Native SwiftUI · AVKit · macOS")
                                     .font(.caption).foregroundStyle(.white.opacity(0.6))
@@ -226,11 +230,11 @@ struct ContentView: View {
             }
             HStack {
                 Image(systemName: "bolt.horizontal.circle").foregroundStyle(accent)
-                Text("Native Swift: M3U · Favorites · XMLTV · AVPlayer · TTS tiêu đề · chống sleep")
+                Text(model.message.isEmpty ? "Swift native · IPTV · EPG · sao lưu · chống sleep" : model.message)
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.1 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.2 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -242,6 +246,7 @@ struct ContentView: View {
             HStack {
                 Label("Lịch phát sóng", systemImage: "calendar.badge.clock").font(.subheadline.bold())
                 Spacer()
+                Button("Lịch đầy đủ") { showEPG = true }.buttonStyle(.bordered)
                 Button("Nhập XMLTV") { model.importEPGFile() }.buttonStyle(.bordered)
                 Button { model.speakProgramTitle() } label: { Label("Đọc tiêu đề", systemImage: "waveform") }
                     .buttonStyle(.bordered).disabled(model.selectedChannel == nil)
@@ -259,6 +264,7 @@ struct ContentView: View {
                             }
                             let fraction = context.date.timeIntervalSince(p.start) / max(1, p.stop.timeIntervalSince(p.start))
                             ProgressView(value: min(1, max(0, fraction))).tint(accent)
+                            if !p.description.isEmpty { Text(p.description).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
                             if let next = info.1 { Text("Tiếp theo: \(next.title)").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                         }
                     } else {
@@ -287,7 +293,7 @@ struct ContentView: View {
                 Spacer()
                 Button("Đóng") { showEPG = false }
             }
-            Text("Đã nhận \(model.programs.count) chương trình. URL gzip: tải .gz rồi nhập từ tệp.")
+            Text("Đã nhận \(model.programs.count) chương trình. Hỗ trợ XMLTV và gzip.")
                 .font(.caption).foregroundStyle(.secondary)
         }.padding(24).frame(width: 560)
     }
@@ -300,6 +306,14 @@ struct ContentView: View {
                     Text("\(source.name) · \(source.count) kênh").tag(Optional(source.id))
                 }
             }
+            ScrollView {
+                VStack(alignment: .leading) {
+                    ForEach(model.sources) { source in
+                        Toggle(source.name + " · \(source.count) kênh", isOn: Binding(get: { model.sourceEnabled(source) }, set: { _ in model.toggleSource(source) }))
+                    }
+                }
+            }.frame(maxHeight: 200)
+            Button("Làm mới nguồn URL") { model.refreshSelectedSource() }.disabled(model.selectedSource == nil || model.working)
             Text("Nguồn: \(model.sources.count) · Kênh: \(model.channels.count)")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
@@ -315,6 +329,8 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 15) {
             Text("Thiết lập Swift Lab").font(.title2.bold())
             Toggle("Giao diện tối", isOn: $model.darkMode).onChange(of: model.darkMode) { _ in model.persist() }
+            Toggle("Tự phát lại kênh gần nhất", isOn: $model.resumeOnLaunch).onChange(of: model.resumeOnLaunch) { _ in model.persist() }
+            HStack { Button("Sao lưu Swift") { model.saveBackup() }; Button("Khôi phục Rust / Swift") { model.restoreBackup() } }
             Text("Ứng dụng dùng AVPlayer trên macOS. HLS/MP4 thông dụng hoạt động native; MPEG-TS/MPD, nguồn DRM, Cast, DVR, AI live vẫn cần chuyển tiếp.")
                 .font(.callout).foregroundStyle(.secondary)
             Text("Không khóa màn hình khi video thực sự phát. Khi dừng/tạm dừng, máy quay lại cài đặt sleep bình thường.")

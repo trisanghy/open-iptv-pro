@@ -118,4 +118,26 @@ final class IPTVCoreTests: XCTestCase {
     func test20MalformedXMLRejected() {
         XCTAssertThrowsError(try EPGParser.parse(Data("<tv><programme".utf8)))
     }
+
+    func test21RustBackupImport() throws {
+        let primary: [String: Any] = ["sources": [["id":"s","name":"Rust","origin":"https://example.org/list","enabled":false]],
+            "channels": [["id":"c","sourceId":"s","name":"VTV1 HD","url":"https://example.org/live","tvgId":"vtv1.vn"],["sourceId":"s","url":"file:///tmp/test"]],
+            "favoriteKeys":["name:vtv1"],"current":"c"]
+        let encoded = String(data: try JSONSerialization.data(withJSONObject: primary), encoding: .utf8)!
+        let envelope: [String:Any] = ["magic":"open-iptv-pro-backup","formatVersion":1,"storage":["open-iptv-pro-4":encoded],"snapshotFiles":[:]]
+        let result = try RustLibraryMigration.decode(JSONSerialization.data(withJSONObject:envelope))
+        XCTAssertEqual(result.library.channels.count,1)
+        XCTAssertEqual(result.library.favoriteIDs.count,1)
+        XCTAssertEqual(result.skippedChannels,1)
+        XCTAssertEqual(result.library.disabledSourceIDs?.count,1)
+        XCTAssertNotNil(result.library.lastChannelID)
+    }
+    func test22RejectBadBackup() { XCTAssertThrowsError(try RustLibraryMigration.decode(Data("{}".utf8))) }
+    func test23SearchTypoAndEPG() {
+        let c = IPTVChannel(name:"Hanoi TV",group:"Tin tức",url:"https://example.org/live")
+        XCTAssertTrue(ChannelSearch.matches("hano",channel:c))
+        XCTAssertTrue(ChannelSearch.matches("thoi su",channel:c,programs:["Thời sự 19h"]))
+        XCTAssertTrue(ChannelSearch.matches("hanoii",channel:c))
+        XCTAssertFalse(ChannelSearch.matches("VTV2",channel:IPTVChannel(name:"VTV1",group:"TV",url:"https://example.org")))
+    }
 }

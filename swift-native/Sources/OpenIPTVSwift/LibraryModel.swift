@@ -17,6 +17,9 @@ final class LibraryModel: ObservableObject {
     @Published var sourceURL = ""
     @Published var epgURL = ""
     @Published var darkMode = true
+    @Published var resumeOnLaunch = false
+    @Published private(set) var linkResults: [String: String] = [:]
+    @Published private(set) var checkingLinks = false
     let player = PlayerController()
     private let speech = AVSpeechSynthesizer()
 
@@ -32,7 +35,8 @@ final class LibraryModel: ObservableObject {
         } else { library = IPTVLibraryData() }
         darkMode = library.preferredTheme != "light"
         epgURL = library.lastEPGURL ?? ""
-        // Resume playback is an explicit user action at launch; avoid unexpected audio.
+        resumeOnLaunch = library.resumeOnLaunch ?? false
+        if resumeOnLaunch { resumeLast() }
     }
 
     var channels: [IPTVChannel] { library.channels }
@@ -44,14 +48,18 @@ final class LibraryModel: ObservableObject {
     }
     var filteredChannels: [IPTVChannel] {
         let term = IPTVParser.folded(search)
+        let enabled = Set(library.sources.filter { !(library.disabledSourceIDs ?? []).contains($0.id) }.flatMap(\.channelIDs))
+        let activePrograms = term.isEmpty ? [] : programs.filter { $0.stop > Date() && $0.start < Date().addingTimeInterval(86400) }
+        let titles = Dictionary(grouping: activePrograms, by: { IPTVParser.folded($0.channelID) })
         let allowed: Set<String>? = selectedSource.flatMap { id in
             library.sources.first(where: { $0.id == id }).map { Set($0.channelIDs) }
         }
         return library.channels.filter { c in
+            if !enabled.contains(c.id) { return false }
             if favoritesOnly && !library.favoriteIDs.contains(c.id) { return false }
             if selectedGroup != "Tất cả" && selectedGroup != c.group { return false }
             if let allowed, !allowed.contains(c.id) { return false }
-            return term.isEmpty || IPTVParser.folded(c.name).contains(term) || IPTVParser.folded(c.group).contains(term) || IPTVParser.folded(c.tvgID).contains(term)
+            return ChannelSearch.matches(term, channel: c, programs: (titles[IPTVParser.folded(c.tvgID)] ?? []).map(\.title))
         }
     }
     var selectedChannel: IPTVChannel? { player.activeChannel }
@@ -59,6 +67,7 @@ final class LibraryModel: ObservableObject {
 
     func persist() {
         library.preferredTheme = darkMode ? "dark" : "light"
+        library.resumeOnLaunch = resumeOnLaunch
         let destination = Self.storageURL
         do {
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -132,6 +141,7 @@ final class LibraryModel: ObservableObject {
     func deleteSelectedSource() {
         guard let id = selectedSource else { return }
         library.sources.removeAll { $0.id == id }
+        library.disabledSourceIDs?.remove(id)
         let stillUsed = Set(library.sources.flatMap(\.channelIDs))
         library.channels.removeAll { !stillUsed.contains($0.id) }
         library.favoriteIDs.formIntersection(stillUsed)
@@ -177,8 +187,14 @@ final class LibraryModel: ObservableObject {
                 let (data, response) = try await URLSession.shared.data(for: request)
                 guard ((response as? HTTPURLResponse)?.statusCode ?? 500) < 400 else { throw IPTVParseError.invalidText }
                 // gzip XMLTV requires a local file, so import .xml from URL directly.
-                guard !data.starts(with: [0x1f, 0x8b]) else { throw IPTVParseError.invalidText }
-                programs = try EPGParser.parse(data)
+                if data.starts(with: [0x1f, 0x8b]) {
+                    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    defer { try? FileManager.default.removeItem(at: folder) }
+                    let file = folder.appendingPathComponent("epg.xml.gz")
+                    try data.write(to: file)
+                    programs = try EPGParser.parse(try readableXML(from: file))
+                } else { programs = try EPGParser.parse(data) }
                 library.lastEPGURL = raw; persist()
                 message = "Đã tải \(programs.count) chương trình EPG"
             } catch { fail("Không tải được XMLTV (URL .gz cần tải file trước): \(error.localizedDescription)") }
@@ -187,6 +203,86 @@ final class LibraryModel: ObservableObject {
     }
     func currentProgram(_ channel: IPTVChannel, now: Date = Date()) -> (IPTVProgram?, IPTVProgram?) {
         EPGParser.currentAndNext(for: channel, programs: programs, now: now)
+    }
+    func sourceEnabled(_ source: IPTVSource) -> Bool { !(library.disabledSourceIDs ?? []).contains(source.id) }
+    func toggleSource(_ source: IPTVSource) {
+        var disabled = library.disabledSourceIDs ?? []
+        if disabled.contains(source.id) { disabled.remove(source.id) } else { disabled.insert(source.id) }
+        library.disabledSourceIDs = disabled
+        if let active = selectedChannel, !library.sources.contains(where: { sourceEnabled($0) && $0.channelIDs.contains(active.id) }) { player.stop() }
+        persist()
+    }
+    func refreshSelectedSource() {
+        guard let id = selectedSource, let source = sources.first(where: { $0.id == id }),
+              IPTVParser.allowedStream(source.address), let url = URL(string: source.address) else { fail("Chỉ làm mới được nguồn URL."); return }
+        working = true
+        Task {
+            defer { working = false }
+            do {
+                var request = URLRequest(url: url); request.timeoutInterval = 25
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw IPTVParseError.invalidText }
+                let entries = try IPTVParser.parse(data: data)
+                guard let i = library.sources.firstIndex(where: { $0.id == id }) else { return }
+                let oldIDs = Set(library.sources[i].channelIDs)
+                let favorites = Set(library.channels.filter { oldIDs.contains($0.id) && library.favoriteIDs.contains($0.id) }.map { RustLibraryMigration.favoriteName($0.name) })
+                library.sources[i].channelIDs = entries.map(\.id)
+                library.sources[i].count = entries.count
+                let used = Set(library.sources.flatMap(\.channelIDs))
+                library.channels.removeAll { !used.contains($0.id) }
+                let known = Set(library.channels.map(\.id))
+                library.channels += entries.filter { !known.contains($0.id) }
+                library.favoriteIDs.formIntersection(used)
+                for ch in entries where favorites.contains(RustLibraryMigration.favoriteName(ch.name)) { library.favoriteIDs.insert(ch.id) }
+                persist(); message = "Đã làm mới \(entries.count) kênh"
+            } catch { fail("Làm mới nguồn thất bại: \(error.localizedDescription)") }
+        }
+    }
+    func saveBackup() {
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "Open-IPTV-Swift-backup.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try JSONEncoder().encode(library).write(to: url, options: .atomic); message = "Đã sao lưu thư viện Swift" }
+        catch { fail(error.localizedDescription) }
+    }
+    func restoreBackup() {
+        let panel = NSOpenPanel(); panel.allowedFileTypes = ["iptvbackup", "json"]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let bytes = try Data(contentsOf: url)
+            guard bytes.count <= 128 * 1024 * 1024 else { throw IPTVParseError.tooLarge }
+            let next: IPTVLibraryData
+            var details = ""
+            if url.pathExtension.lowercased() == "iptvbackup" {
+                let imported = try RustLibraryMigration.decode(bytes)
+                next = imported.library
+                details = "\nBỏ qua \(imported.skippedChannels) link không hỗ trợ, \(imported.skippedImages) ảnh; DVR Rust chưa được nhập."
+            } else { next = try JSONDecoder().decode(IPTVLibraryData.self, from: bytes) }
+            let alert = NSAlert(); alert.messageText = "Khôi phục thư viện?"
+            alert.informativeText = "Thay thư viện hiện tại bằng \(next.sources.count) nguồn, \(next.channels.count) kênh, \(next.favoriteIDs.count) yêu thích." + details
+            alert.addButton(withTitle: "Khôi phục"); alert.addButton(withTitle: "Hủy")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            player.stop(); library = next; selectedSource = nil; selectedGroup = "Tất cả"
+            darkMode = next.preferredTheme != "light"; resumeOnLaunch = next.resumeOnLaunch ?? false
+            persist(); message = "Đã khôi phục dữ liệu"
+        } catch { fail("Không thể khôi phục: \(error.localizedDescription)") }
+    }
+    func checkVisibleLinks() {
+        guard !checkingLinks else { return }
+        let batch = Array(filteredChannels.prefix(500))
+        checkingLinks = true
+        Task {
+            defer { checkingLinks = false }
+            for ch in batch {
+                guard let url = URL(string: ch.url) else { continue }
+                var request = URLRequest(url: url); request.httpMethod = "HEAD"; request.timeoutInterval = 5
+                do {
+                    let (_, response) = try await URLSession.shared.data(for: request)
+                    let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    linkResults[ch.id] = (200..<400).contains(code) ? "HTTP \(code)" : "HTTP \(code) · chưa xác nhận phát"
+                } catch { linkResults[ch.id] = "Không phản hồi HEAD" }
+            }
+            message = "Đã kiểm tra HTTP \(batch.count) link; kết quả HEAD không chứng minh phát được."
+        }
     }
     func speakProgramTitle() {
         guard let channel = selectedChannel else { return }

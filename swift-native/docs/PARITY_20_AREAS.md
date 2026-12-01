@@ -45,3 +45,9 @@ Further gaps outside the 20 audit rows include Smart Discovery, LAN proxy, exact
 - Native macOS workflow repeats it 20 times, verifies the DMG, attaches SHA256 and `QA20-ROUNDS.tsv`.
 - A green pipeline certifies only the documented automated checks and bundle production, **not full functional parity**.
 - The next migration milestone must port backend networking/proxy, timeshift/DVR, Cloud auth, real ASR/TTS and detailed UI from Rust, followed by verified UI screenshots and end-to-end QA.
+
+## 0.2 migration increment (source implemented; CI pending)
+- Rust/Electron .iptvbackup primary library import with preview, channel/source/favorites migration and explicit skipped assets. Not complete snapshot/DVR/settings compatibility.
+- Swift JSON backup export/restore, source toggles and refresh preserving name-based favorites, optional startup resume.
+- Remote gzip EPG, program-aware search with simple one-edit tolerance, programme description and HTTP HEAD diagnostics (not playback verification).
+- 23 core tests per round. Remaining gaps: actual live AI, full Rust theme/UI, Cast/cloud, recording/timeshift and extended codecs. Do not claim full parity.
