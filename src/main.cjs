@@ -234,7 +234,12 @@ function setupIPC(){
     return {...result,caption:liveCaptionService.status()};
   });
   const onnx=createOnnxAsr({dataDir:app.getPath('userData'),prepareUv:()=>localModelInstaller.prepareUv(),notify:event=>{if(webWindow&&!webWindow.isDestroyed())webWindow.webContents.send('caption:event',event);}});
-  ipcMain.handle('caption:modelCatalog',()=>{const w=whisperModelInstaller.catalog(),a=onnx.catalog();return {models:[...w.models,...a.models],installing:w.installing||a.installing,active:liveCaptionService.status().modelName};});
+  ipcMain.handle('caption:modelCatalog',()=>{
+   const w=whisperModelInstaller.catalog(),a=onnx.catalog(),models=[...w.models,...a.models];
+   const active=liveCaptionService.status().modelName;
+   const selected=models.find(m=>m.file===active||m.id===active);
+   return {models,installing:w.installing||a.installing,active,activeId:selected?.id||'',activeName:selected?.name||active};
+  });
   let asrInstalling=false;
   ipcMain.handle('caption:installModel',async(_e,id)=>{
     if(typeof id!=='string')throw Error('Model không hợp lệ');
@@ -245,12 +250,18 @@ function setupIPC(){
       const model=await onnx.install(id);
       if(!liveCaptionService.status().whisper)liveCaptionService.setFile('binary',result.binary);
       liveCaptionService.setFile('model',model,true);
-      return {installed:true,caption:liveCaptionService.status()};
+      const name=onnx.catalog().models.find(m=>m.id===id)?.name||id;
+       if(liveCaptionService.status().modelName!==id)throw Error('Đã tải nhưng chưa chọn đúng mô hình ONNX');
+       webWindow?.webContents.send('caption:event',{type:'setup-progress',phase:'complete',modelId:id,modelName:name,message:name+' đã cài và kích hoạt thành công'});
+       return {installed:true,caption:liveCaptionService.status(),modelId:id,modelName:name};
      }
      const result=await whisperModelInstaller.install(id);
      if(!liveCaptionService.status().whisper)liveCaptionService.setFile('binary',result.binary);
      liveCaptionService.setFile('model',result.model);
-     return {...result,caption:liveCaptionService.status()};
+     const name=whisperModelInstaller.catalog().models.find(m=>m.id===id)?.name||id;
+      if(liveCaptionService.status().modelName!==path.basename(result.model))throw Error('Đã tải nhưng chưa chọn đúng mô hình '+name);
+      webWindow?.webContents.send('caption:event',{type:'setup-progress',phase:'complete',modelId:id,modelName:name,message:name+' đã cài và kích hoạt thành công'});
+      return {...result,installed:true,caption:liveCaptionService.status(),modelId:id,modelName:name};
     }finally{asrInstalling=false;}
   });
   ipcMain.handle('caption:testTranslation',async(_e,target)=>{

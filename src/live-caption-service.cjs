@@ -8,6 +8,11 @@ const {createPersistentOnnxWorker}=require('./asr-persistent-worker.cjs');
 const {knownGhienMiGoHallucination}=require('./asr-quality.cjs');
 const {createContinuousCapture}=require('./continuous-capture.cjs');
 const {routeLiveSegment}=require('./live-translate-router.cjs');
+const ASR_MODELS=[...require('../renderer/whisper-models.json'),...require('../renderer/asr-onnx-models.json')];
+const identity=(filename,isOnnx)=>{
+ const found=ASR_MODELS.find(m=>isOnnx?m.id===filename:m.file===filename);
+ return {modelId:found?.id||filename,modelName:found?.name||filename,modelEngine:isOnnx?'sherpa-onnx':'whisper.cpp'};
+};
 const exists=p=>{try{return !!p&&fs.statSync(p).isFile();}catch{return false;}};
 const tidy=s=>String(s||'').replace(/\x1b\[[\d;]*m/g,'').replace(/^\s*\[[\d:. ]+-->\s*[\d:. ]+\]/gm,'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,1000);
 function findWhisper(candidates,platform=process.platform,env=process.env){
@@ -203,8 +208,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
      }
      if(s.appliedModel!==selectedModel){
       s.appliedModel=selectedModel;
-      notify({type:'model-applied',id:s.id,modelId:onnx?.args?.[3]||path.basename(selectedModel),
-       modelName:onnx?.args?.[3]||path.basename(selectedModel),modelEngine:onnx?'sherpa-onnx':'whisper.cpp'});
+      notify({type:'model-applied',id:s.id,...identity(onnx?.args?.[3]||path.basename(selectedModel),!!onnx)});
      }
      const key=words.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
      const now=Date.now();
@@ -280,7 +284,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
    notify({type:'error',id:s.id,message:String(e.message||e)});
   });
   return {running:true,id:s.id,language:s.translate?s.target:'auto',translated:s.translate,
-   modelName:path.basename(model()||''),modelId:path.basename(path.dirname(model()||''))};
+   ...identity(onnxCommand(dataDir,model()||'','')?.args?.[3]||path.basename(model()||''),!!onnxCommand(dataDir,model()||'',''))};
  }
  return Object.freeze({status,setFile,start,stop});
 }
