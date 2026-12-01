@@ -86,19 +86,19 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ success() }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: experiment/swift-native-macos
+          persist-credentials: true
       - uses: actions/download-artifact@v4
         with:
           pattern: swift-native-mac-${{ github.run_id }}-${{ github.run_attempt }}
           path: swift-release
           merge-multiple: true
-      - name: Locate exact DMG, verify checksum and publish direct link
+      - name: Verify release files and publish DMG into Swift branch (no Release API required)
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          echo 'Downloaded artifact file tree:'
-          find swift-release -type f -maxdepth 5 -print
           DMG="$(find swift-release -type f -name OpenIPTVPro-SwiftLab-mac-arm64.dmg -print -quit)"
           SUM="$(find swift-release -type f -name SHA256SUMS-SWIFT.txt -print -quit)"
           QA="$(find swift-release -type f -name QA20-ROUNDS.tsv -print -quit)"
@@ -107,5 +107,16 @@ jobs:
           SUM_ABS="$(realpath "$SUM")"
           (cd "$(dirname "$DMG")" && sha256sum --check "$SUM_ABS")
           awk -F '\t' '$2=="pass"{n++} END{printf "Verified %d QA rounds\\n",n;exit n==20?0:1}' "$QA"
-          TAG="swift-lab-mac-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" "$DMG" "$SUM" "$QA" "$PARITY" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Swift Lab native macOS ${GITHUB_RUN_ID} (experimental)" --notes "Native SwiftUI Apple Silicon DMG, not yet 100% parity with Rust. 20 core QA rounds. Unsigned Apple notarization; review PARITY_20_AREAS.md." --prerelease --latest=false
+          mkdir -p swift-native/releases
+          cp "$DMG" swift-native/releases/OpenIPTVPro-SwiftLab-mac-arm64.dmg
+          cp "$SUM" swift-native/releases/SHA256SUMS-SWIFT.txt
+          cp "$QA" swift-native/releases/QA20-ROUNDS.tsv
+          cp "$PARITY" swift-native/releases/PARITY_20_AREAS.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add swift-native/releases/
+          if ! git diff --cached --quiet; then
+            git commit -m "build(swift-lab): publish verified native DMG directly to release files"
+            git push origin HEAD:experiment/swift-native-macos
+          fi
+          echo "Direct DMG: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/experiment/swift-native-macos/swift-native/releases/OpenIPTVPro-SwiftLab-mac-arm64.dmg"
