@@ -44,8 +44,8 @@ test('Natural sentence chunks and next audio prefetch do not lose queued subtitl
  for(const piece of [
   'OpenIPTVTtsProsody?.split(value)','const synthesizeChunk=part=>',
   'nextAudioResult=synthesizeChunk(chunks[i+1])',
-  'if(i>0&&queued)break',
-  'if(busy||playing||previewInFlight||previewAudio){queued=payload;return;}',
+  'const MAX_PENDING_SPEECH=12',
+  'if(busy||playing||previewInFlight||previewAudio){enqueueSpeech(payload);return;}',
   'if(generation!==taskId||video.paused||video.ended)',
   "ttsEvent('tts-start'","ttsEvent('tts-end'"]){
   assert.ok(tts.includes(piece),piece);

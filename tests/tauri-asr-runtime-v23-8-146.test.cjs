@@ -22,7 +22,8 @@ test('Silero VAD chooses the actual model again for every completed utterance',(
  assert.ok(body.includes('let alt=onnx_id(&ai_clone,&model);'));
  assert.ok(body.includes('let bin=runtime_bin.ok_or('));
  assert.ok(body.includes('wh.arg("-m").arg(&model)'));
- assert.ok(body.includes('recognize",asr.as_str()'));
+ assert.ok(body.includes('asr_worker_infer(onnx_worker.as_mut().ok_or('));
+ assert.ok(body.includes('asr_worker_start(&ai_clone,asr).await?'));
  assert.ok(!body.includes('"message":"Đang nhận diện cụm lời nói hoàn chỉnh (Silero VAD)…"'));
 });
 test('Configured model is not misreported as currently running ASR',()=>{

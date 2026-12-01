@@ -22,7 +22,7 @@ test('Exactly one FFmpeg stream captures PCM continuously and closes on pause',(
  assert.ok(!rust.includes('"pcm_s16le","-t","10"'));
  assert.ok(rust.includes('AbortOnDrop(tokio::spawn(speech_vad::capture_source('));
  assert.ok(rust.includes('speech_vad::pcm_to_wav(&pcm)'));
- assert.ok(rust.includes('tokio::sync::mpsc::channel(3)'));
+ assert.ok(rust.includes('tokio::sync::mpsc::channel(12)'));
  assert.ok(rust.includes('if let Some(task)=ai.caption.lock().await.take(){task.abort();}'));
 });
 test('VAD uses natural speech silence with bounds and playback remains unchanged',()=>{

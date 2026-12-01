@@ -19,11 +19,11 @@ test('VieNeu worker is preloaded without downloading and reused for successive p
 test('TTS starts short chunks rapidly, drops stale backlog, resumes without ghost speech',()=>{
  const js=read('renderer/local-tts-v42344.js');
  for(const value of ['speechChunks=value=>','OpenIPTVTtsProsody?.split(value)','prewarm();',
-  'Date.now()-began>25000','generation!==taskId','if(i>0&&queued)break',
+  'Date.now()-began>25000','generation!==taskId','MAX_PENDING_SPEECH=12',
   "ttsEvent('tts-start'","ttsEvent('tts-end'",'releasePlayback=done','sourceLanguage:payload.sourceLanguage',
   'function applyDuck()', 'function acceptSpeech(', 'recentSpeech.clear()'])
   assert.ok(js.includes(value),value);
- assert.ok(js.includes('if(busy||playing||previewInFlight||previewAudio){queued=payload;return;}'));
+ assert.ok(js.includes('if(busy||playing||previewInFlight||previewAudio){enqueueSpeech(payload);return;}'));
  assert.ok(js.includes('speechChunks(text.slice(0,900))'));
  assert.ok(read('renderer/app-entry.js').includes("'tts-natural-prosody-v23-8-143.js','local-tts-v42344.js'"));
  assert.ok(js.includes('nextAudioResult=synthesizeChunk(chunks[i+1])'));

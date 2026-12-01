@@ -17,7 +17,7 @@ test('user slider and duck selection determine effective video volume continuous
  assert.match(ui,/if\(!enabled\)\{resetPlayback\(\);recentSpeech\.clear\(\);restore\(\)/);
 });
 test('duplicate caption text is filtered before queueing or synthesis',()=>{
- assert.match(ui,/DEDUP_MS=45000/);
+ assert.match(ui,/DEDUP_MS=18000/);
  assert.match(ui,/function normalizeSpeech\(/);
  assert.match(ui,/function acceptSpeech\(/);
  assert.match(ui,/if\(!acceptSpeech\(sourceLanguage\+' '\+text\)\)return/);
