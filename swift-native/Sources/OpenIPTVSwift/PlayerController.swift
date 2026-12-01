@@ -101,6 +101,13 @@ final class PlayerController: ObservableObject {
         player.replaceCurrentItem(with: item)
         player.play()
     }
+    var selectedLinkIndex: Int { currentCandidateIndex }
+    func selectLink(_ index: Int) {
+        guard let channel = activeChannel, (0...channel.alternates.count).contains(index) else { return }
+        currentCandidateIndex = index
+        intentToPlay = true
+        openCandidate()
+    }
     func nextAlternate() {
         guard let channel = activeChannel else { return }
         if currentCandidateIndex < channel.alternates.count {

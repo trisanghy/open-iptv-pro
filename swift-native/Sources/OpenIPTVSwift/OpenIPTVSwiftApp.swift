@@ -11,12 +11,15 @@ struct OpenIPTVSwiftApp: App {
         guard ProcessInfo.processInfo.environment["CI"] == "true",
               let destination = ProcessInfo.processInfo.environment["SWIFT_CI_WINDOW_PNG"],
               !destination.isEmpty else { return }
-        for _ in 0..<12 {
+        _ = NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        for _ in 0..<20 {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             if Task.isCancelled { return }
-            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
+            guard let window = NSApp.windows.first(where: { $0.contentView != nil && $0.frame.width >= 700 && $0.frame.height >= 450 }),
                   let view = window.contentView,
                   view.bounds.width >= 700, view.bounds.height >= 450 else { continue }
+            window.makeKeyAndOrderFront(nil)
             view.layoutSubtreeIfNeeded()
             view.displayIfNeeded()
             guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
@@ -81,7 +84,7 @@ struct ContentView: View {
     private var accent: Color { Color(red: 0.58, green: 0.45, blue: 1) }
     var body: some View {
         HStack(spacing: 0) {
-            navigationRail.frame(width: navigationCollapsed ? 54 : 184)
+            navigationRail.frame(width: navigationCollapsed ? 72 : 210)
             Rectangle().fill(edge).frame(width: 1)
             if !channelsCollapsed {
                 sidebar.frame(width: 250)
@@ -118,18 +121,44 @@ struct ContentView: View {
         }
     }
 
+    private func navGlyph(_ icon: String) -> String {
+        switch icon {
+        case "tv": return "nav-tv"
+        case "star": return "nav-fav"
+        case "calendar": return "nav-epg"
+        case "rectangle.stack": return "nav-sources"
+        case "waveform.path.ecg": return "nav-health"
+        case "record.circle": return "record"
+        case "square.and.arrow.up": return "nav-export"
+        default: return "nav-settings"
+        }
+    }
+    private func navColor(_ icon: String) -> Color {
+        switch icon {
+        case "tv": return Color(red: 130/255, green: 181/255, blue: 250/255)
+        case "star": return Color(red: 250/255, green: 192/255, blue: 81/255)
+        case "calendar": return Color(red: 130/255, green: 193/255, blue: 245/255)
+        case "rectangle.stack": return Color(red: 148/255, green: 175/255, blue: 251/255)
+        case "waveform.path.ecg": return Color(red: 105/255, green: 220/255, blue: 172/255)
+        case "record.circle": return Color(red: 236/255, green: 102/255, blue: 117/255)
+        case "square.and.arrow.up": return Color(red: 140/255, green: 201/255, blue: 234/255)
+        default: return Color(red: 179/255, green: 187/255, blue: 209/255)
+        }
+    }
+
     private func navItem(_ title: String, icon: String, count: Int? = nil, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 9) {
-                Image(systemName: icon).font(.system(size: 16, weight: .medium))
-                    .frame(width: 24)
+                RustVectorIcon(name: navGlyph(icon), size: 21, ink: navColor(icon))
+                    .frame(width: 32, height: 32)
+                    .background(navColor(icon).opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
                 if !navigationCollapsed {
                     Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
                     Spacer(minLength: 0)
                     if let count = count { Text("\(count)").font(.system(size: 10, weight: .semibold)).monospacedDigit() }
                 }
             }.frame(maxWidth: .infinity, alignment: navigationCollapsed ? .center : .leading)
-                .padding(.horizontal, 8).frame(height: 40)
+                .padding(.horizontal, navigationCollapsed ? 0 : 8).frame(height: 42)
                 .foregroundStyle(active ? accent : Color.primary)
                 .background(active ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9))
                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(active ? accent.opacity(0.5) : .clear))
@@ -334,11 +363,10 @@ struct ContentView: View {
                     }
                     .frame(height: max(200, min(geometry.size.height * 0.62, geometry.size.width * 9 / 16)))
                     .clipShape(RoundedRectangle(cornerRadius: 13))
-                    playerTransport
+                    playerControlCard
                     PlaybackToolbar(controller: model.player, openDVR: { showRecordings = true })
                         .padding(8).background(surface, in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(edge))
-                    epgPanel
                     quickTools
                     channelBrowser
                 }.padding(.horizontal, 12).padding(.bottom, 8)
@@ -350,7 +378,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.6 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.7 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -361,34 +389,106 @@ struct ContentView: View {
     }
     private func transportButton(_ symbol: String, title: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: prominent ? 20 : 15, weight: .semibold))
-                .frame(width: prominent ? 51 : 36, height: prominent ? 51 : 36)
-                .foregroundStyle(prominent ? Color.white : Color.primary)
-                .background(prominent ? accent : control, in: RoundedRectangle(cornerRadius: prominent ? 25.5 : 9))
-                .overlay(RoundedRectangle(cornerRadius: prominent ? 25.5 : 9).strokeBorder(prominent ? .clear : edge))
+            RustVectorIcon(name: symbol, size: prominent ? 26 : 22, ink: prominent ? .white : .primary)
+                .frame(width: prominent ? 51 : 35, height: prominent ? 51 : 35)
+                .background(prominent ? accent : Color.clear, in: RoundedRectangle(cornerRadius: prominent ? 25.5 : 9))
+                .contentShape(Rectangle())
         }.buttonStyle(.plain).help(title).accessibilityLabel(title)
     }
 
-    private var playerTransport: some View {
-        HStack(spacing: 8) {
+    private var playingInfo: some View {
+        HStack(spacing: 9) {
             AsyncImage(url: URL(string: model.selectedChannel?.logo ?? "")) { image in
                 image.resizable().scaledToFit()
-            } placeholder: {
-                Image(systemName: "tv").foregroundStyle(.secondary)
-            }.frame(width: 44, height: 40).background(control, in: RoundedRectangle(cornerRadius: 8))
+            } placeholder: { RustVectorIcon(name: "nav-tv", ink: .secondary) }
+                .frame(width: 44, height: 44).background(control, in: RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
-                Text(model.selectedChannel?.name ?? "Chưa chọn kênh").font(.system(size: 13, weight: .bold)).lineLimit(1)
-                Text(model.player.status).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(model.selectedChannel?.name ?? "Chưa chọn kênh").font(.system(size: 14, weight: .bold)).lineLimit(1)
+                Text(model.player.status).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
-            Spacer(minLength: 2)
-            transportButton("backward.end.fill", title: "Kênh trước") { model.cycleChannel(step: -1) }
-            transportButton(model.player.isPlaying ? "pause.fill" : "play.fill", title: "Phát / tạm dừng", prominent: true) { model.player.toggle() }
-            transportButton("stop.fill", title: "Dừng") { model.player.stop() }
-            transportButton("forward.end.fill", title: "Kênh tiếp theo") { model.cycleChannel(step: 1) }
-            transportButton(model.isFavorite ? "star.fill" : "star", title: "Yêu thích") { model.toggleFavorite() }
-        }.padding(8).frame(minHeight: 65)
-            .background(surface, in: RoundedRectangle(cornerRadius: 12))
+            Spacer(minLength: 0)
+        }.frame(minWidth: 110)
+    }
+    private var transportControls: some View {
+        HStack(spacing: 4) {
+            transportButton("prev", title: "Kênh trước") { model.cycleChannel(step: -1) }
+            transportButton(model.player.isPlaying ? "pause" : "play", title: "Phát / tạm dừng", prominent: true) { model.player.toggle() }
+            transportButton("stop", title: "Dừng") { model.player.stop() }
+            transportButton("next", title: "Kênh tiếp theo") { model.cycleChannel(step: 1) }
+        }.fixedSize()
+    }
+    private var outputControls: some View {
+        HStack(spacing: 5) {
+            transportButton(model.player.muted || model.player.volume == 0 ? "muted" : "volume", title: "Bật / tắt tiếng") { model.player.muted.toggle() }
+            Slider(value: $model.player.volume, in: 0...1).frame(minWidth: 40, idealWidth: 76, maxWidth: 100)
+            transportButton("expand", title: "Toàn màn hình cửa sổ") { NSApp.keyWindow?.toggleFullScreen(nil) }
+        }
+    }
+    private var playerControlCard: some View {
+        VStack(spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    playingInfo
+                    Divider().frame(height: 45)
+                    transportControls
+                    Divider().frame(height: 45)
+                    outputControls
+                }
+                VStack(spacing: 4) {
+                    HStack { playingInfo; transportControls }
+                    HStack { Spacer(); outputControls }
+                }
+            }.padding(.horizontal, 10).padding(.vertical, 4).frame(minHeight: 65)
+            Rectangle().fill(edge).frame(height: 1)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 9) { compactPrograms; Divider().frame(height: 45); playerOptions }
+                VStack(alignment: .leading, spacing: 6) { compactPrograms; playerOptions }
+            }.padding(9).frame(minHeight: 59)
+        }.background(surface, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
+    }
+    private var compactPrograms: some View {
+        HStack(spacing: 6) {
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                let info = model.selectedChannel.map { model.currentProgram($0, now: context.date) }
+                VStack(alignment: .leading, spacing: 3) {
+                    programLine(info?.0, empty: "Chưa có chương trình", strong: true)
+                    programLine(info?.1, empty: "Chương trình tiếp theo", strong: false)
+                    if let now = info?.0 {
+                        let value = context.date.timeIntervalSince(now.start) / max(1, now.stop.timeIntervalSince(now.start))
+                        ProgressView(value: min(1, max(0, value))).tint(accent)
+                    }
+                }
+            }
+            transportButton("calendar", title: "Lịch phát sóng") { showGuide = true }
+        }.frame(minWidth: 160)
+    }
+    private func programLine(_ program: IPTVProgram?, empty: String, strong: Bool) -> some View {
+        Button { showGuide = true } label: {
+            HStack(spacing: 6) {
+                Text(program?.title ?? empty).font(.system(size: 11, weight: strong ? .semibold : .regular)).lineLimit(1)
+                Spacer(minLength: 3)
+                if let program = program {
+                    Text(program.start.formatted(date: .omitted, time: .shortened)).font(.system(size: 10)).foregroundStyle(.secondary)
+                }
+            }
+        }.buttonStyle(.plain)
+    }
+    private var playerOptions: some View {
+        HStack(spacing: 7) {
+            Picker("Khung hình", selection: $model.player.fit) {
+                Text("Vừa khung").tag("contain")
+                Text("Lấp đầy").tag("fill")
+                Text("Kéo giãn").tag("stretch")
+            }.labelsHidden().frame(width: 102).help("Khung hình")
+            if let channel = model.selectedChannel {
+                Picker("Link phát", selection: Binding(get: { model.player.selectedLinkIndex }, set: { model.player.selectLink($0) })) {
+                    Text("Link chính").tag(0)
+                    ForEach(channel.alternates.indices, id: \.self) { idx in Text("Dự phòng \(idx + 1)").tag(idx + 1) }
+                }.labelsHidden().frame(width: 112).help("Chọn link chính hoặc dự phòng")
+            }
+            transportButton(model.isFavorite ? "starfill" : "star", title: "Yêu thích") { model.toggleFavorite() }
+        }
     }
 
     private var quickTools: some View {
@@ -609,28 +709,18 @@ struct PlaybackToolbar: View {
     @ObservedObject var controller: PlayerController
     let openDVR: () -> Void
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { audioControls; playbackOptions }
-            VStack(alignment: .leading, spacing: 8) { HStack { audioControls; Spacer() }; HStack { playbackOptions } }
-        }.buttonStyle(.bordered)
-    }
-    private var audioControls: some View {
         HStack(spacing: 8) {
-            Button { controller.muted.toggle() } label: { Image(systemName:controller.muted ? "speaker.slash.fill" : "speaker.wave.2.fill") }
-            Slider(value:$controller.volume,in:0...1).frame(width:78)
-        }
-    }
-    private var playbackOptions: some View {
-        HStack(spacing: 6) {
-            Picker("Khung hình",selection:$controller.fit) {
-                Text("Vừa khung").tag("contain")
-                Text("Lấp đầy").tag("fill")
-                Text("Kéo giãn").tag("stretch")
-            }.labelsHidden().frame(width:105).help("Khung hình")
-            Button("Link tiếp") { controller.nextAlternate() }.disabled(controller.activeChannel == nil)
-            Button("−30s") { controller.seekBack(30) }.disabled(controller.seekableDuration < 30)
-            Button("LIVE") { controller.jumpLive() }.disabled(controller.seekableDuration <= 0)
-            Button { openDVR() } label: { Label("DVR",systemImage:"record.circle") }.help("Ghi hình DVR")
-        }
+            RustVectorIcon(name: "rewind", size: 18)
+            Text("Tua trực tiếp").font(.system(size: 11, weight: .semibold))
+            Spacer(minLength: 0)
+            Button { controller.seekBack(30) } label: { Label("−30s", systemImage: "gobackward.30") }
+                .disabled(controller.seekableDuration < 30)
+            Button { controller.jumpLive() } label: {
+                HStack(spacing: 4) { RustVectorIcon(name: "live", size: 17); Text("LIVE") }
+            }.disabled(controller.seekableDuration <= 0)
+            Button { openDVR() } label: {
+                HStack(spacing: 4) { RustVectorIcon(name: "record", size: 16, ink: .red); Text("DVR") }
+            }.help("Ghi hình DVR")
+        }.buttonStyle(.bordered)
     }
 }
