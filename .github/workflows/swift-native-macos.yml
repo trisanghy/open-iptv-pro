@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(grep -Ec '^    func test[0-9]+' swift-native/Tests/IPTVCoreTests.swift)" -eq 33
+          test "$(grep -Ec '^    func test[0-9]+' swift-native/Tests/IPTVCoreTests.swift)" -eq 40
           if grep -RIE 'import (Tauri|Rust|Electron)|tauri::|axum::|nodeIntegration' swift-native/Sources; then
             echo 'Unexpected non-Swift runtime dependency'; exit 1
           fi
@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           cd swift-native
           xcrun swift build --configuration release --jobs 2
-      - name: Run 20 separate test suites (33 cases each)
+      - name: Run 20 separate test suites (40 cases each)
         shell: bash
         run: |
           set -euo pipefail
@@ -51,12 +51,12 @@ jobs:
             xcrun swift test --configuration release --jobs 2 > "dist/qa-round-$round.log" 2>&1 || {
               tail -100 "dist/qa-round-$round.log"; exit 1;
             }
-            if ! grep -Eq 'Executed 33 tests, with 0 failures' "dist/qa-round-$round.log"; then
+            if ! grep -Eq 'Executed 40 tests, with 0 failures' "dist/qa-round-$round.log"; then
               tail -70 "dist/qa-round-$round.log"; exit 1
             fi
             printf '%s\tpass\t%s\n' "$round" "$GITHUB_SHA" >> dist/QA20-ROUNDS.tsv
           done
-          echo '20 rounds complete, 660 individual core test invocations passed.'
+          echo '20 rounds complete, 800 individual core test invocations passed.'
       - name: Build DMG and SHA256
         shell: bash
         run: bash swift-native/scripts/build-mac.sh

@@ -124,7 +124,8 @@ struct ContentView: View {
                         Text("Theo nhóm").tag("group")
                     }
                     Button("Xuất M3U", systemImage: "square.and.arrow.up") { model.exportPlaylist() }
-                    Button("Kiểm tra HTTP các kênh") { model.checkVisibleLinks() }.disabled(model.checkingLinks)
+                    Button("Kiểm tra luồng · GET/HLS") { model.checkVisibleLinks() }.disabled(model.checkingLinks)
+                    Button("Hủy kiểm tra luồng") { model.cancelLinkCheck() }.disabled(!model.checkingLinks)
                     Button("Sao lưu dữ liệu") { model.saveBackup() }
                     Button("Khôi phục Swift / Rust") { model.restoreBackup() }
                 } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).frame(width: 35)
@@ -225,8 +226,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     ZStack {
                         Color.black
-                        NativeVideoPlayer(controller: model.player)
-                            .padding(0)
+                        if model.selectedChannel != nil { NativeVideoPlayer(controller:model.player).padding(0) }
                         if model.selectedChannel == nil {
                             VStack(spacing: 12) {
                                 Image(systemName: "tv.and.hifispeaker.fill")
@@ -255,7 +255,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.3 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.4 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }

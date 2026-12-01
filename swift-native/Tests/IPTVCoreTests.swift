@@ -228,4 +228,55 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertEqual(copy.epgMappings?["a"],"one")
         XCTAssertEqual(copy.channelSort,"manual")
     }
+
+    func test34RustHallucinationFilter() {
+        XCTAssertTrue(ASRQuality.knownGhienMiGoOutro("Hãy subcribe cho kênh nghiền mì gõ"))
+        XCTAssertFalse(ASRQuality.knownGhienMiGoOutro("Hãy đăng ký kênh thông tin chính thức của đài."))
+        XCTAssertFalse(ASRQuality.knownGhienMiGoOutro("Phóng sự giới thiệu nghệ sĩ Ghiền Mì Gõ."))
+    }
+    func test35RustMediaSignature() {
+        var ts = Data(repeating:0,count:600); ts[0]=0x47; ts[188]=0x47; ts[376]=0x47
+        XCTAssertTrue(MediaLinkChecker.signature(ts,kind:"application/octet-stream"))
+        XCTAssertFalse(MediaLinkChecker.signature(Data(("<html>"+String(repeating:"a",count:600)).utf8),kind:"video/mp2t"))
+    }
+    func test36RustMediaReferences() {
+        let base=URL(string:"https://example.com/a/live.m3u8")!
+        XCTAssertEqual(MediaLinkChecker.references("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=700000\nlow/index.m3u8",master:true),["low/index.m3u8"])
+        XCTAssertEqual(MediaLinkChecker.resolve(base,"new.ts")?.absoluteString,"https://example.com/a/new.ts")
+        XCTAssertNil(MediaLinkChecker.resolve(base,"file:///tmp/test"))
+    }
+    func test37RustMasterAndLatestSegment() async {
+        let result=await MediaLinkChecker.check("https://example.com/master.m3u8") { url in
+            if url.path == "/master.m3u8" { return MediaProbe(200,url,"",Data("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=700000\nlive.m3u8".utf8)) }
+            if url.path == "/live.m3u8" { return MediaProbe(200,url,"",Data("#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\nold.ts\n#EXTINF:5,\nnew.ts".utf8)) }
+            if url.path == "/new.ts" {
+                var b=Data(repeating:0,count:600); b[0]=0x47; b[188]=0x47; b[376]=0x47
+                return MediaProbe(200,url,"",b)
+            }
+            return MediaProbe(404,url)
+        }
+        XCTAssertEqual(result.status,.alive)
+    }
+    func test38Rust404And403() async {
+        let dead=await MediaLinkChecker.check("https://example.com/gone"){MediaProbe(404,$0)}
+        let uncertain=await MediaLinkChecker.check("https://example.com/forbidden"){MediaProbe(403,$0)}
+        XCTAssertEqual(dead.status,.dead); XCTAssertEqual(dead.rounds,2); XCTAssertEqual(uncertain.status,.uncertain)
+    }
+    func test39RustEmptyHLS() async {
+        let result=await MediaLinkChecker.check("https://example.com/live.m3u8"){MediaProbe(200,$0,"application/vnd.apple.mpegurl",Data("#EXTM3U\n#EXT-X-TARGETDURATION:5".utf8))}
+        XCTAssertEqual(result.status,.uncertain)
+    }
+    func test40DurableStoreRecovery() throws {
+        let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at:dir) }
+        let store=DurableLibraryStore(target:dir.appendingPathComponent("library-v1.json"))
+        var lib=IPTVLibraryData(); lib.preferredTheme="light"; try store.save(lib)
+        lib.preferredTheme="dark"; try store.save(lib)
+        XCTAssertEqual(try store.load().library.preferredTheme,"dark")
+        try Data("broken".utf8).write(to:store.target)
+        let restored=try store.load()
+        XCTAssertTrue(restored.recovered); XCTAssertEqual(restored.library.preferredTheme,"light")
+        try store.save(lib)
+        XCTAssertEqual(try store.load().library.preferredTheme,"dark")
+    }
 }

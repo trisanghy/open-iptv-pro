@@ -68,3 +68,6 @@ Further gaps outside the 20 audit rows include Smart Discovery, LAN proxy, exact
 - Persistent channel sorting (manual/name/group), drag/drop and context-menu reorder, per-channel favorite toggle without switching playback. EPG search uses per-station indexed windows.
 - Seven new core tests (33 total, 660 invocations if CI passes); native GUI and actual DVR execution are not yet verified. Remaining: full Rust UI and themes, live ASR/translation/TTS, Cast/Supabase, rolling Timeshift, proxy/codec support, full end-to-end QA.
 - Release check now ignores binary-only publication commits while rejecting newer application source revisions.
+
+## 0.4 — Direct Rust source translation
+Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GET, actual HLS segments, two 404/410 checks, uncertain 403, four workers, cancel, progress), primary_store.rs (64 MiB, previous version and recovery) and asr_quality.rs (function only, live ASR still missing). Encrypted opaque segments remain uncertain. Strict DNS pinning from safe_network.rs is NOT implemented; this checker is for user-selected streams only. Seven added cases (40 total); native CI and UI evidence pending. No 100% parity claim.

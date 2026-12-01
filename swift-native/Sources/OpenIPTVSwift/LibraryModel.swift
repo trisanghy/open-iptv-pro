@@ -28,6 +28,8 @@ final class LibraryModel: ObservableObject {
     @Published var resumeOnLaunch = false
     @Published private(set) var linkResults: [String: String] = [:]
     @Published private(set) var checkingLinks = false
+    @Published private(set) var linkProgress = 0
+    private var linkTask: Task<Void,Never>?
     let player = PlayerController()
     private let speech = AVSpeechSynthesizer()
     private var playerUpdates: AnyCancellable?
@@ -38,10 +40,15 @@ final class LibraryModel: ObservableObject {
             .appendingPathComponent("library-v1.json")
     }
     init() {
-        if let data = try? Data(contentsOf: Self.storageURL),
-           let decoded = try? JSONDecoder().decode(IPTVLibraryData.self, from: data) {
-            library = decoded
-        } else { library = IPTVLibraryData() }
+        do {
+            let saved = try DurableLibraryStore(target:Self.storageURL).load()
+            library = saved.library
+            if saved.recovered { message = "Đã phục hồi thư viện từ bản trước." }
+        } catch {
+            library = IPTVLibraryData()
+            message = "Không đọc được thư viện; file lỗi sẽ được bảo toàn khi lưu."
+            showError = true
+        }
         darkMode = library.preferredTheme != "light"
         epgURL = library.lastEPGURL ?? ""
         resumeOnLaunch = library.resumeOnLaunch ?? false
@@ -99,9 +106,7 @@ final class LibraryModel: ObservableObject {
         library.channelSort = channelSort
         let destination = Self.storageURL
         do {
-            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(library)
-            try data.write(to: destination, options: .atomic)
+            try DurableLibraryStore(target:destination).save(library)
         } catch { fail("Không lưu được dữ liệu: \(error.localizedDescription)") }
     }
     func fail(_ value: String) { message = value; showError = true; working = false }
@@ -342,22 +347,34 @@ final class LibraryModel: ObservableObject {
             persist(); message = "Đã khôi phục dữ liệu"
         } catch { fail("Không thể khôi phục: \(error.localizedDescription)") }
     }
+    func cancelLinkCheck() { linkTask?.cancel() }
     func checkVisibleLinks() {
         guard !checkingLinks else { return }
-        let batch = Array(filteredChannels.prefix(500))
-        checkingLinks = true
-        Task {
-            defer { checkingLinks = false }
-            for ch in batch {
-                guard let url = URL(string: ch.url) else { continue }
-                var request = URLRequest(url: url); request.httpMethod = "HEAD"; request.timeoutInterval = 5
-                do {
-                    let (_, response) = try await URLSession.shared.data(for: request)
-                    let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-                    linkResults[ch.id] = (200..<400).contains(code) ? "HTTP \(code)" : "HTTP \(code) · chưa xác nhận phát"
-                } catch { linkResults[ch.id] = "Không phản hồi HEAD" }
+        let batch = filteredChannels
+        guard !batch.isEmpty else { message = "Không có kênh để kiểm tra"; return }
+        checkingLinks = true; linkProgress = 0
+        message = "Đang kiểm tra \(batch.count) luồng bằng GET/HLS"
+        linkTask = Task {
+            defer { checkingLinks = false; linkTask = nil }
+            await withTaskGroup(of:(String,MediaCheck).self) { group in
+                var next = 0
+                for _ in 0..<min(4,batch.count) {
+                    let ch = batch[next]; next += 1
+                    group.addTask { (ch.id,await MediaLinkChecker.check(ch.url,fetch:{try await NativeMediaProbe.fetch($0)})) }
+                }
+                while let (id,result) = await group.next() {
+                    if Task.isCancelled { group.cancelAll(); break }
+                    let label = result.status == .alive ? "Sống (media)" : result.status == .dead ? "Die (HTTP)" : "Chưa rõ"
+                    linkResults[id] = label + " · " + result.reason
+                    linkProgress += 1
+                    message = "Kiểm tra \(linkProgress)/\(batch.count) luồng"
+                    if next < batch.count {
+                        let ch = batch[next]; next += 1
+                        group.addTask { (ch.id,await MediaLinkChecker.check(ch.url,fetch:{try await NativeMediaProbe.fetch($0)})) }
+                    }
+                }
             }
-            message = "Đã kiểm tra HTTP \(batch.count) link; kết quả HEAD không chứng minh phát được."
+            message = Task.isCancelled ? "Đã hủy sau \(linkProgress)/\(batch.count) kênh" : "Đã kiểm tra \(linkProgress) kênh"
         }
     }
     func speakProgramTitle() {
