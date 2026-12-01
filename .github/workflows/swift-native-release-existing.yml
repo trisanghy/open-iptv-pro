@@ -29,7 +29,8 @@ jobs:
           QA="$(find swift-release -type f -name QA20-ROUNDS.tsv -print -quit)"
           PARITY="$(find swift-release -type f -name PARITY_20_AREAS.md -print -quit)"
           for f in "$DMG" "$SUM" "$QA" "$PARITY"; do test -n "$f" && test -s "$f"; done
-          (cd "$(dirname "$DMG")" && sha256sum --check "$(realpath "$SUM")")
+          SUM_ABS="$(realpath "$SUM")"
+          (cd "$(dirname "$DMG")" && sha256sum --check "$SUM_ABS")
           awk -F '\t' '$2=="pass"{n++} END{printf "Verified %d QA rounds\\n",n;exit n==20?0:1}' "$QA"
           TAG=swift-lab-mac-46686946929-1
           gh release create "$TAG" "$DMG" "$SUM" "$QA" "$PARITY" --repo "$GITHUB_REPOSITORY" --target 2c89f7f499673fc6944d6eec168ff6da0866020f --title "Swift Lab macOS Apple Silicon build 46686946929 (experimental)" --notes "Native SwiftUI Apple Silicon DMG. Core QA: 20 rounds. Experimental, not full Rust parity. Ad-hoc signed, not notarized." --prerelease --latest=false
