@@ -34,13 +34,14 @@ class SpeechGate{
   this.frames.push(Buffer.from(frame));
   if(rms>=low){this.quiet=0;this.voiced++;}else this.quiet++;
   if(this.quiet>=SILENCE||this.frames.length>=MAX_FRAMES){
+   const forced=this.frames.length>=MAX_FRAMES;
    const trailing=Math.max(0,this.quiet-5);
    const full=this.frames.slice(0,this.frames.length-trailing);
    const last=this.frames.slice(-PRE_ROLL);
    const ok=this.voiced>=4&&full.length>=10;
    this.reset();
    // Keep word boundary context after forced 18s segmentation.
-   this.preroll=last;
+   if(forced)this.preroll=last;
    return ok?Buffer.concat(full):null;
   }
   return null;
@@ -64,7 +65,8 @@ function createVoiceBoundaryCapture({ffmpeg,url,dir,spawnProc=spawn,notify=()=>{
  }
  function emit(segment){
   if(!segment||segment.length<FRAME*10)return;
-  const file=path.join(dir,'speech_'+String(++serial).padStart(6,'0')+'.wav');
+  const index=++serial;
+  const file=path.join(dir,'speech_'+String(index).padStart(6,'0')+'.wav');
   const samples=Buffer.from(segment);
   // WAV header written atomically to a unique file outside the renderer thread.
   const wavBuf=Buffer.allocUnsafe(44);
@@ -80,7 +82,7 @@ function createVoiceBoundaryCapture({ffmpeg,url,dir,spawnProc=spawn,notify=()=>{
     fs.promises.rm(dropped.file,{force:true}).catch(()=>{});
     notify('ASR chậm: hàng đợi 12 câu đã đầy, bỏ cụm cũ nhất');
    }
-   queue.push({index:serial,file});notifyWaiting();
+   queue.push({index,file});notifyWaiting();
   }).catch(err=>{reason=String(err.message||err);closed=true;notifyWaiting();});
  }
  function start(){

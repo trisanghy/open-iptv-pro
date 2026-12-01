@@ -7,6 +7,7 @@ const {onnxCommand}=require('./asr-onnx.cjs');
 const {createPersistentOnnxWorker}=require('./asr-persistent-worker.cjs');
 const {knownGhienMiGoHallucination}=require('./asr-quality.cjs');
 const {createContinuousCapture}=require('./continuous-capture.cjs');
+const {createVoiceBoundaryCapture}=require('./voice-boundary-capture.cjs');
 const {routeLiveSegment}=require('./live-translate-router.cjs');
 const ASR_MODELS=[...require('../renderer/whisper-models.json'),...require('../renderer/asr-onnx-models.json')];
 const identity=(filename,isOnnx)=>{
@@ -165,17 +166,27 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
   const temp=await fs.promises.mkdtemp(path.join(os.tmpdir(),'openiptv-caption-continuous-'));
   const removeFile=async file=>{try{await fs.promises.unlink(file);}catch{}};
   try{
-   capture=createContinuousCapture({
-    ffmpeg:ff,url:s.url,dir:temp,spawnProc,chunkSeconds:10
+   capture=createVoiceBoundaryCapture({
+    ffmpeg:ff,url:s.url,dir:temp,spawnProc,
+    notify:message=>notify({type:'status',id:s.id,message}),timeoutMs:30000
    });
    s.capture=capture;
    capture.start();
-   notify({type:'status',id:s.id,message:'Thu âm liên tục · nhận diện mỗi khoảng 10 giây'});
+   notify({type:'status',id:s.id,message:'Thu âm liên tục · ngắt theo khoảng lặng ~832ms, tối đa 18 giây'});
    while(current===s){
     let item;
     try{item=await capture.next();}
     catch(error){
-     if(current===s)notify({type:'error',id:s.id,message:String(error.message||error).slice(0,150)});
+     if(current!==s)break;
+     if(/No speech boundary received/.test(String(error.message||error))&&!s.energyFallback){
+      s.energyFallback=true;
+      try{capture?.stop();}catch{}
+      capture=createContinuousCapture({ffmpeg:ff,url:s.url,dir:temp,spawnProc,chunkSeconds:10});
+      s.capture=capture;capture.start();
+      notify({type:'status',id:s.id,message:'Không đủ điểm ngắt giọng: tự chuyển thu âm liên tục 10 giây để tránh mất tiếng.'});
+      continue;
+     }
+     notify({type:'error',id:s.id,message:String(error.message||error).slice(0,150)});
      break;
     }
     if(!item||current!==s)break;
