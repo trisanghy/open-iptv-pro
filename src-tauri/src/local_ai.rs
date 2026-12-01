@@ -406,11 +406,6 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
     break;
    };
    let (model_id,model_name,model_engine)=caption_model_identity(&ai_clone,&model);
-   if model_id!=previous_model {
-    previous_model=model_id.clone();
-    let _=app.emit("caption:event",json!({"type":"model-applied","id":id,
-     "modelId":model_id,"modelName":model_name,"modelEngine":model_engine}));
-   }
    let _=app.emit("caption:event",json!({"type":"status","id":id,"modelId":model_id,
     "modelName":model_name,"message":format!("Đang nhận diện bằng {model_name} · Silero VAD")}));
    let cycle=async{
@@ -497,7 +492,15 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
    }.await;
    let _=tokio::fs::remove_file(&wav).await;
    match cycle{
-    Ok(_)=>errors=0,
+    Ok(_)=>{
+     errors=0;
+     // Selection is not proof. Confirm only after inference succeeded.
+     if model_id!=previous_model {
+      previous_model=model_id.clone();
+      let _=app.emit("caption:event",json!({"type":"model-applied","id":id,
+       "modelId":model_id,"modelName":model_name,"modelEngine":model_engine}));
+     }
+    },
     Err(e)=>{errors+=1;let _=app.emit("caption:event",json!({"type":"status","id":id,"message":e}));
      if errors>=3{let _=app.emit("caption:event",json!({"type":"error","id":id,"message":"Không thể nhận diện tiếng sau 3 lần"}));break;}}
    }
