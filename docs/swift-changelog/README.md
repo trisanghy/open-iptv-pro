@@ -4,6 +4,26 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46697194422 — Build native và bằng chứng giao diện
+
+2026-12-01T17:07:01.904032+00:00 · **Build success · công bố success**
+
+[Commit ace93ecc](https://github.com/trisanghy/open-iptv-pro/commit/ace93ecc078b3dcdf77aafdf461ad34ecf425184) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46697194422)
+
+**Thay đổi**
+
+- Bản ghi kết quả pipeline; xem vòng phát triển tương ứng theo commit.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: success. Xem log CI để biết chi tiết số test.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+*Ảnh trống/không đủ nội dung; chưa xác minh GUI.*
+
 ## 0.3 — EPG nâng cao, sắp xếp kênh và lịch ghi hình
 
 2026-12-01T16:48:45Z · **CI đang chờ tại thời điểm ghi**
@@ -90,4 +110,4 @@ Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa
 
 ### Quy trình cập nhật
 
-Thêm JSON mới vào `rounds/` theo các ví dụ có sẵn. CI thêm `builds/`, ảnh PNG thật trong `screenshots/`. Chạy `python3 scripts/build-swift-changelog.py` để tạo lại HTML và README. Không ghi đè lịch sử.
+Thêm một JSON mới vào rounds/ theo ví dụ có sẵn (kind, version, date ISO UTC, sha, title, status, changes, tests, gaps, images, imageNote, ci, dmg tùy chọn). CI tự thêm builds/; không sửa/xóa vòng cũ. Mỗi ảnh phải là PNG thật, đúng revision, đặt trong screenshots/; ghi nguồn chụp, màn hình và thời điểm vào caption. Chạy `python3 scripts/build-swift-changelog.py` từ gốc repo.
