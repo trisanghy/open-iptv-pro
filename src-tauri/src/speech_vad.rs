@@ -95,7 +95,9 @@ pub fn pcm_to_wav(samples:&[i16])->Vec<u8> {
 
 /// Invoked once per caption session. Worker reads FFmpeg stdout continuously
 /// while Whisper / translation consumes completed phrases independently.
-/// A bounded channel drops late phrases instead of growing a minutes-long queue.
+/// Bounded queue stores up to 12 completed utterances before overload.
+ /// If the recognizer is slower than TV indefinitely, dropping is unavoidable;
+ /// report the loss explicitly, never claim every sentence was recognized.
 pub async fn capture_source(ffmpeg:String,url:String,tx:mpsc::Sender<Vec<i16>>,app:AppHandle,id:u64) {
     let mut attempts = 0usize;
     loop {
@@ -137,7 +139,7 @@ pub async fn capture_source(ffmpeg:String,url:String,tx:mpsc::Sender<Vec<i16>>,a
                 if tx.try_send(samples).is_err() {
                     let _=app.emit("caption:event",serde_json::json!({
                         "type":"status","id":id,
-                        "message":"Giọng đọc đang xử lý chậm; đã bỏ một câu cũ để giữ đồng bộ."
+                        "message":"ASR đang quá tải: đã bỏ một cụm lời nói mới do hàng đợi đầy. Có thể chọn Zipformer hoặc mô hình nhẹ hơn."
                     }));
                 }
             }
