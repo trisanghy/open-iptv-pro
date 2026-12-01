@@ -3,6 +3,9 @@
 # remove ONLY the temporary app and DMG when the app exits.
 # Does not require Xcode, Homebrew, gh, or local builds.
 set -Eeuo pipefail
+LOG="$HOME/Library/Logs/OpenIPTVSwift-preview.log"
+/bin/mkdir -p "$(/usr/bin/dirname "$LOG")"
+exec > >(/usr/bin/tee "$LOG") 2>&1
 
 REPO='trisanghy/open-iptv-pro'
 BRANCH='experiment/swift-native-macos'
@@ -17,17 +20,32 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/openiptv-swift-once.XXXXXXXX")"
 [[ -n "$TMP" && -d "$TMP" ]] || fail 'Không tạo được thư mục tạm.'
 MOUNTED=0
 cleanup() {
+  rc=$?
+  trap - EXIT
   if [[ "$MOUNTED" == 1 ]]; then
-    /usr/bin/hdiutil detach "$TMP/mount" -quiet >/dev/null 2>&1 || true
+    /usr/bin/hdiutil detach "$TMP/mount" -quiet >/dev/null 2>&1 || { printf 'Không tháo được DMG: %s\n' "$TMP/mount"; exit 1; }
   fi
   if [[ "$TMP" == *'/openiptv-swift-once.'* && -d "$TMP" && ! -L "$TMP" ]]; then
     /bin/rm -rf -- "$TMP"
   fi
+  if [[ "$rc" != 0 ]]; then printf '\nNhật ký lỗi: %s\n' "$LOG"; /usr/bin/open -a TextEdit "$LOG" || true; fi
+  exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+if /usr/bin/pgrep -x OpenIPTVSwift >/dev/null; then fail 'Hãy thoát Swift Lab đang chạy rồi mở lại.'; fi
+
+# Pin the checksum and DMG to the same branch snapshot, using macOS built-in JXA.
+if /usr/bin/curl -fsSL --connect-timeout 10 --max-time 30 "https://api.github.com/repos/$REPO/git/ref/heads/$BRANCH" -o "$TMP/ref.json"; then
+  TIP=$(/usr/bin/osascript -l JavaScript - "$TMP/ref.json" <<'JXA'
+ObjC.import('Foundation');
+function run(a){return JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null))).object.sha;}
+JXA
+  ) || TIP=''
+  if [[ "$TIP" =~ ^[a-f0-9]{40}$ ]]; then BASE="https://raw.githubusercontent.com/$REPO/$TIP/swift-native/releases"; fi
+fi
 printf 'Đang tải bản Swift Lab mới nhất đã đóng gói trên nhánh GitHub...\n'
 # Cache-bust to avoid reusing an old DMG with a newly updated checksum.
 STAMP="$(date +%s)"
@@ -52,7 +70,10 @@ APP="$TMP/run/$(/usr/bin/basename "$APP_SRC")"
 MOUNTED=0
 EXEC="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
 [[ -n "$EXEC" && -x "$APP/Contents/MacOS/$EXEC" ]] || fail 'Ứng dụng thiếu file thực thi.'
-/usr/bin/lipo -archs "$APP/Contents/MacOS/$EXEC" | /usr/bin/grep -q arm64 || fail 'Ứng dụng không hỗ trợ Mac Apple Silicon.'
+/usr/bin/codesign --verify --deep --strict "$APP" || fail 'Chữ ký ứng dụng không hợp lệ.'
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")"
+printf '\nSwift Lab v%s · build %s\n' "$VERSION" "$BUILD"
 
 printf '\nĐã xác minh SHA-256. Đang mở ứng dụng từ thư mục tạm...\n'
 printf 'Hãy thoát hoàn toàn ứng dụng để tự xóa .app và .dmg tạm.\n'
