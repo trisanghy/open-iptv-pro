@@ -1,0 +1,20 @@
+{
+  "kind": "round",
+  "version": "0.7 · binding fix",
+  "date": "2026-12-01T18:20:02Z",
+  "sha": "4e6954b26cd986a70f82de59c31e82254bd1883d",
+  "title": "Sửa binding âm lượng và tỷ lệ khung hình",
+  "status": "Đã commit · CI đang chờ",
+  "changes": [
+    "Dùng Binding trực tiếp vào PlayerController thay vì writable key path qua LibraryModel."
+  ],
+  "tests": [
+    "Chờ build SwiftUI và 40 ca × 20 lượt."
+  ],
+  "gaps": [
+    "Chưa có ảnh và DMG đúng commit."
+  ],
+  "images": [],
+  "imageNote": "Chờ ảnh thật đúng revision.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46713492157"
+}

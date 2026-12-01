@@ -1,0 +1,22 @@
+{
+  "kind": "round",
+  "version": "0.7",
+  "date": "2026-12-01T18:19:45Z",
+  "sha": "5acce4ed82aeeeba09db7672e4792d45307d1c9e",
+  "title": "Dịch SVG và bố cục player Rust sang Swift native",
+  "status": "Đã commit · CI đang chờ",
+  "changes": [
+    "Dịch 41 glyph SVG gốc thành Path/Canvas Swift; gắn vào sidebar và cụm điều khiển hiện có.",
+    "Sidebar thu gọn 72, hàng 42, logo kênh 44, play 51; cụm player 65/59, EPG hai dòng, âm lượng, chọn nguồn chính/dự phòng.",
+    "Kích hoạt NSWindow đúng tiến trình trước khi chụp CI."
+  ],
+  "tests": [
+    "Chưa xác minh compile và ảnh."
+  ],
+  "gaps": [
+    "Cast/PiP và Live AI chưa port. Không xác nhận parity khi thiếu ảnh."
+  ],
+  "images": [],
+  "imageNote": "Chờ ảnh thật đúng revision.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46713445524"
+}
