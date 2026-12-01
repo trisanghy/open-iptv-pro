@@ -39,15 +39,33 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var showImportURL = false
     @State private var confirmedRights = false
+    @AppStorage("swift.navigationCollapsed") private var navigationCollapsed = false
+    @AppStorage("swift.channelsCollapsed") private var channelsCollapsed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var canvas: Color { model.darkMode ? Color(red: 8/255, green: 14/255, blue: 21/255) : Color(red: 240/255, green: 244/255, blue: 249/255) }
+    private var surface: Color { model.darkMode ? Color(red: 16/255, green: 25/255, blue: 35/255) : .white }
+    private var control: Color { model.darkMode ? Color(red: 21/255, green: 34/255, blue: 48/255) : Color(red: 234/255, green: 240/255, blue: 247/255) }
+    private var edge: Color { model.darkMode ? Color(red: 52/255, green: 68/255, blue: 85/255) : Color.gray.opacity(0.24) }
+
+    private func togglePanel(_ navigation: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
+            if navigation { navigationCollapsed.toggle() } else { channelsCollapsed.toggle() }
+        }
+    }
 
     private var accent: Color { Color(red: 0.58, green: 0.45, blue: 1) }
     var body: some View {
         HStack(spacing: 0) {
-            sidebar.frame(width: 318)
-            Rectangle().fill(.white.opacity(0.08)).frame(width: 1)
-            main
+            navigationRail.frame(width: navigationCollapsed ? 54 : 184)
+            Rectangle().fill(edge).frame(width: 1)
+            if !channelsCollapsed {
+                sidebar.frame(width: 250)
+                Rectangle().fill(edge).frame(width: 1)
+            }
+            main.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(canvas)
         .tint(accent)
         .onChange(of:model.channelSort) { _ in model.persist() }
         .alert("Thông báo", isPresented: $model.showError) {
@@ -76,29 +94,86 @@ struct ContentView: View {
         }
     }
 
+    private func navItem(_ title: String, icon: String, count: Int? = nil, active: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                Image(systemName: icon).font(.system(size: 16, weight: .medium))
+                    .frame(width: 24)
+                if !navigationCollapsed {
+                    Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if let count = count { Text("\(count)").font(.system(size: 10, weight: .semibold)).monospacedDigit() }
+                }
+            }.frame(maxWidth: .infinity, alignment: navigationCollapsed ? .center : .leading)
+                .padding(.horizontal, 8).frame(height: 40)
+                .foregroundStyle(active ? accent : Color.primary)
+                .background(active ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(active ? accent.opacity(0.5) : .clear))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).help(title).accessibilityLabel(title)
+    }
+
+    private var navigationRail: some View {
+        VStack(spacing: 7) {
+            HStack(spacing: 8) {
+                if !navigationCollapsed {
+                    Image(systemName: "tv.inset.filled").foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(accent.gradient, in: RoundedRectangle(cornerRadius: 9))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Open IPTV Pro").font(.system(size: 12, weight: .bold)).lineLimit(1)
+                        Text("SWIFT LAB").font(.system(size: 9)).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                Button { togglePanel(true) } label: {
+                    Image(systemName: "sidebar.left").frame(width: 26, height: 30)
+                }.buttonStyle(.plain).help("Thu gọn / mở điều hướng").accessibilityLabel("Thu gọn / mở điều hướng")
+            }.padding(.vertical, 8)
+            if !navigationCollapsed { Text("THƯ VIỆN").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8) }
+            navItem("Xem truyền hình", icon: "tv", count: model.channels.count, active: !model.favoritesOnly) { model.favoritesOnly = false; channelsCollapsed = false }
+            navItem("Kênh yêu thích", icon: "star", count: model.favoritesCount, active: model.favoritesOnly) { model.favoritesOnly = true; channelsCollapsed = false }
+            navItem("Lịch phát sóng EPG", icon: "calendar") { showGuide = true }
+            if !navigationCollapsed { Text("CÔNG CỤ").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8).padding(.top, 10) }
+            navItem("Quản lý nguồn", icon: "rectangle.stack", count: model.sources.count) { showSources = true }
+            navItem("Kiểm tra luồng", icon: "waveform.path.ecg") { if !model.checkingLinks { model.checkVisibleLinks() } else { model.cancelLinkCheck() } }
+            navItem("Ghi hình DVR", icon: "record.circle") { showRecordings = true }
+            navItem("Xuất M3U", icon: "square.and.arrow.up") { model.exportPlaylist() }
+            navItem("Cài đặt", icon: "gearshape") { showSettings = true }
+            Spacer(minLength: 0)
+            if !navigationCollapsed {
+                HStack(spacing: 6) {
+                    Circle().fill(.green).frame(width: 7, height: 7)
+                    Text("Swift native · macOS").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 0)
+                }.padding(8)
+            }
+        }.padding(7).background(surface)
+    }
+
     private var sidebar: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Image(systemName: "tv.inset.filled").font(.system(size: 23))
-                    .foregroundStyle(.white).frame(width: 40, height: 40)
-                    .background(accent.gradient, in: RoundedRectangle(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("OPEN IPTV PRO").font(.system(size: 15, weight: .bold, design: .rounded))
-                    Text("SWIFT LAB · Native macOS").font(.caption2).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Danh sách kênh").font(.system(size: 15, weight: .bold))
+                    Text("\(model.filteredChannels.count) / \(model.channels.count) kênh")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 Spacer()
-            }
-            .padding(.horizontal, 17).padding(.top, 19).padding(.bottom, 20)
-            HStack {
-                Label("Kênh truyền hình", systemImage: "play.rectangle.fill")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                Text("\(model.channels.count)")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            }.padding(.horizontal, 18).padding(.bottom, 12)
-            TextField("Tìm kênh không dấu...", text: $model.search)
-                .textFieldStyle(.roundedBorder)
-                .padding(.horizontal, 15)
+                Button { togglePanel(false) } label: {
+                    Image(systemName: "chevron.left").frame(width: 28, height: 30)
+                }.buttonStyle(.plain).help("Thu gọn danh sách kênh").accessibilityLabel("Thu gọn danh sách kênh")
+            }.padding(12)
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Tìm kênh, nhóm...", text: $model.search).textFieldStyle(.plain)
+                if !model.search.isEmpty {
+                    Button { model.search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).accessibilityLabel("Xóa tìm kiếm")
+                }
+            }.padding(9).background(control, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(edge))
+                .padding(.horizontal, 12)
             HStack(spacing: 6) {
                 Button { model.favoritesOnly = false } label: {
                     Label("Tất cả", systemImage: "square.grid.2x2")
@@ -156,7 +231,7 @@ struct ContentView: View {
                 Button { showSettings.toggle() } label: { Image(systemName: "gearshape") }
             }.buttonStyle(.borderless).font(.caption).padding(13)
         }
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.54))
+        .background(surface)
     }
 
     private func channelRow(_ channel: IPTVChannel) -> some View {
@@ -186,7 +261,8 @@ struct ContentView: View {
             }
             .padding(.horizontal, 9).padding(.vertical, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selected ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .background(selected ? accent.opacity(0.18) : control.opacity(0.52), in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(selected ? accent.opacity(0.8) : .clear))
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
             .contextMenu {
@@ -203,27 +279,19 @@ struct ContentView: View {
 
     private var main: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 11) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(model.selectedChannel?.name ?? "Chọn kênh để bắt đầu").font(.title3.bold())
-                    Text(model.player.status).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 9) {
+                if channelsCollapsed {
+                    Button { togglePanel(false) } label: { Image(systemName: "sidebar.right").frame(width: 28, height: 30) }
+                        .buttonStyle(.plain).help("Mở danh sách kênh").accessibilityLabel("Mở danh sách kênh")
                 }
+                Text(model.favoritesOnly ? "Kênh yêu thích" : "Xem truyền hình").font(.system(size: 16, weight: .bold))
                 Spacer()
-                Button { model.cycleChannel(step: -1) } label: { Image(systemName: "backward.end.fill") }
-                    .help("Kênh trước · Cmd+↑")
-                Button { model.player.toggle() } label: {
-                    Image(systemName: model.player.isPlaying ? "pause.fill" : "play.fill")
-                }.help("Phát / tạm dừng · Cmd+Space")
-                Button { model.cycleChannel(step: 1) } label: { Image(systemName: "forward.end.fill") }
-                    .help("Kênh tiếp theo · Cmd+↓")
-                Button { model.toggleFavorite() } label: {
-                    Image(systemName: model.isFavorite ? "star.fill" : "star")
-                        .foregroundStyle(model.isFavorite ? .yellow : .primary)
-                }.help("Yêu thích")
-                Button { model.player.stop() } label: { Image(systemName: "stop.fill") }.help("Dừng")
-            }.buttonStyle(.borderless).padding(.horizontal, 22).padding(.vertical, 15)
+                Button { showSettings = true } label: { Image(systemName: "gearshape").frame(width: 28, height: 30) }
+                    .buttonStyle(.plain).help("Cài đặt")
+            }.padding(.horizontal, 12).padding(.vertical, 6)
             GeometryReader { geometry in
-                VStack(spacing: 0) {
+                ScrollView {
+                VStack(spacing: 8) {
                     ZStack {
                         Color.black
                         if model.selectedChannel != nil { NativeVideoPlayer(controller:model.player).padding(0) }
@@ -240,13 +308,15 @@ struct ContentView: View {
                             }.padding(30)
                         }
                     }
-                    .frame(height: max(260, geometry.size.height * 0.65))
-                    .clipShape(RoundedRectangle(cornerRadius: 15))
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 13)
+                    .frame(height: max(200, min(geometry.size.height * 0.62, geometry.size.width * 9 / 16)))
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    playerTransport
                     PlaybackToolbar(controller: model.player, openDVR: { showRecordings = true })
-                        .padding(.horizontal, 22).padding(.bottom, 10)
+                        .padding(8).background(surface, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(edge))
                     epgPanel
+                    quickTools
+                }.padding(.horizontal, 12).padding(.bottom, 8)
                 }
             }
             HStack {
@@ -255,7 +325,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.4 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.5 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -264,6 +334,62 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) { settingsSheet }
         .sheet(isPresented: $showRecordings) { RecordingsPanel(center: recordings, channel: model.selectedChannel) }
     }
+    private func transportButton(_ symbol: String, title: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: prominent ? 20 : 15, weight: .semibold))
+                .frame(width: prominent ? 51 : 36, height: prominent ? 51 : 36)
+                .foregroundStyle(prominent ? Color.white : Color.primary)
+                .background(prominent ? accent : control, in: RoundedRectangle(cornerRadius: prominent ? 25.5 : 9))
+                .overlay(RoundedRectangle(cornerRadius: prominent ? 25.5 : 9).strokeBorder(prominent ? .clear : edge))
+        }.buttonStyle(.plain).help(title).accessibilityLabel(title)
+    }
+
+    private var playerTransport: some View {
+        HStack(spacing: 8) {
+            AsyncImage(url: URL(string: model.selectedChannel?.logo ?? "")) { image in
+                image.resizable().scaledToFit()
+            } placeholder: {
+                Image(systemName: "tv").foregroundStyle(.secondary)
+            }.frame(width: 44, height: 40).background(control, in: RoundedRectangle(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(model.selectedChannel?.name ?? "Chưa chọn kênh").font(.system(size: 13, weight: .bold)).lineLimit(1)
+                Text(model.player.status).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 2)
+            transportButton("backward.end.fill", title: "Kênh trước") { model.cycleChannel(step: -1) }
+            transportButton(model.player.isPlaying ? "pause.fill" : "play.fill", title: "Phát / tạm dừng", prominent: true) { model.player.toggle() }
+            transportButton("stop.fill", title: "Dừng") { model.player.stop() }
+            transportButton("forward.end.fill", title: "Kênh tiếp theo") { model.cycleChannel(step: 1) }
+            transportButton(model.isFavorite ? "star.fill" : "star", title: "Yêu thích") { model.toggleFavorite() }
+        }.padding(8).frame(minHeight: 65)
+            .background(surface, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
+    }
+
+    private var quickTools: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Công cụ nhanh").font(.system(size: 13, weight: .semibold))
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 7)], spacing: 7) {
+                quickAction("Thêm nguồn", icon: "plus.circle") { showImportRights = true }
+                quickAction("Quản lý nguồn", icon: "rectangle.stack") { showSources = true }
+                quickAction("Nguồn XMLTV", icon: "calendar.badge.plus") { showEPG = true }
+                quickAction(model.checkingLinks ? "Hủy kiểm tra" : "Kiểm tra luồng", icon: "waveform.path.ecg") { if model.checkingLinks { model.cancelLinkCheck() } else { model.checkVisibleLinks() } }
+                quickAction("Sao lưu", icon: "externaldrive") { model.saveBackup() }
+                quickAction("Khôi phục", icon: "arrow.counterclockwise") { model.restoreBackup() }
+            }
+        }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(surface, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
+    }
+    private func quickAction(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).font(.system(size: 11, weight: .medium)).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background(control, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(edge))
+        }.buttonStyle(.plain)
+    }
+
     private var epgPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -299,10 +425,9 @@ struct ContentView: View {
                 Text("Thông tin chương trình hiện tại xuất hiện ở đây sau khi chọn kênh.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
         }.frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18).background(Color(nsColor: .controlBackgroundColor).opacity(0.55), in: RoundedRectangle(cornerRadius: 13))
-            .padding(.horizontal, 20)
+            .padding(12).background(surface, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
     }
     private var epgSheet: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -370,19 +495,28 @@ struct PlaybackToolbar: View {
     @ObservedObject var controller: PlayerController
     let openDVR: () -> Void
     var body: some View {
-        HStack(spacing:12) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { audioControls; playbackOptions }
+            VStack(alignment: .leading, spacing: 8) { HStack { audioControls; Spacer() }; HStack { playbackOptions } }
+        }.buttonStyle(.bordered)
+    }
+    private var audioControls: some View {
+        HStack(spacing: 8) {
             Button { controller.muted.toggle() } label: { Image(systemName:controller.muted ? "speaker.slash.fill" : "speaker.wave.2.fill") }
-            Slider(value:$controller.volume,in:0...1).frame(width:95)
+            Slider(value:$controller.volume,in:0...1).frame(width:78)
+        }
+    }
+    private var playbackOptions: some View {
+        HStack(spacing: 6) {
             Picker("Khung hình",selection:$controller.fit) {
                 Text("Vừa khung").tag("contain")
                 Text("Lấp đầy").tag("fill")
                 Text("Kéo giãn").tag("stretch")
-            }.frame(width:160)
+            }.labelsHidden().frame(width:105).help("Khung hình")
             Button("Link tiếp") { controller.nextAlternate() }.disabled(controller.activeChannel == nil)
             Button("−30s") { controller.seekBack(30) }.disabled(controller.seekableDuration < 30)
             Button("LIVE") { controller.jumpLive() }.disabled(controller.seekableDuration <= 0)
-            Spacer()
-            Button { openDVR() } label: { Label("Ghi hình · DVR",systemImage:"record.circle") }
-        }.buttonStyle(.bordered)
+            Button { openDVR() } label: { Label("DVR",systemImage:"record.circle") }.help("Ghi hình DVR")
+        }
     }
 }
