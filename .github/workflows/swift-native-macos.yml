@@ -115,6 +115,8 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add swift-native/releases/
+          git add -f swift-native/releases/OpenIPTVPro-SwiftLab-mac-arm64.dmg
+          test -s swift-native/releases/OpenIPTVPro-SwiftLab-mac-arm64.dmg
           if ! git diff --cached --quiet; then
             git commit -m "build(swift-lab): publish verified native DMG directly to release files"
             git push origin HEAD:experiment/swift-native-macos
