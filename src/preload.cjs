@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('streamleaf',Object.freeze({
   aiDeleteModel:id=>ipcRenderer.invoke('ai:delete',id),
   aiTestTranslation:(target,engine,mode)=>ipcRenderer.invoke('ai:testTranslation',target,engine,mode),
   aiOnEvent:cb=>{const f=(_e,data)=>cb(data);ipcRenderer.on('ai:event',f);return ()=>ipcRenderer.removeListener('ai:event',f);},
+  powerPlayback:active=>ipcRenderer.invoke('power:playback',active===true),
   captionStatus:()=>ipcRenderer.invoke('caption:status'),
   captionStart:params=>ipcRenderer.invoke('caption:start',params),
   captionStop:()=>ipcRenderer.invoke('caption:stop'),

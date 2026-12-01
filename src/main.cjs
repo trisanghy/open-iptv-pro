@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,dialog,ipcMain,shell,nativeTheme,net} = require('electron');
+const {app,BrowserWindow,dialog,ipcMain,shell,nativeTheme,net,powerSaveBlocker} = require('electron');
 const path=require('node:path');
 const os=require('node:os');
 const {pathToFileURL}=require('node:url');
@@ -27,6 +27,7 @@ const {CastService}=require('./cast-service.cjs');
 const {discoverAirplay}=require('./airplay-discovery.cjs');
 const backupService=require('./backup-service.cjs');
 const {createLiveCaptionService}=require('./live-caption-service.cjs');
+const {createPlaybackSleepBlocker}=require('./playback-sleep-blocker.cjs');
 const {createHyMTService}=require('./hymt-service.cjs');
 const {translateWithInstalledFallback}=require('./ai-translation-fallback.cjs');
 const {createLocalModelStorage}=require('./local-ai-storage.cjs');
@@ -42,6 +43,7 @@ const secret=randomBytes(20).toString('hex');
 let webWindow, server, port, timeshift, playbackFallback, updates, dvr;
 let pendingBackup=null, pendingRestore=null, liveCaptionService=null, localTTS=null, localModelInstaller=null, whisperModelInstaller=null, captionTranslator=null;
 const castService=new CastService();
+const playbackSleep=createPlaybackSleepBlocker(powerSaveBlocker);
 const mediaKindCache=new Map();
 // Chromium uses the operating system proxy/DNS/TLS configuration. Node fetch
 // is only a connection-error fallback, never an HTTP 401/403 bypass.
@@ -280,6 +282,10 @@ function setupIPC(){
      engine==='argos'?await captionTranslator.translateText(text,target,source):
      await localHyMT.translate(text,target,source,engine)};
   });
+  ipcMain.handle('power:playback', (event,active)=>{
+    if(!webWindow||webWindow.isDestroyed()||event.sender!==webWindow.webContents)throw Error('Not the player window');
+    return {active:playbackSleep.set(active===true)};
+  });
   ipcMain.handle('caption:status',()=>liveCaptionService.status());
   ipcMain.handle('caption:start',(_e,options)=>{if(options?.translate===true&&!isValidTarget(options?.target||'en'))throw Error('Ngôn ngữ đích không hợp lệ');return liveCaptionService.start(options);});
   ipcMain.handle('caption:stop',()=>liveCaptionService.stop());
@@ -421,6 +427,7 @@ function setupIPC(){
 }
 function createWindow(){
  webWindow=new BrowserWindow({width:1360,height:850,minWidth:980,minHeight:640,backgroundColor:nativeTheme.shouldUseDarkColors?'#080e15':'#f3f6fb',title:`Open IPTV Pro ${app.getVersion()}`,icon:path.join(__dirname,'../assets/icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,backgroundThrottling:false}});
+ webWindow.on('closed',()=>playbackSleep.stop());
  webWindow.loadFile(path.join(__dirname,'../renderer/index.html'));
  webWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  const appEntry=pathToFileURL(path.join(__dirname,'../renderer/index.html')).href;
@@ -453,4 +460,4 @@ app.whenReady().then(async()=>{
  setupIPC();createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});}).catch(e=>{dialog.showErrorBox('Open IPTV Pro lỗi khởi chạy',String(e.stack||e));app.quit();});
 // Closing the red macOS window button also quits instead of leaving an invisible app.
 app.on('window-all-closed',()=>app.quit());
-app.on('before-quit',()=>{try{localHyMT?.stop();}catch{}try{localTTS?.stop();}catch{}try{localTTS?.shutdown?.();}catch{}try{localModelInstaller?.cancel();}catch{}try{whisperModelInstaller?.cancel();}catch{}try{liveCaptionService?.stop();}catch{}try{dvr?.shutdown();}catch(e){console.warn('DVR shutdown',e);}castService.stop().catch(()=>{});try{timeshift?.stop();}catch{}try{playbackFallback?.stop();}catch{}try{server.close();}catch{}});
+app.on('before-quit',()=>{playbackSleep.stop();try{localHyMT?.stop();}catch{}try{localTTS?.stop();}catch{}try{localTTS?.shutdown?.();}catch{}try{localModelInstaller?.cancel();}catch{}try{whisperModelInstaller?.cancel();}catch{}try{liveCaptionService?.stop();}catch{}try{dvr?.shutdown();}catch(e){console.warn('DVR shutdown',e);}castService.stop().catch(()=>{});try{timeshift?.stop();}catch{}try{playbackFallback?.stop();}catch{}try{server.close();}catch{}});
