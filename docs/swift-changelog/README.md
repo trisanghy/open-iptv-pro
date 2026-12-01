@@ -4,6 +4,69 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46713445524 — Build native và bằng chứng giao diện
+
+2026-12-01T18:35:12.174897+00:00 · **Build abandoned · công bố skipped · thiếu bằng chứng**
+
+[Commit 5acce4ed](https://github.com/trisanghy/open-iptv-pro/commit/5acce4ed82aeeeba09db7672e4792d45307d1c9e) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46713445524)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: abandoned; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+- Không đánh dấu vòng hoàn tất nếu thiếu ảnh thật hoặc DMG đúng commit.
+
+*Không có ảnh đúng revision: build thất bại hoặc chưa có GUI trên runner.*
+
+## 0.7 · binding fix — Sửa binding âm lượng và tỷ lệ khung hình
+
+2026-12-01T18:20:02Z · **Đã commit · CI đang chờ**
+
+[Commit 4e6954b2](https://github.com/trisanghy/open-iptv-pro/commit/4e6954b26cd986a70f82de59c31e82254bd1883d) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46713492157)
+
+**Thay đổi**
+
+- Dùng Binding trực tiếp vào PlayerController thay vì writable key path qua LibraryModel.
+
+**Kiểm thử**
+
+- Chờ build SwiftUI và 40 ca × 20 lượt.
+
+**Còn thiếu**
+
+- Chưa có ảnh và DMG đúng commit.
+
+*Chờ ảnh thật đúng revision.*
+
+## 0.7 — Dịch SVG và bố cục player Rust sang Swift native
+
+2026-12-01T18:19:45Z · **Đã commit · CI đang chờ**
+
+[Commit 5acce4ed](https://github.com/trisanghy/open-iptv-pro/commit/5acce4ed82aeeeba09db7672e4792d45307d1c9e) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46713445524)
+
+**Thay đổi**
+
+- Dịch 41 glyph SVG gốc thành Path/Canvas Swift; gắn vào sidebar và cụm điều khiển hiện có.
+- Sidebar thu gọn 72, hàng 42, logo kênh 44, play 51; cụm player 65/59, EPG hai dòng, âm lượng, chọn nguồn chính/dự phòng.
+- Kích hoạt NSWindow đúng tiến trình trước khi chụp CI.
+
+**Kiểm thử**
+
+- Chưa xác minh compile và ảnh.
+
+**Còn thiếu**
+
+- Cast/PiP và Live AI chưa port. Không xác nhận parity khi thiếu ảnh.
+
+*Chờ ảnh thật đúng revision.*
+
 ## CI 46702902955 — Build native và bằng chứng giao diện
 
 2026-12-01T17:39:26.478341+00:00 · **Build success · công bố skipped · thiếu bằng chứng**
