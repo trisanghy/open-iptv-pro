@@ -1,0 +1,23 @@
+{
+  "kind": "round",
+  "version": "0.6",
+  "date": "2026-12-01T17:25:05Z",
+  "sha": "400c33b2d2a7e360eb33efced1e45fe35e2a4814",
+  "title": "Lưới kênh native và lưu bằng chứng từng phiên bản",
+  "status": "Đã commit · chưa có kết quả CI",
+  "changes": [
+    "Port browser dạng lưới/danh sách từ Rust: logo, nhóm, yêu thích, phân trang 20 kênh, lọc chung, sắp xếp và phát thật bằng LibraryModel.",
+    "Lưu DMG, SHA-256, QA 20 vòng và ảnh PNG theo run/attempt, kiểm tra SHA nguồn, không ghi đè hồ sơ cũ.",
+    "Chặn công bố DMG latest khi ảnh thật không hợp lệ; thêm phương pháp dự phòng lấy nội dung NSWindow từ ứng dụng chạy thật.",
+    "Trang changelog lấy catalog mới từ nhánh Swift và ghép ảnh, DMG theo đúng commit."
+  ],
+  "tests": [
+    "CI 46702902955 chưa hoàn thành."
+  ],
+  "gaps": [
+    "Chưa có bằng chứng ảnh thực tế hoặc DMG 0.6. Chưa xác nhận compile native; MultiView, Cast, Live AI vẫn thiếu."
+  ],
+  "images": [],
+  "imageNote": "Chờ ảnh của đúng revision 0.6; không dùng ảnh cũ.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46702902955"
+}
