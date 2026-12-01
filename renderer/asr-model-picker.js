@@ -40,8 +40,8 @@
        // before asking the recognition session to reload, not the entire app.
        const latest=await api.captionModelCatalog();
        if(latest?.activeId!==m.id)throw Error('Mô hình đã tải nhưng chưa được chọn: '+m.name);
-       progress.textContent=(downloaded?'Đã chuyển sang ':'Đã tải và kích hoạt ')+m.name+
-        ' · Phụ đề và giọng dịch cập nhật ngay, không cần khởi động lại app.';
+       progress.textContent=(downloaded?'Đã chọn ':'Đã tải và chọn ')+m.name+
+        ' · đang cập nhật phiên nhận diện, không cần tắt ứng dụng.';
        window.dispatchEvent(new CustomEvent('rustlab:caption-model-changed',
         {detail:{id:m.id,name:m.name,active:latest.active}}));
       }catch(e){progress.textContent='Lỗi '+m.name+': '+String(e.message||e);}
@@ -55,6 +55,13 @@
    if(!busy||!['setup-progress','setup-error'].includes(e?.type))return;
    const label=e.modelName||'';
    progress.textContent=(e.message||'Đang tải mô hình…')+(label&&!String(e.message||'').includes(label)?' · '+label:'');
+  });
+  window.addEventListener('rustlab:asr-runtime-applied',event=>{
+   const id=event?.detail?.id,name=String(event?.detail?.name||id||'');
+   if(!id||!name)return;
+   progress.textContent='Đang chạy thực tế: '+name+' · '+(event.detail.engine||'offline')+
+    ' · đã xác nhận từ bộ nhận diện';
+   void refresh();
   });
   document.getElementById('liveCaptionSetup')?.addEventListener('click',()=>void refresh());
   void refresh();
