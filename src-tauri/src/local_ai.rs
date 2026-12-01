@@ -11,6 +11,10 @@ use tauri::{AppHandle,Emitter};
 use futures_util::StreamExt;
 use uuid::Uuid;
 mod mlx_ai;
+#[path = "speech_vad.rs"] mod speech_vad;
+// Cancels the capture subprocess on pause, seeking or channel changes.
+struct AbortOnDrop(tokio::task::JoinHandle<()>);
+impl Drop for AbortOnDrop {fn drop(&mut self){self.0.abort();}}
 
 const VIENEU_VOICES:[&str;25]=[
  "Adam bựa","Trúc Ly","Thiện Minh","Mai Anh","Hải Đăng","Thùy Dung",
@@ -349,15 +353,15 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
   if let Err(e)=tokio::fs::create_dir_all(&dir).await {let _=app.emit("caption:event",json!({"type":"error","id":id,"message":e.to_string()}));return;}
   let _cleanup=ScopedFolder(dir.clone());
   let wav=dir.join("speech.wav");let mut errors=0;
-  loop{
-   let _=app.emit("caption:event",json!({"type":"status","id":id,"message":"Đang nhận diện giọng nói offline…"}));
-   let mut ff=crate::hidden_process::tokio(&ffmpeg);
-   // Capture ten seconds of audio per Whisper recognition window; -t 4 in the Whisper command denotes CPU threads.
-   ff.args(["-hide_banner","-nostdin","-loglevel","error","-y","-rw_timeout","8000000","-user_agent","Mozilla/5.0","-i",&src,
-    "-map","0:a:0","-vn","-sn","-dn","-ac","1","-ar","16000","-c:a","pcm_s16le","-t","10"]).arg(&wav);
+  // Continuous FFmpeg PCM capture and 800ms Silero speech-boundary detector.
+  // Whisper and optional translation process complete utterances independently.
+  let (speech_tx,mut speech_rx)=tokio::sync::mpsc::channel(3);
+  let _capture_guard=AbortOnDrop(tokio::spawn(speech_vad::capture_source(ffmpeg,src,speech_tx,app.clone(),id)));
+  while let Some(pcm)=speech_rx.recv().await {
+   let _=app.emit("caption:event",json!({"type":"status","id":id,"message":"Đang nhận diện cụm lời nói hoàn chỉnh (Silero VAD)…"}));
    let cycle=async{
-    output_timeout(&mut ff,35).await?;
-    if !exists(&wav,25_000){return Err("Nguồn không có âm thanh".to_string());}
+    tokio::fs::write(&wav,speech_vad::pcm_to_wav(&pcm)).await.map_err(error)?;
+    if !exists(&wav,6_000){return Err("Cụm âm thanh quá ngắn để nhận diện".to_string());}
     let output_stem=dir.join("recognized");
     let json_file=output_stem.with_extension("json");
     let is_pho=model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("phowhisper"));
