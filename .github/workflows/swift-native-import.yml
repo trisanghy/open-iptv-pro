@@ -1,0 +1,62 @@
+name: Bootstrap native Swift sources from verified self-contained archive
+on:
+  push:
+    branches:
+      - experiment/swift-native-macos
+    paths:
+      - '.source-staging/swift-native.tar.xz.b64'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  import-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: experiment/swift-native-macos
+          persist-credentials: true
+      - name: Validate archive and materialize native files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,io,lzma,os,pathlib,tarfile
+          root=pathlib.Path('.').resolve()
+          blob=pathlib.Path('.source-staging/swift-native.tar.xz.b64').read_text().strip()
+          compressed=base64.b64decode(blob,validate=True)
+          with tarfile.open(fileobj=io.BytesIO(lzma.decompress(compressed)),mode='r:') as tar:
+              members=tar.getmembers()
+              for member in members:
+                  path=pathlib.PurePosixPath(member.name)
+                  if path.is_absolute() or '..' in path.parts:
+                      raise ValueError('Unsafe archive path')
+                  if not (str(path).startswith('swift-native/') or str(path) in
+                          ('swift-native','.github/workflows/swift-native-macos.yml','GET_OPEN_IPTV_SWIFT.command')):
+                      raise ValueError('Unexpected archive entry: '+str(path))
+                  if not (member.isfile() or member.isdir()):
+                      raise ValueError('No links or device nodes in source archive')
+              tar.extractall(root,filter='data')
+          print('Extracted',len(members),'files and directories')
+          PY
+          test -s swift-native/Package.swift
+          test -s swift-native/Sources/OpenIPTVSwift/OpenIPTVSwiftApp.swift
+          test -s swift-native/Tests/IPTVCoreTests.swift
+      - name: Commit isolated Swift sources without touching Rust or Stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add swift-native .github/workflows/swift-native-macos.yml GET_OPEN_IPTV_SWIFT.command
+          if ! git diff --cached --quiet; then
+            git commit -m 'feat(swift-lab): add native SwiftUI/AVKit player, 20 core QA cases and DMG builder'
+            git push origin HEAD:experiment/swift-native-macos
+          fi
+      - name: Trigger native DMG CI explicitly (GitHub Token pushes do not fire push workflows)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run swift-native-macos.yml --ref experiment/swift-native-macos --repo ${{ github.repository }}
