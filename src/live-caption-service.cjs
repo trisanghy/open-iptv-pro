@@ -4,6 +4,8 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawn}=require('node:child_process');
 const {onnxCommand}=require('./asr-onnx.cjs');
+const {createPersistentOnnxWorker}=require('./asr-persistent-worker.cjs');
+const {knownGhienMiGoHallucination}=require('./asr-quality.cjs');
 const {createContinuousCapture}=require('./continuous-capture.cjs');
 const {routeLiveSegment}=require('./live-translate-router.cjs');
 const exists=p=>{try{return !!p&&fs.statSync(p).isFile();}catch{return false;}};
@@ -41,7 +43,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
  }
  function stop(){
   const c=current;current=null;
-  if(c){try{c.capture?.stop();}catch{} if(c.child){try{c.child.kill('SIGKILL');}catch{}} for(const proc of c.children||[]){try{proc.kill('SIGKILL');}catch{}}}
+  if(c){try{c.onnxWorker?.stop();}catch{} try{c.capture?.stop();}catch{} if(c.child){try{c.child.kill('SIGKILL');}catch{}} for(const proc of c.children||[]){try{proc.kill('SIGKILL');}catch{}}}
   return true;
  }
  function exec(exe,args,s,timeoutMs){
@@ -96,6 +98,10 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
      if(current!==s)break;
      const words=tidy(raw);
      if(words){
+  if(knownGhienMiGoHallucination(words)){
+   notify({type:'status',id:s.id,message:'Đã lọc câu bịa Ghiền Mì Gõ của Whisper'});
+   continue;
+  }
   const detected=s.detectedLang||'unknown';
   let finalText=words,translated=false,englishText='',effectiveLang=detected;
   if(s.translate){
@@ -124,7 +130,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
   if(current!==s)break;
   const key=finalText.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const now=Date.now();
-  if(!key||(key===s.lastKey&&now-s.lastEmittedAt<60000))continue;
+  if(!key||(key===s.lastKey&&now-s.lastEmittedAt<12000))continue;
   s.lastKey=key;s.lastEmittedAt=now;
   notify({type:'segment',id:s.id,text:finalText,englishText,
    sourceLanguage:detected,translated,
@@ -141,6 +147,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
    }
   }finally{
    if(current===s)current=null;
+   try{s.onnxWorker?.stop();}catch{}
    await fs.promises.rm(tmp,{force:true,recursive:true}).catch(()=>{});
    notify({type:'stopped',id:s.id});
   }
@@ -169,15 +176,39 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
     if(!item||current!==s)break;
     const wav=item.file;
     try{
-     s.detectedLang='unknown';
-     const args=['-m',md,'-f',wav,'-l','auto','-nt','-t','4'];
-     const raw=await exec(wh,args,s,65000);
+     const selectedModel=model()||md;
+     if(!selectedModel)throw Error('Chưa chọn mô hình nhận diện');
+     if(s.selectedModel!==selectedModel){
+      try{s.onnxWorker?.stop();}catch{}
+      s.onnxWorker=null;s.selectedModel=selectedModel;s.detectedLang='unknown';
+     }
+     const args=['-m',selectedModel,'-f',wav,'-l','auto','-nt','-t','4'];
+     const onnx=onnxCommand(dataDir,selectedModel,wav);
+     let words='';
+     if(onnx){
+      if(!s.onnxWorker)s.onnxWorker=createPersistentOnnxWorker({dataDir,model:selectedModel,spawnProc});
+      const result=await s.onnxWorker.recognize(wav);
+      words=tidy((result.transcription||[]).map(x=>x.text||'').join(' '));
+      s.detectedLang=String(result.result?.language||'unknown').toLowerCase();
+     }else{
+      s.detectedLang=/phowhisper/i.test(selectedModel)?'vi':'unknown';
+      const raw=await exec(wh,args,s,65000);
+      words=tidy(raw);
+     }
      if(current!==s)break;
-     const words=tidy(raw);
      if(!words){await removeFile(wav);continue;}
+     if(knownGhienMiGoHallucination(words)){
+      notify({type:'status',id:s.id,message:'Đã lọc câu bịa Ghiền Mì Gõ của Whisper'});
+      await removeFile(wav);continue;
+     }
+     if(s.appliedModel!==selectedModel){
+      s.appliedModel=selectedModel;
+      notify({type:'model-applied',id:s.id,modelId:onnx?.args?.[3]||path.basename(selectedModel),
+       modelName:onnx?.args?.[3]||path.basename(selectedModel),modelEngine:onnx?'sherpa-onnx':'whisper.cpp'});
+     }
      const key=words.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
      const now=Date.now();
-     if(!key||(key===s.lastKey&&now-s.lastEmittedAt<60000)){
+     if(!key||(key===s.lastKey&&now-s.lastEmittedAt<12000)){
       await removeFile(wav);continue;
      }
      s.lastKey=key;s.lastEmittedAt=now;
@@ -191,25 +222,25 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
      pendingAudio.add(wav);
      const work=async()=>{
       try{
-       if(current!==s||serial!==s.latestRecognized)return;
+       if(current!==s)return;
        const routed=await routeLiveSegment({
         text:words,source:sourceLanguage,target:s.target,
         translateText:(input,target,source,options)=>translateText(input,target,source,
          {...options,engine:s.engine,resourceMode:s.resourceMode}),
         whisperToEnglish:async()=>tidy(await exec(wh,englishArgs(args),s,65000)),
         notify:message=>{
-         if(current===s&&serial===s.latestRecognized)
+         if(current===s)
           notify({type:'status',id:s.id,message});
         }
        });
-       if(current!==s||serial!==s.latestRecognized)return;
+       if(current!==s)return;
        const finalText=tidy(routed.text);
        if(!finalText)return;
        notify({type:'segment',id:s.id,text:finalText,sourceText:words,englishText:routed.englishText||'',
         sourceLanguage,translated:!!routed.translated,language:routed.language||s.target,
         sequence:serial,utteranceKey:key});
       }catch(error){
-       if(current===s&&serial===s.latestRecognized)
+       if(current===s)
         notify({type:'translation-error',id:s.id,
          message:'Dịch '+sourceLanguage+' → '+s.target+': '+String(error.message||error).slice(0,170)});
       }finally{
@@ -227,6 +258,7 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
    }
   }finally{
    try{capture?.stop();}catch{}
+   try{s.onnxWorker?.stop();}catch{}
    if(current===s)current=null;
    await Promise.race([conversion.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1200))]);
    for(const wav of pendingAudio)await removeFile(wav);
@@ -241,13 +273,14 @@ function createLiveCaptionService({dataDir,getFFmpeg,notify,spawnProc=spawn,plat
   if(!info.available)throw Error(info.reason+'. Mở Thiết lập ở dòng 3.');
   stop();
   const target=input?.translate===true?String(input?.target||'en'):'auto';
-  const s={id:++seq,url,translate:input?.translate===true,target,engine:String(input?.engine||'auto'),resourceMode:String(input?.resourceMode||'balanced'),child:null};
+  const s={id:++seq,url,translate:input?.translate===true,target,engine:String(input?.engine||'auto'),resourceMode:String(input?.resourceMode||'balanced'),child:null,onnxWorker:null,selectedModel:null};
   current=s;
   Promise.resolve().then(()=>runContinuous(s,getFFmpeg(),bin(),model())).catch(e=>{
    if(current===s)current=null;
    notify({type:'error',id:s.id,message:String(e.message||e)});
   });
-  return {running:true,id:s.id,language:s.translate?s.target:'auto',translated:s.translate};
+  return {running:true,id:s.id,language:s.translate?s.target:'auto',translated:s.translate,
+   modelName:path.basename(model()||''),modelId:path.basename(path.dirname(model()||''))};
  }
  return Object.freeze({status,setFile,start,stop});
 }
