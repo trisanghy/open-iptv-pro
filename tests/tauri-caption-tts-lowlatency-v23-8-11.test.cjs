@@ -39,10 +39,10 @@ test('Pause / seek / ended / prolonged buffering cancel Whisper and TTS',()=>{
  assert.ok(overlay.includes("document.addEventListener('rustlab:caption-clear',clear)"));
  assert.ok(overlay.includes("'pause','ended','emptied','seeking'"));
 });
-test('Low-latency first chunk and next audio prefetch do not lose queued subtitles',()=>{
+test('Natural sentence chunks and next audio prefetch do not lose queued subtitles',()=>{
  const tts=read('renderer/local-tts-v42344.js');
  for(const piece of [
-  'const limit=parts.length===0?60:105','const synthesizeChunk=part=>',
+  'OpenIPTVTtsProsody?.split(value)','const synthesizeChunk=part=>',
   'nextAudioResult=synthesizeChunk(chunks[i+1])',
   'if(i>0&&queued)break',
   'if(busy||playing||previewInFlight||previewAudio){queued=payload;return;}',
