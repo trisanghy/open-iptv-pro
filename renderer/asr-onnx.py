@@ -34,22 +34,24 @@ def extract(archive, dest, prefix):
         if stage.exists():
             shutil.rmtree(stage)
 
-def recognize(kind, root, wav, output=None):
-    import numpy as np
+def build_recognizer(kind, root):
+    """Load sherpa-onnx model once, keep it resident until caption session stops."""
     import sherpa_onnx
     root = Path(root)
     f = lambda name: str(root / name)
     if kind == "qwen3-asr-06":
-        rec = sherpa_onnx.OfflineRecognizer.from_qwen3_asr(
+        return sherpa_onnx.OfflineRecognizer.from_qwen3_asr(
             conv_frontend=f("conv_frontend.onnx"), encoder=f("encoder.int8.onnx"),
             decoder=f("decoder.int8.onnx"), tokenizer=f("tokenizer"),
             num_threads=4, max_new_tokens=256, provider="cpu")
-    elif kind == "zipformer-vi":
-        rec = sherpa_onnx.OfflineRecognizer.from_transducer(
+    if kind == "zipformer-vi":
+        return sherpa_onnx.OfflineRecognizer.from_transducer(
             encoder=f("encoder.int8.onnx"), decoder=f("decoder.onnx"),
             joiner=f("joiner.int8.onnx"), tokens=f("tokens.txt"), num_threads=2)
-    else:
-        raise ValueError("Unknown ASR model")
+    raise ValueError("Unknown ASR model")
+
+def transcribe(rec, kind, wav):
+    import numpy as np
     with wave.open(wav, "rb") as audio:
         if audio.getnchannels() != 1 or audio.getsampwidth() != 2:
             raise ValueError("Expected mono PCM16 WAV")
@@ -63,12 +65,42 @@ def recognize(kind, root, wav, output=None):
     lang = "vi" if kind == "zipformer-vi" else getattr(result, "lang", "")
     if not lang and text:
         import langid
-        lang, _ = langid.classify(text)  # approximate language ID from transcript
+        lang, _ = langid.classify(text)
+    return {"result":{"language":lang},"transcription":[{"text":text}]}
+
+def recognize(kind, root, wav, output=None):
+    data = transcribe(build_recognizer(kind,root),kind,wav)
     if output:
-        Path(output).write_text(json.dumps({"result":{"language":lang},"transcription":[{"text":text}]},ensure_ascii=False),encoding="utf-8")
+        Path(output).write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
     else:
-        print("detected language: " + (lang or "unknown"), file=sys.stderr)
-        print(text)
+        print("detected language: " + (data["result"]["language"] or "unknown"), file=sys.stderr)
+        print(data["transcription"][0]["text"])
+
+def serve(kind, root):
+    """App-private line-delimited IPC, no network and no per-sentence model reload."""
+    import contextlib
+    with contextlib.redirect_stdout(sys.stderr):
+        recognizer = build_recognizer(kind,root)
+    def emit(payload):
+        print("OIPTV_ASR:" + json.dumps(payload,ensure_ascii=True),flush=True)
+    emit({"ready":True,"modelId":kind})
+    for line in sys.stdin:
+        call_id = ""
+        try:
+            if len(line)>8192:
+                raise ValueError("ASR request exceeds limit")
+            request=json.loads(line)
+            call_id=str(request.get("id",""))[:80]
+            if not call_id or request.get("op")!="recognize":
+                raise ValueError("Invalid ASR request")
+            wav=str(request.get("wav",""))
+            if not wav or len(wav)>4096:
+                raise ValueError("Invalid WAV path")
+            with contextlib.redirect_stdout(sys.stderr):
+                data=transcribe(recognizer,kind,wav)
+            emit({"id":call_id,**data})
+        except Exception as exc:
+            emit({"id":call_id,"error":str(exc)[:320]})
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
@@ -80,3 +112,5 @@ if __name__ == "__main__":
         assert hasattr(sherpa_onnx.OfflineRecognizer, "from_qwen3_asr")
     elif sys.argv[1] == "recognize":
         recognize(*sys.argv[2:])
+    elif sys.argv[1] == "serve":
+        serve(*sys.argv[2:])
