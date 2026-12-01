@@ -1,1 +1,1 @@
-aa5535bfd5acdbc0bb984cc2a70cb2c2c7912e5c8fdb389ae0b64cb5d1698a20  OpenIPTVPro-SwiftLab-mac-arm64.dmg
+c027713211a01a4fc4a9a8befa6e18e9161d60948042663a77eb440f3956dd4f  OpenIPTVPro-SwiftLab-mac-arm64.dmg
