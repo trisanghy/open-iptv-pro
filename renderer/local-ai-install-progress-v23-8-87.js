@@ -45,7 +45,7 @@
    };
    return {update,appendError};
  }
- const whisper=create('liveCaptionStatus','captionAutoInstall','Whisper');
+ const whisper=create('liveCaptionStatus','captionAutoInstall','Mô hình nhận diện');
  const voice=create('liveTtsStatus','liveTtsInstall','Giọng đọc');
  api.captionOnEvent(event=>{
    if(event?.type==='setup-progress'||event?.type==='setup-error')whisper?.update(event);

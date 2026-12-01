@@ -16,8 +16,9 @@
   try{
    const result=await window.streamleaf.captionAutoInstall();
    if(!result?.installed)throw Error('Chưa đủ bộ chạy và mô hình Whisper');
-   setMessage('Whisper đã cài xong · nhận diện offline');
-   button.textContent='Whisper đã cài ✓';
+   const label=result.modelName||result.caption?.modelName||'Whisper Base';
+   setMessage(label+' đã sẵn sàng · nhận diện offline');
+   button.textContent='Sẵn sàng ✓';
   }catch(e){setMessage('Cài Whisper thất bại: '+String(e.message||e).slice(0,115));button.textContent='Thử cài lại Whisper';}
   finally{button.disabled=false;}
  });

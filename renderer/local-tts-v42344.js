@@ -220,6 +220,9 @@
   if(e.type==='progress'){if(e.target===target.value)status(e.message||'Đang cài…');return;}
   if(e.type==='status'&&enabled)status(e.message||'TTS đang xử lý…');
  });
+ window.addEventListener('rustlab:caption-model-changed',()=>{
+  resetPlayback();recentSpeech.clear();restore();
+ });
  if(api.captionOnEvent)api.captionOnEvent(e=>{
   if(!enabled||video.paused||video.ended||!(captions?.checked||translate?.checked)||!e||e.type!=='segment'||!e.text)return;
   if(window.OpenIPTVCaptionSpeechSession&&!window.OpenIPTVCaptionSpeechSession(e))return;

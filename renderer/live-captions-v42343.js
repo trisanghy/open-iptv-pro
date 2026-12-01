@@ -46,7 +46,11 @@
  async function refreshState(){
   try{
    const data=await api.captionStatus();
-   if(data?.available){setStatus('Whisper sẵn sàng · '+(data.modelName||'offline'));return true;}
+   if(data?.available){
+    const catalog=api.captionModelCatalog?await api.captionModelCatalog().catch(()=>null):null;
+    setStatus('Nhận diện sẵn sàng · '+(catalog?.activeName||data.modelName||'offline'));
+    return true;
+   }
    setStatus((data?.reason||'Chưa có Whisper')+' · bật phụ đề để tự cài hoặc nhấn ⚙');
    return false;
   }catch(e){setStatus('Lỗi trạng thái Whisper: '+String(e.message||e),true);return false;}
@@ -174,7 +178,9 @@
   try{
    const result=await api.captionChooseFile(kind);
    if(result?.canceled)return;
-   await refreshState();if(caption.checked)void reconcile(true);
+   await refreshState();
+   if(kind==='model')window.dispatchEvent(new CustomEvent('rustlab:caption-model-changed'));
+   else if(caption.checked||translate.checked)void reconcile(true);
   }catch(e){setStatus('Thiết lập Whisper lỗi: '+String(e.message||e),true);}
  }
  pickWhisper?.addEventListener('click',()=>void choose('binary'));
@@ -252,6 +258,13 @@
   if(url!==observed){observed=url;if(mediaActive()&&(caption.checked||translate.checked))void reconcile(true);else if(activeId)void stop();}
  },1400);
  window.addEventListener('rustlab:ai-settings-changed',()=>{if(translate.checked)void reconcile(true);});
+ // The ASR loop snapshots the model on caption:start. Hot-swap the recognition
+ // session only, preserving the player, the desktop app and selected voice.
+ window.addEventListener('rustlab:caption-model-changed',()=>{
+  lastDetected='';
+  if(caption.checked||translate.checked)void reconcile(true);
+  else void refreshState();
+ });
  window.addEventListener('pagehide',()=>{clearStall();halt();});
  document.addEventListener('openiptv:media-info',()=>{if(!ctx?.getCurrent?.()&&activeId)void stop();});
  void refreshState();
