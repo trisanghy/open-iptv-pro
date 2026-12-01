@@ -40,7 +40,8 @@
   }).catch(error=>{if(enabled)console.warn('TTS warmup:',error);});
  };
  // One natural phrase per WAV whenever possible; no mid-sentence 60/105-char cuts.
- const speechChunks=value=>window.OpenIPTVTtsProsody?.split(value)
+ const speechChunks=value=>window.OpenIPTVTtsProsody?.splitLive(value)
+  ||window.OpenIPTVTtsProsody?.split(value)
   ||(String(value||'').trim()?[String(value).trim()]:[]);
  const ttsEvent=(type,detail={})=>document.dispatchEvent(new CustomEvent('rustlab:'+type,{detail}));
  const volumeInput=$('volume');
@@ -106,6 +107,9 @@
   const chunks=speechChunks(text.slice(0,900));if(!chunks.length)return;
   busy=true;
   const generation=taskId,lang=target.value,src=source(),began=Date.now();
+  // Make first-audio latency visible when a local TTS model is slow.
+  // No extra wait is introduced: synthesis begins immediately after caption.
+  status('Đang tổng hợp cụm giọng đầu ('+chunks[0].length+' ký tự)…');
   try{
    let nextAudioResult=null;
    const synthesizeChunk=part=>bounded(api.ttsSynthesize({
@@ -122,7 +126,10 @@
     const response=pending?await pending:{ok:true,value:await synthesizeChunk(chunk)};
     if(!response.ok)throw response.error;
     const result=response.value;
-    if(Date.now()-began>25000&&i===0)return;
+    if(Date.now()-began>25000&&i===0){
+     status('Giọng tạo quá chậm ('+Math.round((Date.now()-began)/1000)+' giây) · đã bỏ câu cũ để tránh lệch phụ đề');
+     return;
+    }
     if(!enabled||video.paused||video.ended||generation!==taskId||source()!==src)return;
     if(!result?.audioBase64||result.mime!=='audio/wav')throw Error('Không nhận được WAV từ bộ đọc');
     const audio=new Audio('data:audio/wav;base64,'+result.audioBase64);
@@ -147,7 +154,7 @@
       const spoken=String(result.translatedText||chunk).trim();
       ttsEvent('tts-start',{text:spoken,originalText:payload.originalText||'',
        language:lang,sourceLanguage:payload.sourceLanguage});
-      status('Đang đọc đồng bộ phụ đề · Tiếng gốc '+duck.value+'%');
+      status('Đang đọc · phản hồi đầu '+((Date.now()-began)/1000).toFixed(1)+' giây · Tiếng gốc '+duck.value+'%');
      }).catch(error=>{done();reject(error);});
     });
    }

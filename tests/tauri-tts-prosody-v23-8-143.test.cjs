@@ -44,3 +44,26 @@ test('Renderer preserves full phrases and VieNeu IPC uses UTF-8 on Windows',()=>
  assert.ok(rust.includes('.env("PYTHONIOENCODING","utf-8")'));
  assert.ok(worker.includes('ensure_ascii=True'));
 });
+
+test('Live TTS prioritizes a natural first clause, leaving the rest untouched',()=>{
+ const src='Hôm nay chương trình thời sự cập nhật các diễn biến quan trọng trên cả nước, trong đó có thông tin về tình hình kinh tế và đời sống người dân tại nhiều địa phương trong ngày.';
+ const parts=prosody.splitLive(src);
+ assert.ok(parts.length>=2,parts);
+ assert.ok(parts[0].endsWith(','),parts);
+ assert.equal(parts.join(' '),prosody.normalize(src));
+ assert.ok(parts[0].length>=45&&parts[0].length<=145);
+});
+test('Fast-start leaves short and unpunctuated utterances as natural wholes',()=>{
+ const short='Xin chào, đây là chương trình truyền hình trực tiếp.';
+ assert.deepEqual(prosody.splitLive(short),[short]);
+ const unpunctuated='Chúng tôi đang theo dõi các diễn biến mới nhất trên truyền hình quốc gia và cập nhật thông tin về những vấn đề đang được khán giả quan tâm đặc biệt trong buổi tối ngày hôm nay';
+ assert.deepEqual(prosody.splitLive(unpunctuated),[unpunctuated]);
+ assert.deepEqual(prosody.splitLive(''),[]);
+});
+test('Live TTS builds first WAV immediately, prefetched next WAV remains concurrent',()=>{
+ const src=read('renderer/local-tts-v42344.js');
+ assert.ok(src.includes('OpenIPTVTtsProsody?.splitLive(value)'));
+ assert.ok(src.includes('nextAudioResult=synthesizeChunk(chunks[i+1])'));
+ assert.ok(src.includes('Đang tổng hợp cụm giọng đầu'));
+ assert.ok(src.includes('phản hồi đầu '));
+});

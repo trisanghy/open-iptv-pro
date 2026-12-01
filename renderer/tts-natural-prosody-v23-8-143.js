@@ -35,7 +35,38 @@
   if(rest)parts.push(rest);
   return parts;
  }
- const api=Object.freeze({normalize,split});
+ // Optimize first-audio latency without returning to arbitrary character cuts.
+ // If a paragraph contains a natural clause boundary, synthesize that clause
+ // immediately while the remainder is prepared during playback. Short utterances
+ // remain a single WAV and words are never cut apart.
+ function splitLive(value){
+  const full=normalize(value);
+  if(!full)return [];
+  const chunks=[];
+  for(const piece of split(full)){
+   let remaining=piece;
+   while(remaining.length>145){
+    // Search complete punctuation boundaries, not individual character offsets.
+    // Prefer the earliest meaningful clause at roughly 60–115 characters.
+    const marks=/[,;:!?…](?=\\s|$)|\\.(?=\\s|$)/gu;
+    let match,cut=0,score=Infinity;
+    while((match=marks.exec(remaining))){
+     const end=match.index+match[0].length;
+     if(end<45||end>145)continue;
+     // Avoid splitting decimal numbers and arbitrary phrases with no pauses.
+     const weight=/[.!?…]/u.test(match[0])?-16:0;
+     const rank=Math.abs(end-94)+weight;
+     if(rank<score){score=rank;cut=end;}
+    }
+    if(!cut)break; // Leave unpunctuated speech intact for natural prosody.
+    chunks.push(remaining.slice(0,cut).trim());
+    remaining=remaining.slice(cut).trimStart();
+   }
+   if(remaining)chunks.push(remaining);
+  }
+  return chunks;
+ }
+ const api=Object.freeze({normalize,split,splitLive});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root)root.OpenIPTVTtsProsody=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
