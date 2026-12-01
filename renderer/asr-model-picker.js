@@ -56,7 +56,7 @@
    const label=e.modelName||'';
    progress.textContent=(e.message||'Đang tải mô hình…')+(label&&!String(e.message||'').includes(label)?' · '+label:'');
   });
-  window.addEventListener('rustlab:asr-runtime-applied',event=>{
+  window.addEventListener?.('rustlab:asr-runtime-applied',event=>{
    const id=event?.detail?.id,name=String(event?.detail?.name||id||'');
    if(!id||!name)return;
    progress.textContent='Đang chạy thực tế: '+name+' · '+(event.detail.engine||'offline')+
