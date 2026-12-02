@@ -56,25 +56,30 @@ fi
 # Decode and reject blank/near-uniform output (typical when capture permission is absent).
 cat > "$WORK/Verify.swift" <<'SWIFT'
 import AppKit
-guard CommandLine.arguments.count > 1, FileManager.default.fileExists(atPath: CommandLine.arguments[1]), let image=NSBitmapImageRep(contentsOfFile:CommandLine.arguments[1]), image.pixelsWide>=700, image.pixelsHigh>=450 else { exit(1) }
+import Foundation
+guard CommandLine.arguments.count > 1,
+      let data = try? Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])),
+      let image = NSBitmapImageRep(data: data),
+      image.pixelsWide >= 700, image.pixelsHigh >= 450 else { exit(1) }
 var lo=1.0, hi=0.0
 for y in stride(from:0,to:image.pixelsHigh,by:13) {
     for x in stride(from:0,to:image.pixelsWide,by:13) {
-        guard let c=image.colorAt(x:x,y:y)?.usingColorSpace(.deviceRGB) else {continue}
+        guard let c=image.colorAt(x:x,y:y)?.usingColorSpace(NSColorSpace.deviceRGB) else {continue}
         let v=Double((c.redComponent+c.greenComponent+c.blueComponent)/3)
         lo=min(lo,v); hi=max(hi,v)
     }
 }
 exit(hi-lo>0.12 ? 0 : 1)
 SWIFT
+/usr/bin/xcrun swiftc "$WORK/Verify.swift" -o "$WORK/verify" >"$OUT/verifier-build.log" 2>&1 || { write_status "Công cụ kiểm tra PNG không biên dịch được; giữ nguyên ảnh gốc để kiểm tra thủ công."; exit 1; }
 METHOD="WindowServer"
-if ! /usr/bin/xcrun swift "$WORK/Verify.swift" "$OUT/home-real.png"; then
+if ! "$WORK/verify" "$OUT/home-real.png"; then
   rm -f "$OUT/home-real.png"
   for i in $(seq 1 12); do
     [[ -s "$OUT/window-content.png" ]] && break
     sleep 1
   done
-  if ! /usr/bin/xcrun swift "$WORK/Verify.swift" "$OUT/window-content.png"; then
+  if ! "$WORK/verify" "$OUT/window-content.png"; then
     write_status 'Không có ảnh cửa sổ thật hợp lệ (WindowServer và nội dung NSWindow đều thất bại).'; exit 1
   fi
   cp "$OUT/window-content.png" "$OUT/home-real.png"
