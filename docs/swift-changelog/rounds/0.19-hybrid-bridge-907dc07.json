@@ -1,0 +1,22 @@
+{
+  "kind": "round",
+  "version": "0.19",
+  "date": "2026-12-02T15:56:42.674Z",
+  "sha": "907dc0745a5eb430e61e5a962c984fbbf64ec170",
+  "title": "Nối API EPG/media vào Hybrid và chụp màn Cài đặt",
+  "status": "Commit nguồn · native QA chưa xác minh",
+  "changes": [
+    "SwiftUI giữ nguyên khung ứng dụng, WKWebView hiển thị renderer Rust gốc.",
+    "Port EPG XMLTV/gzip local, nhận diện HLS/DASH/MP4 LIVE/VOD/event, kiểm tra link thực và trạng thái updater tắt.",
+    "Thêm chụp ảnh TV và Cài đặt thật từ WKWebView trên CI; kiểm tra và lưu ảnh theo SHA."
+  ],
+  "tests": [
+    "8/8 assertions Swift standalone trên Linux, 76 XCTest cấu hình, native chưa xác minh."
+  ],
+  "gaps": [
+    "Chưa xác minh native build/DMG/ảnh thật, remote M3U/EPG, proxy đầy đủ, AI và các bridge khác."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh thật đúng revision.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46920742451"
+}
