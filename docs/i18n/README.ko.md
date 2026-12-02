@@ -1,10 +1,46 @@
 # Open IPTV Pro — 한국어 안내
 
-[Tiếng Việt](../../README.md) · [English](../../docs/i18n/README.en.md) · [简体中文](../../docs/i18n/README.zh.md) · [日本語](../../docs/i18n/README.ja.md) · **한국어** · [Français](../../docs/i18n/README.fr.md) · [Deutsch](../../docs/i18n/README.de.md) · [Español](../../docs/i18n/README.es.md) · [Português](../../docs/i18n/README.pt.md) · [ไทย](../../docs/i18n/README.th.md) · [Bahasa Indonesia](../../docs/i18n/README.id.md) · [Русский](../../docs/i18n/README.ru.md)
+## 🌐 언어 선택
+
+[**🇻🇳 Tiếng Việt**](../../README.md)　·　[**🇬🇧 English**](README.en.md)　·　[**🇨🇳 简体中文**](README.zh.md)　·　[**🇯🇵 日本語**](README.ja.md)  
+**🇰🇷 한국어**　·　[**🇫🇷 Français**](README.fr.md)　·　[**🇩🇪 Deutsch**](README.de.md)　·　[**🇪🇸 Español**](README.es.md)  
+[**🇧🇷 Português**](README.pt.md)　·　[**🇹🇭 ไทย**](README.th.md)　·　[**🇮🇩 Bahasa Indonesia**](README.id.md)　·　[**🇷🇺 Русский**](README.ru.md)
+
 
 > International quick-start summary. The Vietnamese README is the complete technical reference; check current GitHub Releases for exact versions and capabilities.
 
 > **모바일 베타(Android/iOS):** Capacitor 버전은 Electron 및 Rust/Tauri Desktop과 별도로 개발되며 기능이 동일하지 않습니다. Android APK는 테스트용 디버그 서명 파일입니다. iOS IPA는 서명되지 않았으므로 유효한 Apple 인증서와 프로비저닝 없이는 설치할 수 없습니다.
+
+## 한 명령으로 설치 또는 업데이트
+
+업데이트 전 앱을 종료하세요. 추가 도구 없이 Stable 다운로드, SHA-256 확인, 설치, 바탕 화면 바로가기 생성 및 실행. Windows/UAC와 macOS 권한은 수동 승인 필요. Rust Stable 파일이 없거나 서명이 잘못되면 중단합니다.
+
+**Electron · macOS Terminal**
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" electron'
+```
+
+**Electron · Windows CMD / PowerShell**
+
+```bat
+powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron"
+```
+
+**Rust/Tauri · macOS Terminal**
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" rust'
+```
+
+**Rust/Tauri · Windows CMD / PowerShell**
+
+```bat
+powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition rust"
+```
+
+[Stable Releases](https://github.com/trisanghy/open-iptv-pro/releases/latest)
+
 
 ## 개요
 

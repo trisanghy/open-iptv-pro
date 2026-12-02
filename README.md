@@ -6,7 +6,12 @@
 
 [**Xem TV trên Web**](https://trisanghy.github.io/open-iptv-pro/) · [**Tải Desktop Stable**](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [So sánh phiên bản](docs/DESKTOP_EDITIONS.md) · [Báo lỗi](https://github.com/trisanghy/open-iptv-pro/issues)
 
-[Tiếng Việt](README.md) · [English](docs/i18n/README.en.md) · [简体中文](docs/i18n/README.zh.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md) · [Português](docs/i18n/README.pt.md) · [ไทย](docs/i18n/README.th.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [Русский](docs/i18n/README.ru.md)
+## 🌐 Chọn ngôn ngữ / Choose language
+
+**🇻🇳 Tiếng Việt**　·　[**🇬🇧 English**](docs/i18n/README.en.md)　·　[**🇨🇳 简体中文**](docs/i18n/README.zh.md)　·　[**🇯🇵 日本語**](docs/i18n/README.ja.md)  
+[**🇰🇷 한국어**](docs/i18n/README.ko.md)　·　[**🇫🇷 Français**](docs/i18n/README.fr.md)　·　[**🇩🇪 Deutsch**](docs/i18n/README.de.md)　·　[**🇪🇸 Español**](docs/i18n/README.es.md)  
+[**🇧🇷 Português**](docs/i18n/README.pt.md)　·　[**🇹🇭 ไทย**](docs/i18n/README.th.md)　·　[**🇮🇩 Bahasa Indonesia**](docs/i18n/README.id.md)　·　[**🇷🇺 Русский**](docs/i18n/README.ru.md)
+
 
 Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý các nguồn IPTV mà người dùng có quyền sử dụng. **Rust/Tauri và Electron là hai phiên bản Desktop chính ngang hàng**, không phải bản Lite và Full. Web Online chạy trực tiếp trong trình duyệt; Mobile và các nhánh nghiên cứu được phát triển riêng.
 
@@ -68,15 +73,36 @@ Model AI tải riêng, có yêu cầu phần cứng/giấy phép riêng; không 
 
 **Desktop:** mở [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest), chọn đúng edition, kiến trúc và hệ điều hành. Kiểm tra SHA256SUMS trước khi mở. Windows dùng Setup hoặc Portable; macOS mở DMG và kéo ứng dụng vào Applications nếu bộ cài yêu cầu. Bản chưa ký/notarize có thể bị cảnh báo; chỉ dùng tùy chọn mở ứng dụng tin cậy của hệ điều hành sau khi xác minh file. Không tắt Gatekeeper toàn hệ thống.
 
-### Electron macOS — cài hoặc cập nhật Stable bằng Terminal
+## Cài hoặc cập nhật bằng một lệnh
 
-Thoát ứng dụng trước. Script chọn kiến trúc, xác minh tải xuống và cài đặt bản Electron Stable có asset phù hợp; không dùng cho Rust.
+Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chỉ cài được khi có asset Stable tương ứng. Chữ ký macOS không hợp lệ sẽ dừng cài.
+
+**Electron · macOS Terminal**
 
 ```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p"'
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" electron'
 ```
 
-Rust/Tauri: dùng DMG/Setup/Portable của Rust khi có trên trang Release; [hướng dẫn build và tải](docs/DESKTOP_EDITIONS.md). Sao lưu trước khi cập nhật hoặc chuyển edition; không ghi đè dữ liệu giữa hai app.
+**Electron · Windows CMD / PowerShell**
+
+```bat
+powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron"
+```
+
+**Rust/Tauri · macOS Terminal**
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" rust'
+```
+
+**Rust/Tauri · Windows CMD / PowerShell**
+
+```bat
+powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition rust"
+```
+
+[Stable Releases](https://github.com/trisanghy/open-iptv-pro/releases/latest)
+
 
 ## Bắt đầu sử dụng
 
