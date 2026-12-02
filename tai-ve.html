@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tải Open IPTV Pro — Electron, Rust Lab, Web, Mobile và so sánh tính năng</title>
-<meta name="description" content="Tải bản Electron cho Windows và macOS, Rust Lab, Mobile Android/iOS; so sánh tính năng thực tế và giới hạn.">
+<title>Tải Open IPTV Pro — Electron, Rust/Tauri Desktop, Web, Mobile và so sánh tính năng</title>
+<meta name="description" content="Tải bản Electron cho Windows và macOS, Rust/Tauri Desktop, Mobile Android/iOS; so sánh tính năng thực tế và giới hạn.">
 <link rel="canonical" href="https://trisanghy.github.io/open-iptv-pro/tai-ve.html">
 <link rel="icon" href="assets/icon.png">
 <style>
@@ -58,10 +58,10 @@ footer{border-top:1px solid #34415a;padding:25px 0 40px;color:#9faec6;font-size:
 <main class="wrap">
 <div class="eyebrow">Phát hành · 4 nền tảng</div>
 <h1>Chọn đúng phiên bản.<br>Tải đúng thiết bị.</h1>
-<p class="lead">Electron dành cho máy tính, Rust Lab thử nghiệm trên Tauri, Web chạy trực tiếp trong trình duyệt và Mobile dành cho Android/iOS. Mỗi dòng phát hành độc lập với file cài và giới hạn tính năng riêng.</p>
-<p class="date">Cập nhật ngày 22/11/2026 · Chỉ liên kết tới file có thật trên GitHub Releases. Trạng thái Stable không được suy ra chỉ từ việc build thành công.</p>
+<p class="lead">Rust/Tauri Desktop và Electron Desktop là hai phiên bản Desktop chính ngang hàng. Web chạy trực tiếp trong trình duyệt và Mobile dành cho Android/iOS. Mỗi dòng phát hành độc lập với file cài và giới hạn tính năng riêng.</p>
+<p class="date">Cập nhật ngày 02/12/2026 · Stable liên kết GitHub Releases; Rust Preview liên kết CI artifacts. Trạng thái Stable không được suy ra chỉ từ việc build thành công.</p>
 <section class="editions" aria-label="Các bản phát hành">
-<article class="card"><span class="tag">Desktop · Stable 4.23.76</span><h3>Electron — Windows &amp; Mac</h3><div class="ver">4.23.76 · Stable từ nhánh main</div><p>Giao diện Light đồng nhất, biểu tượng phát SVG, tối ưu điều khiển, phép đo hiệu năng mã hóa GPU và quản lý dung lượng cache do app tạo. Chưa có AI upscale video thực.</p><div class="links">
+<article class="card"><span class="tag">Desktop chính · Stable 4.23.76</span><h3>Electron — Windows &amp; Mac</h3><div class="ver">4.23.76 · Stable từ nhánh main</div><p>Giao diện Light đồng nhất, biểu tượng phát SVG, tối ưu điều khiển, phép đo hiệu năng mã hóa GPU và quản lý dung lượng cache do app tạo. Chưa có AI upscale video thực.</p><div class="links">
 <a href="https://github.com/trisanghy/open-iptv-pro/releases/download/v4.23.76/Open-IPTV-Pro-Setup-4.23.76-x64.exe">Windows Setup x64 · Stable</a>
 <a href="https://github.com/trisanghy/open-iptv-pro/releases/download/v4.23.76/Open-IPTV-Pro-4.23.76-x64.exe">Windows Portable · Stable</a>
 <a href="https://github.com/trisanghy/open-iptv-pro/releases/download/v4.23.76/Open-IPTV-Pro-4.23.76-mac-arm64.dmg">Mac Apple Silicon · Stable</a>
@@ -82,12 +82,7 @@ footer{border-top:1px solid #34415a;padding:25px 0 40px;color:#9faec6;font-size:
 <div class="mac-terminal-open-guide" id="mac-terminal-open-guide" hidden role="status"><strong>Để mở Terminal:</strong> Trên Mac, nhấn <kbd>⌘ + Space</kbd>, gõ <strong>Terminal</strong>, nhấn <kbd>Enter</kbd>. Dán lệnh đã sao chép bằng <kbd>⌘ + V</kbd>. Trình duyệt không thể mở Terminal trực tiếp. <a href="https://support.apple.com/guide/terminal/open-or-quit-terminal-apd5265185d-f365-44cb-8b09-71a064a42125/mac" target="_blank" rel="noopener noreferrer">Hướng dẫn chính thức của Apple</a>.</div>
 <p class="mac-warning">Không chạy lệnh nếu DMG thực sự bị hỏng, sai checksum, chữ ký không hợp lệ hoặc macOS cảnh báo mã độc. Hãy tải lại từ GitHub chính thức hoặc báo lỗi. Không vô hiệu hóa Gatekeeper toàn máy.</p>
 </section><p class="note">Release Stable 4.23.76 đã được build trên GitHub Actions từ main, vượt qua kiểm thử tự động, có đủ bộ cài Windows/Mac và SHA256. Phiên bản cũ được giữ nguyên.</p></article>
-<article class="card"><span class="tag">Rust Lab · Beta</span><h3>Rust Lab / Tauri</h3><div class="ver">23.8.98 · Windows &amp; macOS</div><p>Theme Dark/AMOLED, bộ biểu tượng player SVG, phụ đề/dịch/TTS thử nghiệm, bù chuyển động có giới hạn và công cụ video. Phát lại/PiP/AI cần kiểm thử trên máy thật; chưa có AI upscale 4K hoạt động thực.</p><div class="links">
-<a href="https://github.com/trisanghy/open-iptv-pro/releases/download/rust-lab/v23.8.98/OpenIPTVPro-RustLab-v23.8.98-Windows-Setup-x64.exe">Windows Setup x64</a>
-<a href="https://github.com/trisanghy/open-iptv-pro/releases/download/rust-lab/v23.8.98/OpenIPTVPro-RustLab-v23.8.98-Windows-Portable-x64.zip">Windows Portable ZIP</a>
-<a href="https://github.com/trisanghy/open-iptv-pro/releases/download/rust-lab/v23.8.98/OpenIPTVPro-RustLab-v23.8.98-mac-universal.dmg">macOS Universal DMG</a>
-<a href="https://github.com/trisanghy/open-iptv-pro/releases/tag/rust-lab/v23.8.98">Source + SHA256</a>
-</div><p class="note">Dùng Mac gặp cảnh báo “damaged”? <a href="#mac-dmg-help">Xem cách cài đặt và kiểm tra bảo mật</a>.</p></article>
+<article class="card"><span class="tag">Desktop chính · Preview</span><h3>Rust/Tauri Desktop — Windows &amp; Mac</h3><div class="ver">23.8.149 · Preview</div><p>Rust + Tauri 2, backend native và WebView hệ thống (WKWebView/WebView2). Hướng tới bộ cài nhỏ, ít overhead và tích hợp hệ điều hành; M3U, EPG, FFmpeg, phụ đề/dịch/TTS theo từng build. Hiệu năng và tương thích cần kiểm thử thực tế.</p><div class="links"><a href="https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2">CI / artifacts — Windows &amp; macOS (Preview)</a><a href="https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2">Mã nguồn Rust/Tauri</a><a href="https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md">So sánh và hướng dẫn cài</a></div><p class="note">Dùng Mac gặp cảnh báo “damaged”? <a href="#mac-dmg-help">Xem cách cài đặt và kiểm tra bảo mật</a>.</p></article>
 <article class="card"><span class="tag">Trình duyệt · Không cần cài</span><h3>Web Online</h3><div class="ver">Mã mới nhất · web/online</div><p>Phát HLS/DASH khi trình duyệt hỗ trợ; quản lý nguồn, EPG, Yêu thích, tìm kiếm, PiP trong giới hạn thiết bị, giao diện Sáng/Tối/AMOLED trên desktop và mobile. Web không cung cấp file EXE/APK.</p><div class="links"><a href="./">Mở Web Online</a><a href="huong-dan.html">Hướng dẫn sử dụng</a><a href="https://github.com/trisanghy/open-iptv-pro/tree/web/online">Mã nguồn Web</a></div><p class="note">Có thể thêm trang vào Màn hình chính trên iPhone. Đây là lối tắt Web, không phải ứng dụng IPA ký sẵn.</p></article>
 <article class="card"><span class="tag">Mobile · Beta</span><h3>Android &amp; iOS / Capacitor</h3><div class="ver">4.23.17-mobile.35</div><p>Điều khiển cảm ứng, EPG, yêu thích và đăng nhập đồng bộ Supabase. APK là bản debug để kiểm thử; IPA chưa ký, chưa thể cài trực tiếp trên iPhone nếu thiếu chứng chỉ/provisioning.</p><div class="links">
 <a href="https://github.com/trisanghy/open-iptv-pro/releases/download/mobile/v4.23.17.35/OpenIPTVPro-Mobile-4.23.17-mobile.35-debug.apk">Android APK</a>
@@ -98,7 +93,7 @@ footer{border-top:1px solid #34415a;padding:25px 0 40px;color:#9faec6;font-size:
 
 <h2>So sánh nhanh tính năng</h2>
 <div class="scroller"><table>
-<thead><tr><th>Tính năng</th><th>Electron</th><th>Rust Lab</th><th>Web</th><th>Mobile</th></tr></thead>
+<thead><tr><th>Tính năng</th><th>Electron</th><th>Rust/Tauri Desktop</th><th>Web</th><th>Mobile</th></tr></thead>
 <tbody>
 <tr><td>Nhập M3U hợp pháp, quản lý kênh, Yêu thích</td><td>Có</td><td>Có · Beta</td><td>Có</td><td>Có · Beta</td></tr>
 <tr><td>EPG / chương trình đang phát</td><td>Có</td><td>Có · Beta</td><td>Có</td><td>Có · Beta</td></tr>

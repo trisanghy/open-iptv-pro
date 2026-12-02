@@ -1,3 +1,9 @@
+# Open IPTV Pro — Web Online
+
+Web Online là phiên bản trình duyệt. Hai phiên bản Desktop chính ngang hàng của dự án là **Rust/Tauri Desktop** (Preview, WebView hệ thống, hướng tới gọn nhẹ) và **Electron Desktop** (Stable, Chromium tích hợp). [So sánh và cài đặt](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md) · [Trang tải Desktop](https://trisanghy.github.io/open-iptv-pro/tai-ve.html). Các ghi chú Desktop cũ bên dưới là lịch sử.
+
+---
+
 # Open IPTV Pro — Desktop v4.23.39
 
 **Một trải nghiệm IPTV hiện đại, linh hoạt và nhiều công cụ cho Windows & macOS.**  

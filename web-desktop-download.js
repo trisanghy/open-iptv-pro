@@ -8,7 +8,7 @@
  const API='https://api.github.com/repos/trisanghy/open-iptv-pro/releases/tags/v4.23.71';
  const NEW_STABLE_API='https://api.github.com/repos/trisanghy/open-iptv-pro/releases/tags/v4.23.76';
  const ELECTRON_PREVIEW_API='https://api.github.com/repos/trisanghy/open-iptv-pro/releases/tags/electron-v4.23.76';
- const RUST_API='https://api.github.com/repos/trisanghy/open-iptv-pro/releases/tags/rust-lab/v23.8.98';
+ // Rust/Tauri Preview artifacts are listed on the CI page, not GitHub Releases.
  const MOBILE_API='https://api.github.com/repos/trisanghy/open-iptv-pro/releases/tags/mobile/v4.23.17.35';
  const MOBILE_RELEASES='https://github.com/trisanghy/open-iptv-pro/releases?q=mobile';
  const INTRO_KEY='openiptv-software-download-intro-seen-v1';
@@ -17,9 +17,9 @@
   {id:'mac-arm',label:'macOS · Apple Silicon',desc:'Mac M1 / M2 / M3 / M4 · .dmg',glyph:'⌘',re:/^Open-IPTV-Pro-[0-9.]+-mac-arm64\.dmg$/i},
   {id:'mac-intel',label:'macOS · Intel',desc:'Mac chip Intel · .dmg',glyph:'⌘',re:/^Open-IPTV-Pro-[0-9.]+-mac-x64\.dmg$/i},
   {id:'win-portable',label:'Windows Portable',desc:'Phiên bản .exe không cần cài',glyph:'⊞',re:/^Open-IPTV-Pro-[0-9.]+-x64\.exe$/i},
-  {id:'rust-win',label:'Rust Lab · Windows',desc:'Bản thử nghiệm · Setup .exe',glyph:'⊞',re:/^OpenIPTVPro-RustLab-v[0-9][\w.]*-Windows-Setup-x64\.exe$/i},
-  {id:'rust-mac',label:'Rust Lab · macOS',desc:'Bản thử nghiệm · Universal .dmg',glyph:'⌘',re:/^OpenIPTVPro-RustLab-v[0-9][\w.]*-mac-universal\.dmg$/i},
-  {id:'rust-portable',label:'Rust Lab · Windows Portable',desc:'Bản thử nghiệm · ZIP',glyph:'⊞',re:/^OpenIPTVPro-RustLab-v[0-9][\w.]*-Windows-Portable-x64\.zip$/i}
+  {id:'rust-win',label:'Rust/Tauri Desktop · Windows',desc:'Bản thử nghiệm · Setup .exe',glyph:'⊞',re:/^OpenIPTVPro-RustLab-v[0-9][\w.]*-Windows-Setup-x64\.exe$/i},
+  {id:'rust-mac',label:'Rust/Tauri Desktop · macOS',desc:'Bản thử nghiệm · Universal .dmg',glyph:'⌘',re:/^OpenIPTVPro-RustLab-v[0-9][\w.]*-mac-universal\.dmg$/i},
+  {id:'rust-portable',label:'Rust/Tauri Desktop · Windows Portable',desc:'Bản thử nghiệm · ZIP',glyph:'⊞',re:/^OpenIPTVPro-RustLab-v[0-9][\w.]*-Windows-Portable-x64\.zip$/i}
  ];
  function safeAssetUrl(url){
   try{const u=new URL(String(url||''));
@@ -132,8 +132,9 @@ const mobileFormats=[
       </div>
      </details>
     <div class="desktop-download-actions">
-     <a class="desktop-download-releases" data-desktop-stable-release href="${RELEASES}" target="_blank" rel="noopener noreferrer">Electron Stable</a>
-     <a class="desktop-download-releases" href="tai-ve.html" target="_blank" rel="noopener noreferrer">So sánh 4 nền tảng &amp; tải file</a>
+     <a class="desktop-download-releases" data-desktop-stable-release href="${RELEASES}" target="_blank" rel="noopener noreferrer">Electron Desktop · Stable</a>
+     <a class="desktop-download-releases" href="https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2" target="_blank" rel="noopener noreferrer">Rust/Tauri Desktop · Preview (CI)</a>
+     <a class="desktop-download-releases" href="tai-ve.html" target="_blank" rel="noopener noreferrer">So sánh Rust/Tauri, Electron, Web &amp; Mobile</a>
      <a class="desktop-download-releases" href="${MOBILE_RELEASES}" target="_blank" rel="noopener noreferrer">Các bản Mobile</a>
      <button type="button" class="desktop-download-dismiss" data-desktop-close>Đóng</button>
     </div>
@@ -190,7 +191,7 @@ const mobileFormats=[
     {title:'Android & iOS · '+(mobile?.version||'mới nhất')+' · Beta',items:mobile?.items||[]},
     {title:'Electron Stable · '+(desktop?.version||'mới nhất'),items:(desktop?.items||[]).filter(x=>!x.id.startsWith('rust-'))},
     {title:'Electron mới · '+(preview?.version||'4.23.76')+' · Beta, chờ chứng nhận Stable',items:preview?.version.replace(/^electron-/,'')===desktop?.version?[]:(preview?.items||[]).filter(x=>!x.id.startsWith('rust-'))},
-    {title:'Rust Lab · '+(rust?.version||'23.8.98')+' · Beta',items:(rust?.items||[]).filter(x=>x.id.startsWith('rust-'))}
+    {title:'Rust/Tauri Desktop · Preview',items:(rust?.items||[]).filter(x=>x.id.startsWith('rust-'))}
    ];
    if(!/iPhone|iPad|iPod|Android/i.test(String(root.navigator?.userAgent||'')))groups.push(groups.shift());
    for(const group of groups){
@@ -234,10 +235,10 @@ const mobileFormats=[
         !r.assets.some(x=>x.name==='SHA256SUMS.txt'))throw Error('Stable 4.23.76 chưa được xác minh đủ file');
       return r;
      }).catch(()=>readRelease(API));
-     const [a,b,c,d]=await Promise.allSettled([stableRelease,readRelease(MOBILE_API),readRelease(RUST_API),readRelease(ELECTRON_PREVIEW_API)]);
+     const [a,b,c,d]=await Promise.allSettled([stableRelease,readRelease(MOBILE_API),Promise.resolve(null),readRelease(ELECTRON_PREVIEW_API)]);
      const desktop=a.status==='fulfilled'?resolveRelease(a.value):null;
      const mobile=b.status==='fulfilled'?resolveMobileRelease(b.value):null;
-     const rust=c.status==='fulfilled'?resolveRelease(c.value):null;
+     const rust=c.status==='fulfilled'&&c.value?resolveRelease(c.value):null;
      const preview=d.status==='fulfilled'?resolveRelease(d.value):null;
      render(desktop,mobile,rust,preview);
      loaded=!!(desktop?.items.length&&mobile?.items.length);
