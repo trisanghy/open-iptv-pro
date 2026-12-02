@@ -177,7 +177,7 @@ html[data-iptv-device="mobile"] body #page-tv #webChannelHub{
 #page-tv .web-ai-bar{display:flex;gap:8px;margin-bottom:9px}
 #page-tv .web-ai-bar input{min-width:0;flex:1;height:40px;border:1px solid var(--hub-edge,#283a4a);border-radius:9px;background:var(--surface2,#142333);color:var(--text,#fff);padding:9px 12px}
 #page-tv .web-ai-chips{display:flex;gap:7px;overflow-x:auto;padding:0 0 11px;scrollbar-width:thin}
-#page-tv .web-ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:9px;max-height:min(65vh,700px);overflow-y:auto;scrollbar-width:thin}
+#page-tv .web-ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:9px;max-height:none;overflow:visible}
 #page-tv .web-ai-tile{width:100%;min-height:110px}
 #page-tv .web-ai-tile .web-hub-play{min-height:104px;gap:3px}
 #page-tv .web-ai-category{font-size:10px;color:var(--muted,#9baab7);max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

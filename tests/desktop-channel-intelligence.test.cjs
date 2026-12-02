@@ -16,7 +16,9 @@ test('desktop mounts unified channel hub after Quick Tools, no nested result scr
  assert.match(html,/desktop-channel-intelligence\.js/);assert.match(html,/desktop-channel-intelligence\.css/);
  assert.match(source,/Phân loại kênh/);assert.match(source,/Kênh gợi ý/);assert.match(source,/quick\.insertAdjacentElement\('afterend',hub\)/);assert.match(source,/hub\.id='webChannelHub'/);assert.match(source,/\['recommended','Kênh gợi ý'\]/);
  assert.match(source,/renderSerial/);assert.match(source,/OpenIPTVRecentChannels/);
- assert.doesNotMatch(css,/\.web-ai-grid\s*\{[^}]*overflow-y:auto/);
+ const normal=css.match(/#page-tv \.web-ai-grid\{([^}]+)\}/)?.[1];assert.ok(normal);
+ assert.doesNotMatch(normal,/overflow-y:auto/);assert.match(normal,/max-height:none/);
+ assert.match(css,/#page-tv #fsChannelsPanel #webChannelHub \.web-ai-grid\{[^}]*overflow-y:auto/);
  assert.doesNotMatch(html,/video-(?:enhancement|gpu-manager)[^"]+\.(?:js|css)/);
 });
 test('EPG subtitle retained and detail line safely written as text',()=>{
