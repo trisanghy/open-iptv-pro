@@ -4,6 +4,29 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## 0.15 — Làm lại vòng: port Timeshift tự động và sửa gián đoạn LIVE
+
+2026-12-02T13:46:56Z · **Commit nguồn · chờ native CI**
+
+[Commit 252206f5](https://github.com/trisanghy/open-iptv-pro/commit/252206f5a8f00467267d5a7841a441617c77cd5f) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos)
+
+**Thay đổi**
+
+- Port từ Rust df0ff54191276143bf55eb0244bd670f6a22b3ac renderer/advanced.js: tùy chọn tự bật Timeshift mặc định tắt, lưu 1–32 phút (mặc định 10), chỉ thử một lần mỗi lần vào kênh, tắt tự động khi người dùng quay về LIVE.
+- Tích hợp tùy chọn vào Settings và thanh phát; thêm tua −10 giây, cho phép tua −30 giây khi có ít nhất 2 giây dữ liệu.
+- Sửa gián đoạn LIVE khi FFmpeg chuẩn bị Timeshift hoặc thất bại; ngăn chạy relay chồng nhau, hủy chuẩn bị khi pause/kết thúc, khôi phục ý định phát khi về nguồn gốc.
+
+**Kiểm thử**
+
+- Kiểm tra tĩnh 65 hàm XCTest, thêm 3 ca chính sách auto Timeshift. Chưa chạy native 0.15. CI 0.14 thành công; vòng chỉ kiểm tra CI trước đó không tính tiến độ.
+
+**Còn thiếu**
+
+- Chưa xác minh luồng FFmpeg thực tế, UI và 20 vòng E2E; chưa có ảnh/DMG 0.15.
+- AI, cloud, Cast và các nhóm parity khác còn thiếu.
+
+*Chưa có ảnh đúng revision 0.15.*
+
 ## CI 46888029384 — Build native và bằng chứng giao diện
 
 2026-12-02T13:10:53.698617+00:00 · **Build success · công bố skipped**
