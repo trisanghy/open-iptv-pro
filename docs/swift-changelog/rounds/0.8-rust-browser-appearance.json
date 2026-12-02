@@ -1,0 +1,24 @@
+{
+  "kind": "round",
+  "version": "0.8",
+  "date": "2026-12-02T02:48:00Z",
+  "sha": "de41396d7d8ef84705c7c3cae23c78e7fa385e52",
+  "title": "Port giao diện chọn kênh và chế độ hiển thị Rust",
+  "status": "Đã push mã nguồn · chưa xác minh build",
+  "changes": [
+    "Bốn chế độ hiển thị Light/Dark/AMOLED/Auto theo Rust; lưu lựa chọn.",
+    "Trình duyệt kênh: tab Chọn kênh/Yêu thích/Xem gần đây, chip nhóm, phân trang 10, sắp xếp, lưới/danh sách, hai thẻ tổng hợp.",
+    "Lưu lịch sử kênh, lọc nguồn tắt; thêm 3 XCTest (43 ca).",
+    "Bổ sung metadata runner và kiểm tra file trước khi giải mã PNG; chặn cập nhật latest nếu chưa duyệt QA thực tế."
+  ],
+  "tests": [
+    "Đã xác minh 43 hàm test trong mã nguồn; chưa chạy XCTest native hoặc QA GUI cho 0.8."
+  ],
+  "gaps": [
+    "Ảnh 0.7 attempt 2 không hợp lệ. Chưa có ảnh/DMG 0.8.",
+    "Chưa đạt 20 vòng QA thực tế, pixel parity, AI, Cast, Supabase và các backend nâng cao."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh thật đúng revision 0.8.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos"
+}
