@@ -34,3 +34,8 @@ Nguồn: [Samsung — Playback Using AVPlay](https://developer.samsung.com/smart
 - Giao diện remote: Tối, Google TV, Apple TV, Minimalist và Glassmorphism. Nút Giao diện trên thanh công cụ luân phiên và ghi nhớ chế độ.
 - HLS.js và DASH.js lấy từ nhánh Web, đóng gói **thực** trong WGT; không tải từ CDN trước khi phát. AVPlay vẫn là phương án cần thiết trên TV không hỗ trợ codec/MSE hoặc khi manifest báo lỗi.
 - Không tự thêm hoặc cấu hình DRM/giấy phép nguồn, không phát luồng trái phép. Hạn chế cache bộ nhớ: nạp thư viện khi cần và hủy instance sau khi xem.
+
+
+## Phân phối sau di trú
+
+Mã nguồn chính thức nằm trong nhánh `tizen-wgt-installer` của `trisanghy/open-iptv-pro`. Script `installer-release.sh` chỉ chuẩn bị/ký gói từ run WGT thành công được chọn qua `TIZEN_BUILD_RUN`; không tự tạo repository hay Release. WGT chỉ được công bố sau xác minh chữ ký và TV thật, qua chính sách Stable của main. Không dùng Releases Latest Desktop làm nguồn TizenBrew Installer khi chưa hỗ trợ chọn đúng WGT.

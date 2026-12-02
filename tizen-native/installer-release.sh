@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Owner-side signing and dedicated GitHub release. Never upload certificates.
+# Owner-side signing only. Publication requires main Stable release approval. Never upload certificates.
 set -euo pipefail
 SOURCE=trisanghy/open-iptv-pro
-DEST=trisanghy/open-iptv-pro-tizen
-RUN=45303120659
+RUN="${TIZEN_BUILD_RUN:-}"
+[[ "$RUN" =~ ^[0-9]+$ ]] || { echo "Set TIZEN_BUILD_RUN to a successful WGT build run from tizen-wgt-installer." >&2; exit 2; }
 ARTIFACT=Tizen-Installer-UNSIGNED
-SOURCE_SHA=4149d79970e19e41cee4617a5cae6ddb313a2f7c
 MODE="${1:-prepare}"
+[[ "$MODE" == prepare ]] || { echo "Publishing retired here. Use the main repository Stable release gate after signing and real-TV validation." >&2; exit 2; }
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$HOME/Downloads/Open-IPTV-Pro-Tizen-$RUN"
 die(){ printf '%s\n' "$*" >&2; exit 1; }
@@ -29,6 +29,8 @@ if [[ "$MODE" == prepare ]]; then
   [[ -n "$PROFILE" ]] || die 'Chưa có certificate profile.'
   TMP="$(mktemp -d "$WORK/build.XXXXXX")"
   trap 'rm -rf "$TMP"' EXIT
+  [[ "$(gh run view "$RUN" -R "$SOURCE" --json headBranch --jq .headBranch)" == tizen-wgt-installer ]] || die 'Wrong source branch.'
+  [[ "$(gh run view "$RUN" -R "$SOURCE" --json conclusion --jq .conclusion)" == success ]] || die 'Build has not passed.'
   gh run download "$RUN" -R "$SOURCE" -n "$ARTIFACT" -D "$TMP/artifact"
   UNSIGNED="$(find "$TMP/artifact" -type f -name 'Open-IPTV-Pro-TV-Native-UNSIGNED.wgt' -print -quit)"
   [[ -n "$UNSIGNED" ]] || die 'Không thấy WGT trong artifact.'
@@ -53,43 +55,9 @@ PY
   [[ -n "$SIGNED" ]] || die 'Tizen CLI chưa tạo WGT.'
   cp "$SIGNED" "$WORK/Open-IPTV-Pro-TV-0.1.52.wgt"
   FILE="$WORK/Open-IPTV-Pro-TV-0.1.52.wgt"
-elif [[ "$MODE" == publish ]]; then
-  FILE="${2:-$WORK/Open-IPTV-Pro-TV-0.1.52.wgt}"
-else
-  die 'Cách dùng: bash installer-release.sh prepare | publish [signed.wgt]'
 fi
 
 [[ -f "$SCRIPT_DIR/verify-signed-wgt.py" ]] || die 'Thiếu bộ xác minh chữ ký.'
 python3 "$SCRIPT_DIR/verify-signed-wgt.py" "$FILE" --version 0.1.52 --product
-VERSION=0.1.52
-if [[ "$MODE" == prepare ]]; then
-  printf 'Cài từ USB: chép WGT vào USB, mở TizenBrew Installer > Cài đặt app từ USB.\n'
-  printf 'Để phát hành qua GitHub, chạy lại script với tham số publish.\n'
-  exit 0
-fi
-
-printf 'Release public có thể chứa thông tin nhận dạng trong chữ ký distributor. Không upload chứng chỉ .p12, mật khẩu hoặc khóa riêng.\n'
-printf 'Nhập PUBLISH để đồng ý công khai WGT đã ký: '
-IFS= read -r CONFIRM
-[[ "$CONFIRM" == PUBLISH ]] || die 'Đã hủy phát hành.'
-command -v git >/dev/null || die 'Cần git.'
-[[ "$(gh api user --jq .login)" == trisanghy ]] || die 'Đăng nhập gh bằng tài khoản trisanghy.'
-if ! gh repo view "$DEST" >/dev/null 2>&1; then
-  INIT="$(mktemp -d "$WORK/repo.XXXXXX")"
-  trap 'rm -rf "$INIT"' EXIT
-  git -C "$INIT" init -b main
-  printf '# Open IPTV Pro — Samsung TV WGT\n\nDedicated installer releases; source: https://github.com/trisanghy/open-iptv-pro/tree/tizen-wgt-installer\n' > "$INIT/README.md"
-  git -C "$INIT" add README.md
-  git -C "$INIT" -c user.name=trisanghy -c user.email="$(gh api user --jq .id)+trisanghy@users.noreply.github.com" commit -m 'Initialize TV-only release repository'
-  (cd "$INIT" && gh repo create "$DEST" --public --source=. --remote=origin --push)
-fi
-[[ "$(gh repo view "$DEST" --json visibility --jq .visibility)" == PUBLIC ]] || die 'Repository phát hành phải public; không tự đổi quyền riêng tư.'
-TAG="v$VERSION"
-if gh release view "$TAG" -R "$DEST" >/dev/null 2>&1; then
-  die "Tag $TAG đã tồn tại; không ghi đè release bất biến."
-fi
-ASSET="$WORK/Open-IPTV-Pro-TV-$VERSION.wgt"
-if [[ "$FILE" != "$ASSET" ]]; then cp "$FILE" "$ASSET"; fi
-gh release create "$TAG" "$ASSET" -R "$DEST" --title "Open IPTV Pro TV $VERSION" --notes "Samsung TV WGT signed by owner; source commit $SOURCE_SHA. Device compatibility must be verified on TV." --latest
-gh api "repos/$DEST/releases/latest" --jq '.tag_name == "v0.1.52" and (.assets | any(.name == "Open-IPTV-Pro-TV-0.1.52.wgt" and .size > 0))' | grep -qx true || die 'Release Latest chưa trả về WGT đúng.'
-printf 'Nhập trong TizenBrew Installer > Cài đặt app từ GitHub: %s\n' "$DEST"
+printf 'Signed WGT: %s\n' "$FILE"
+printf 'Verify on a real Samsung TV. Keep certificates private; no release is published by this script.\n'
