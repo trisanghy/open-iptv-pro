@@ -1,150 +1,135 @@
-# Open IPTV Pro
+# IPTV Studio 5.2 + IPTV Studio Lite 5.2
 
-**Trình phát IPTV mã nguồn mở · Windows, macOS và Web · Tự quản lý nguồn M3U của bạn**
+## Cài đặt hiện hành / Installation status
 
-[![Stable](https://img.shields.io/github/v/release/trisanghy/open-iptv-pro?label=Stable)](https://github.com/trisanghy/open-iptv-pro/releases/latest) [![License](https://img.shields.io/github/license/trisanghy/open-iptv-pro)](LICENSE)
-
-[**Xem TV trên Web**](https://trisanghy.github.io/open-iptv-pro/) · [**Tải Desktop Stable**](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [So sánh phiên bản](docs/DESKTOP_EDITIONS.md) · [Báo lỗi](https://github.com/trisanghy/open-iptv-pro/issues)
-
-## 🌐 Chọn ngôn ngữ / Choose language
-
-**🇻🇳 Tiếng Việt**　·　[**🇬🇧 English**](docs/i18n/README.en.md)　·　[**🇨🇳 简体中文**](docs/i18n/README.zh.md)　·　[**🇯🇵 日本語**](docs/i18n/README.ja.md)  
-[**🇰🇷 한국어**](docs/i18n/README.ko.md)　·　[**🇫🇷 Français**](docs/i18n/README.fr.md)　·　[**🇩🇪 Deutsch**](docs/i18n/README.de.md)　·　[**🇪🇸 Español**](docs/i18n/README.es.md)  
-[**🇧🇷 Português**](docs/i18n/README.pt.md)　·　[**🇹🇭 ไทย**](docs/i18n/README.th.md)　·　[**🇮🇩 Bahasa Indonesia**](docs/i18n/README.id.md)　·　[**🇷🇺 Русский**](docs/i18n/README.ru.md)
+**Chưa có bộ cài Stable độc lập** trên GitHub Releases. IPTV Studio 5.2 và Lite hiện chạy từ mã nguồn Python; chưa đáp ứng yêu cầu cài một lệnh không cần runtime bổ sung. Không dùng script cài Open IPTV Pro cho Studio. Xem [hướng dẫn chạy mã nguồn](https://github.com/trisanghy/iptv-studio/blob/main/README.md#bắt-đầu-nhanh) và [Releases](https://github.com/trisanghy/iptv-studio/releases). Khi có bộ cài tự chứa được kiểm thử, hướng dẫn cài đặt sẽ được cập nhật.
 
 
-Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý các nguồn IPTV mà người dùng có quyền sử dụng. **Rust/Tauri và Electron là hai phiên bản Desktop chính ngang hàng**, không phải bản Lite và Full. Web Online chạy trực tiếp trong trình duyệt; Mobile và các nhánh nghiên cứu được phát triển riêng.
+Công cụ **quản lý, hợp nhất và kiểm tra playlist IPTV M3U**, gồm hai phiên bản:
 
-## Phiên bản và bộ cài
+- **Studio (GUI)**: giao diện web chạy tại máy của bạn, thêm/sửa nguồn M3U, kiểm tra kênh nhiều vòng, xuất file và chủ động cập nhật GitHub Gist.
+- **Studio Lite (chạy nền)**: không mở giao diện web; kiểm tra và cập nhật theo lịch của macOS / Windows / Linux, ghi nhật ký, không hiện CMD khi chạy theo lịch trên Windows.
 
-| Phiên bản | Mã nguồn Desktop hiện tại | Ưu điểm | Tải hoặc kiểm tra |
-|---|---|---|---|
-| **Rust/Tauri Desktop** | **23.8.154** (package 4.23.17-tauri.23.8.154) | Rust native, Tauri 2, WebView hệ thống; hướng tới bộ cài gọn và ít overhead | [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) |
-| **Electron Desktop** | **4.23.77** | Chromium tích hợp, môi trường render nhất quán, hệ sinh thái Node/Electron | [Source](https://github.com/trisanghy/open-iptv-pro/tree/build-sources/electron-desktop) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Abuild-sources%2Felectron-desktop) |
-| **Web Online** | Cập nhật liên tục, không đồng bộ số phiên bản Desktop | Không cần cài; dùng trên máy tính, điện thoại và trình duyệt TV tương thích | [Mở Web](https://trisanghy.github.io/open-iptv-pro/) · [Source](https://github.com/trisanghy/open-iptv-pro/tree/web/online) |
-| Mobile Capacitor | Beta riêng | Android/iOS; không mặc định đầy đủ chức năng Desktop | [Hướng dẫn](docs/MOBILE_ANDROID_IOS.md) |
+**Mô tả repository:** Mã nguồn Python đa nền tảng cho công cụ gộp M3U, kiểm tra HLS/media, phân nhóm kênh lỗi, xuất `iptv.m3u` và cập nhật Gist tùy chọn.
 
-**Stable:** lấy trạng thái và file cài thực tế từ [GitHub Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest). Đợt phát hành chung v4.23.77 chỉ được công bố khi Electron 4.23.77 và Rust/Tauri 23.8.154 đều đạt điều kiện kiểm thử và build; mã nguồn mới hơn không tự động có nghĩa là Stable. [Manifest phát hành](docs/DUAL_STABLE_V4_23_77.md) · [Tiến trình CI](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml).
+> **Repository Public · MIT License.** Mã nguồn do chủ sở hữu có quyền cấp phép được phát hành theo [MIT](LICENSE). Repo chỉ chứa mã nguồn và hướng dẫn; không kèm token, mật khẩu, playlist tổng hợp hoặc dữ liệu cá nhân. Giấy phép này không cấp quyền đối với nội dung IPTV, logo hay các tài sản của bên thứ ba.
 
-| Nền tảng | Electron | Rust/Tauri |
-|---|---|---|
-| Windows x64 | Setup EXE / Portable EXE | Setup EXE / Portable ZIP |
-| macOS Apple Silicon | ARM64 DMG | Universal DMG |
-| macOS Intel | x64 DMG | Universal DMG |
+## Tính năng chính
 
-Bảng là định dạng bộ cài mục tiêu của đợt phát hành chung; chỉ tải những asset thực sự có trên Release. Không dùng bộ cài của edition này cho edition kia.
+| Tính năng | Studio | Lite |
+|---|:---:|:---:|
+| Giao diện 4 bước | ✓ | — |
+| Quản lý nhiều URL M3U | ✓ | ✓ (CLI) |
+| Kiểm tra URL/HTTP, HLS master/media, segment TS/MP4/AAC và thử lại nhiều vòng | ✓ | ✓ |
+| Báo cáo `OK` / `FAIL` / `UNKNOWN` | ✓ | ✓ |
+| Giữ `FAIL` trong nhóm cuối `99 - KÊNH LỖI` | ✓ | ✓ |
+| Tên nhóm thứ ba có ngày giờ kiểm tra (UTC+7) | ✓ | ✓ |
+| File đầu ra `iptv.m3u` | ✓ | ✓ |
+| Cập nhật Gist cũ nếu chủ động bật | ✓ | ✓ |
+| Chạy nền và hẹn giờ không mở hộp thoại | — | ✓ |
 
-## Chức năng hiện tại
+**Thứ tự nhóm mặc định:** `01 - VTV NGUỒN 1` → `02 - VTV NGUỒN 3` → `03 - LIVE EVENTS 🔴 | Kiểm tra: DD/MM/YYYY HH:mm` → các nhóm khác → `99 - KÊNH LỖI`.
 
-| Nhóm chức năng | Nội dung |
-|---|---|
-| Phát IPTV | M3U/M3U8 từ file hoặc URL, HLS/DASH theo codec hỗ trợ, phát/tạm dừng/dừng, tỷ lệ video, fullscreen, PiP, tự mở lại kênh gần nhất, link chính và dự phòng |
-| Quản lý kênh | Nhiều playlist, nhóm/thư mục, tìm kiếm không dấu và sửa lỗi gõ, yêu thích, vừa xem, chọn nhiều và sắp xếp, gợi ý kênh từ lịch sử, bộ lọc và chế độ lưới/danh sách |
-| EPG/XMLTV | Chương trình đang phát và tiếp theo, tiêu đề và mô tả/phụ đề chương trình, thanh tiến trình, tìm lịch, ghép kênh và cập nhật nhiều nguồn |
-| Công cụ Desktop | FFmpeg/FFprobe, kiểm tra luồng, snapshot, Smart IPTV Doctor, gộp trùng có kiểm tra, DVR/ghi hình hẹn giờ, timeshift, multiview tùy nguồn và tài nguyên |
-| Đồng bộ và dữ liệu | Tài khoản Supabase ở các build hỗ trợ, dữ liệu playlist/yêu thích/cấu hình theo phạm vi đồng bộ; sao lưu/khôi phục, dữ liệu riêng theo edition |
-| Xem trên TV | Ghép TV Web bằng mã 6 số, điều khiển từ thiết bị hỗ trợ; Cast/AirPlay tùy trình duyệt, OS, mạng và receiver |
-| Giao diện | Sáng/Tối/AMOLED/tự động, màu nhấn, thanh bên thu gọn, điều khiển SVG, điều hướng bàn phím, lựa chọn ngôn ngữ; Desktop có 17 ngôn ngữ UI |
+Phân loại: `OK` có bằng chứng nội dung media phù hợp; `FAIL` là lỗi rõ ràng; `UNKNOWN` được giữ ở nhóm cũ vì có thể do DRM, chặn vùng, yêu cầu cookie, giới hạn mạng hoặc timeout. **Kiểm tra tự động không bảo đảm 100% khả năng xem trên mọi thiết bị**.
 
-Không mặc định mọi hàng đều đầy đủ trên tất cả nền tảng. Web không có runtime FFmpeg native hay ASR/TTS ngoại tuyến như Desktop; Safari/Chrome, WebView2/WKWebView và Chromium có giới hạn codec, DRM, CORS, autoplay và Cast khác nhau.
+## Bắt đầu nhanh
 
-### Desktop: nhận diện giọng nói, dịch và đọc phụ đề
-
-- **Live Caption:** Whisper, PhoWhisper và các model ONNX được hỗ trợ, gồm Qwen3-ASR; chọn model theo cấu hình/dung lượng, chuyển model và xem engine đang chạy thực tế.
-- **Live Translate:** dịch văn bản ngoại tuyến bằng Argos và MLX khi tương thích; chọn ngôn ngữ đích, giữ chế độ phụ đề gốc và chế độ dịch riêng.
-- **TTS:** đọc nguyên văn khi dùng Caption + TTS với giọng phù hợp, hoặc đọc bản dịch khi bật Translate; chọn giọng, tốc độ, âm lượng gốc. Tách câu tự nhiên và giữ thứ tự câu hoàn chỉnh trong hàng đợi hữu hạn.
-- **CC trên video:** cấu hình cỡ chữ, màu, vị trí và hiển thị phụ đề gốc/dịch; không mở transcript thừa dưới trình phát.
-- **Tối ưu ASR liên tục:** tái sử dụng ONNX model, cắt âm thanh theo khoảng ngắt giọng; có fallback 10 giây. Electron dùng adaptive audio energy, Rust dùng Silero VAD; không gọi hai thuật toán là một.
-- **Giữ màn hình khi phát:** hạn chế sleep/idle khi IPTV đang phát; nhả khi dừng/tạm dừng/thoát, không vượt khóa thủ công hoặc đóng nắp.
-- **WatchFlow (Rust/Tauri):** các công cụ gợi ý, khám phá và mô hình cục bộ đang phát triển; khả năng phụ thuộc model, cấu hình và kết quả kiểm thử từng build.
-
-Model AI tải riêng, có yêu cầu phần cứng/giấy phép riêng; không bảo đảm dịch đúng tuyệt đối. Không quảng cáo AI upscale 4K khi chưa có tính năng thực.
-
-### Web Online
-
-- Giao diện desktop/mobile riêng, chuyển tab, tìm kiếm kênh và lọc nhóm; ghi nhớ tab/thư mục, kéo thả kênh.
-- Khởi động ưu tiên phát kênh, tải logo nền và nguồn logo dự phòng; trang chẩn đoán khởi động có thông tin tài nguyên chậm.
-- EPG, yêu thích, danh sách gần đây, gợi ý kênh; lưu cấu hình và đăng nhập đồng bộ ở nơi được hỗ trợ.
-- PiP, nghe nền, Cast/AirPlay và ghép TV bằng mã; khả năng chạy nền và autoplay phụ thuộc trình duyệt.
-
-[Mở Web Online](https://trisanghy.github.io/open-iptv-pro/) · [Mở trình nhận TV](https://trisanghy.github.io/open-iptv-pro/tv.html).
-
-## Cài đặt và cập nhật
-
-**Desktop:** mở [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest), chọn đúng edition, kiến trúc và hệ điều hành. Kiểm tra SHA256SUMS trước khi mở. Windows dùng Setup hoặc Portable; macOS mở DMG và kéo ứng dụng vào Applications nếu bộ cài yêu cầu. Bản chưa ký/notarize có thể bị cảnh báo; chỉ dùng tùy chọn mở ứng dụng tin cậy của hệ điều hành sau khi xác minh file. Không tắt Gatekeeper toàn hệ thống.
-
-## Cài hoặc cập nhật bằng một lệnh
-
-Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chỉ cài được khi có asset Stable tương ứng. Chữ ký macOS không hợp lệ sẽ dừng cài.
-
-**Electron · macOS Terminal**
+### macOS
 
 ```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" electron'
+cd studio
+bash START_MAC.command
 ```
 
-**Electron · Windows CMD / PowerShell**
-
-```bat
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron"
-```
-
-**Rust/Tauri · macOS Terminal**
+Để cài bản chạy nền (bản Lite):
 
 ```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" rust'
+cd lite
+bash INSTALL_MAC.command
 ```
 
-**Rust/Tauri · Windows CMD / PowerShell**
+### Windows
 
-```bat
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition rust"
-```
+Giải nén repository, vào `studio` và chạy **`START_WINDOWS.bat`**. Hoặc vào `lite` và chạy **`INSTALL_WINDOWS.bat`**. Trình cài sẽ kiểm tra Python; nếu thiếu thì thử tải bản Python portable. Chạy theo lịch bằng Task Scheduler với `pythonw.exe` để không hiện cửa sổ.
 
-[Stable Releases](https://github.com/trisanghy/open-iptv-pro/releases/latest)
-
-
-## Bắt đầu sử dụng
-
-1. Mở Web hoặc Desktop, đọc và xác nhận quyền sử dụng nguồn.
-2. Nhập file M3U hoặc URL được phép truy cập; chọn kênh, thêm yêu thích, tổ chức thư mục.
-3. Thêm XMLTV EPG nếu có, đặt link dự phòng, chọn giao diện và ngôn ngữ.
-4. Trên Desktop, mở mục AI để kiểm tra/tải model nhận diện, dịch và TTS khi cần.
-5. Sao lưu dữ liệu; báo lỗi kèm edition, version, OS, log đã loại bỏ URL/token riêng.
-
-## Ảnh giao diện
-
-[Gallery Web trong repository](docs/images/web-gallery/) · [Web đang hoạt động](https://trisanghy.github.io/open-iptv-pro/).
-
-Gallery hiện lưu ảnh Chromium của Web từ 19/11/2026, gồm viewport desktop và mô phỏng iOS/Android. Đây là ảnh tham khảo, **không phải ảnh mới của hai Desktop candidate hay ảnh chụp điện thoại thật**. Không dùng ảnh cũ để chứng minh kết quả build mới.
-
-## Phát triển từ mã nguồn
-
-Clone đúng nhánh; nhánh main là trang tổng hợp tài liệu và phát hành, không mặc định chứa cả hai runtime mới nhất.
+### Linux
 
 ```bash
-git clone -b build-sources/electron-desktop https://github.com/trisanghy/open-iptv-pro.git open-iptv-electron
-cd open-iptv-electron
-npm install
-npm test
-npm start
+cd studio && bash START_LINUX.sh
+# hoặc:
+cd lite && bash INSTALL_LINUX.sh
 ```
 
-Electron: Node.js 22+, npm; build `npm run dist:mac:arm64`, `npm run dist:mac:x64` hoặc `npm run dist:win`.
+Cần Python 3 (khuyến nghị 3.10+) và mạng Internet khi lấy playlist. **Không có thư viện pip bắt buộc** (standard library); `ffprobe`/FFmpeg là tùy chọn nâng cao.
+
+## Sử dụng Studio (GUI)
+
+1. **Nguồn M3U:** Thêm URL, đổi tên, bật/tắt nguồn và chọn vai trò VTV/nguồn thường.
+2. **Kiểm tra:** Chọn 2–4 vòng, timeout và số tác vụ song song; kiểm tra mẫu segment HLS, xác định kênh `FAIL` và `UNKNOWN`.
+3. **Xuất playlist:** Xem báo cáo CSV và tải `iptv.m3u`. Kiểm tra kết quả trước khi đăng.
+4. **GitHub (tùy chọn):** Chỉ bấm cập nhật Gist khi đúng tài khoản và chắc chắn về quyền phân phối các luồng.
+
+GUI chạy nội bộ trên `127.0.0.1` của máy; đóng terminal để dừng GUI.
+
+## Sử dụng Studio Lite
 
 ```bash
-git clone -b experiment/rust-tauri-v2 https://github.com/trisanghy/open-iptv-pro.git open-iptv-rust
-cd open-iptv-rust
-npm install
-npm test
-npm run test:quick
-npm run dev
+cd lite
+python3 cli.py status
+python3 cli.py run --no-publish
+python3 cli.py sources list
+python3 cli.py sources add 'https://example.com/play.m3u' 'Nguồn của tôi'
+python3 cli.py config times '07:00,19:00'
+python3 cli.py reschedule
+python3 cli.py remove-schedule
 ```
 
-Rust: Node.js 22+, Rust stable, Tauri 2 và công cụ build của OS. Build bằng `npm run build`; kiểm tra `npm run check:rust`. [Hướng dẫn build](docs/BUILD.md) · [Chính sách phát hành](AGENTS.md) · [Nhật ký thay đổi](CHANGELOG.md).
+Windows có thể dùng `py -3` hoặc file `.bat` tương ứng. Lite mặc định **không tự đăng GitHub**. Muốn kích hoạt (sau khi đã kiểm tra tài khoản, Gist và quyền sử dụng nội dung): `python3 cli.py config publish on`.
 
-## Quyền sử dụng, bảo mật và đóng góp
+## Cấu trúc mã nguồn
 
-Open IPTV Pro **không cung cấp kênh TV, tài khoản thuê bao, nguồn lậu hoặc quyền phát lại nội dung**. Chỉ thêm, xem, ghi và chia sẻ nội dung khi có quyền. Smart Discovery yêu cầu xác nhận quyền nguồn trước khi tìm/kiểm tra và trước khi nhập. URL công khai hoặc phát được không đồng nghĩa được cấp phép. Dữ liệu, token, backup, EPG và bản ghi của người dùng cần được bảo vệ; không công khai playlist riêng. Phần mềm cung cấp theo hiện trạng trong phạm vi luật cho phép.
+```text
+iptv-studio/
+├── studio/                # GUI, API server, web frontend, kiểm tra stream, xuất M3U
+│   ├── core.py
+│   ├── advanced_probe.py
+│   ├── server.py
+│   ├── github_publish.py
+│   ├── web/
+│   └── tests/
+├── lite/                  # CLI, worker nền, lịch, log, kiểm tra stream
+│   ├── cli.py
+│   ├── lite_worker.py
+│   ├── scheduler_lite.py
+│   └── tests/
+├── docs/                  # hướng dẫn và an toàn
+├── tools/                 # công cụ đăng mã nguồn vào repository riêng
+└── README.md
+```
 
-[MIT License](LICENSE) · [Thông báo bản quyền](COPYRIGHT_NOTICE_V4_23_70.md) · [Giấy phép bên thứ ba](THIRD_PARTY_NOTICES.md) · [Đóng góp](CONTRIBUTING.md) · [Bảo mật](SECURITY.md) · [Hỗ trợ dự án](https://trisanghy.github.io/)
+## Kiểm thử
+
+```bash
+cd studio && python3 -m unittest discover -s tests -v
+cd ../lite && python3 -m unittest discover -s tests -v
+```
+
+Các bài test mô phỏng HTTP/HLS, Gist hoặc logic gộp; **không chứng thực mọi luồng phát thực tế**. Để kiểm tra chi tiết, xem [docs/KIEM_THU_VA_VAN_HANH.md](docs/KIEM_THU_VA_VAN_HANH.md).
+
+## Tài liệu
+
+- [Hướng dẫn macOS](docs/MACOS.md)
+- [Hướng dẫn Windows](docs/WINDOWS.md)
+- [Hướng dẫn Linux](docs/LINUX.md)
+- [Kiểm thử, lỗi thường gặp và GitHub Gist](docs/KIEM_THU_VA_VAN_HANH.md)
+- [Lưu ý bảo mật và quyền sử dụng](docs/AN_TOAN.md)
+
+Tài liệu gốc chi tiết nằm trong mỗi thư mục (`HUONG_DAN_*.txt`, `README_CAI_TU_DONG.txt`).
+
+## Giấy phép
+
+**MIT License — Copyright (c) 2026 trisanghy.**
+
+Cho phép sử dụng, sửa đổi, phân phối và sử dụng thương mại **mã nguồn mà chủ dự án có quyền cấp phép**, với điều kiện giữ thông báo bản quyền và giấy phép. Xem [LICENSE](LICENSE).
+
+Giấy phép mã nguồn không cấp quyền với luồng truyền hình, logo, playlist hoặc nội dung của bên thứ ba.
