@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths: ['.github/workflows/publish-dual-desktop-v42377.yml']
   workflow_dispatch:
+    inputs:
+      publish_verified:
+        description: 'Publish after native smoke tests and screenshots have been verified'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -52,16 +57,14 @@ jobs:
             npx electron-builder --mac --${{ matrix.arch }} --dir --publish never -c.mac.identity=null
             app="$(find dist -maxdepth 3 -type d -name 'Open IPTV Pro.app' -print -quit)"
             test -n "$app" && test -s "$app/Contents/Info.plist"
-            # Ad-hoc sign nested Mach-O binaries and bundle containers inside-out.
-            while IFS= read -r -d '' f; do
-              if /usr/bin/file -b "$f" | grep -q 'Mach-O'; then
-                codesign --force --sign - "$f"
+            # Sign standalone Mach-O resources (including FFmpeg) before sealing the app.
+            while IFS= read -r -d '' binary; do
+              if /usr/bin/file -b "$binary" | grep -q 'Mach-O'; then
+                codesign --force --sign - "$binary"
               fi
-            done < <(find "$app/Contents" -type f -print0)
-            while IFS= read -r -d '' f; do
-              codesign --force --sign - "$f"
-            done < <(find "$app/Contents" -depth -type d \( -name '*.app' -o -name '*.framework' -o -name '*.xpc' -o -name '*.appex' \) -print0)
-            codesign --force --sign - "$app"
+            done < <(find "$app/Contents/Resources" -type f -print0)
+            # Seal Electron helper apps and frameworks together with the outer bundle.
+            codesign --force --deep --sign - "$app"
             codesign --verify --deep --strict --verbose=2 "$app"
             stage="$(mktemp -d)"
             ditto "$app" "$stage/Open IPTV Pro.app"
@@ -321,7 +324,7 @@ jobs:
   release:
     name: Publish both verified desktop editions together
     needs: [electron, macos, windows]
-    if: ${{ success() && github.ref == 'refs/heads/main' }}
+    if: ${{ success() && github.ref == 'refs/heads/main' && inputs.publish_verified }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
