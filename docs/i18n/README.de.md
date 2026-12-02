@@ -4,7 +4,7 @@
 
 > International quick-start summary. The Vietnamese README is the complete technical reference; check current GitHub Releases for exact versions and capabilities.
 
-> **Mobile-Beta (Android/iOS):** Die Capacitor-Ausgabe wird unabhängig von Electron und Rust Lab entwickelt und bietet nicht denselben Funktionsumfang. Die Android-APK ist zum Testen mit einem Debug-Schlüssel signiert. Die iOS-IPA ist unsigniert und benötigt gültige Apple-Zertifikate und Provisioning.
+> **Mobile-Beta (Android/iOS):** Die Capacitor-Ausgabe wird unabhängig von Electron und Rust/Tauri Desktop entwickelt und bietet nicht denselben Funktionsumfang. Die Android-APK ist zum Testen mit einem Debug-Schlüssel signiert. Die iOS-IPA ist unsigniert und benötigt gültige Apple-Zertifikate und Provisioning.
 
 ## Überblick
 
@@ -14,11 +14,11 @@ Open IPTV Pro bietet getrennte Ausgaben für Web, Windows/macOS und Android/iOS.
 
 ## Editionen und Plattformen
 
-Electron Desktop ist die umfangreiche stabile Ausgabe. Rust Lab ist eine separate Tauri/Rust-Beta. Web Online läuft ohne Installation, unterliegt aber CORS-, Codec-, DRM- und Autoplay-Beschränkungen des Browsers.
+Rust/Tauri Desktop und Electron Desktop sind gleichrangige Haupteditionen. Rust nutzt das System-WebView für kompakte Installationen und geringeren Ressourcenbedarf als Ziel; Electron bündelt Chromium. Rust bleibt bis zur Prüfung Preview, Electron ist Stable. Web Online unterliegt Browserbeschränkungen.
 
 - **Web Online — Browser:** [Player öffnen](https://trisanghy.github.io/open-iptv-pro/), ohne Installation; CORS-, Codec- und DRM-Grenzen gelten.
 - **Electron Desktop — Windows/macOS:** [Offizielle Installer](https://github.com/trisanghy/open-iptv-pro/releases/latest).
-- **Rust Lab Beta — Windows/macOS:** [Separate Veröffentlichungen](https://github.com/trisanghy/open-iptv-pro/releases?q=rust-lab).
+- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor Beta — Android/iOS:** [Debug-APK / unsignierte IPA](https://github.com/trisanghy/open-iptv-pro/releases/tag/mobile/v4.23.17.16), [Mobile-Quellcode](../../mobile/) und [Installationsanleitung](../MOBILE_ANDROID_IOS.md).
 
 ## Funktionen
@@ -43,7 +43,7 @@ Electron Desktop ist die umfangreiche stabile Ausgabe. Rust Lab ist eine separat
 - [Open IPTV Pro Web](https://trisanghy.github.io/open-iptv-pro/)
 - [Windows/macOS installers and checksums](https://github.com/trisanghy/open-iptv-pro/releases/latest)
 - [Current project homepage in Deutsch](https://trisanghy.github.io/?lang=de)
-- [Electron installation guide](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/INSTALL_V4_23_70.md)
+- [Desktop editions guide](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md)
 
 ## Screenshots
 
@@ -61,7 +61,7 @@ Electron aus dem Quellcode starten (Node.js 22+): `npm install --no-audit --no-f
 
 - [Electron source / README](https://github.com/trisanghy/open-iptv-pro)
 - [Web Online branch](https://github.com/trisanghy/open-iptv-pro/tree/web/online)
-- [Rust Lab source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2)
+- [Rust/Tauri Desktop source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2)
 
 ## Nutzungsrechte und Haftung
 

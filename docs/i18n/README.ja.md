@@ -4,7 +4,7 @@
 
 > International quick-start summary. The Vietnamese README is the complete technical reference; check current GitHub Releases for exact versions and capabilities.
 
-> **モバイル・ベータ版（Android/iOS）：** Capacitor 版は Electron／Rust Lab と別の製品で、機能は同一ではありません。Android の APK はテスト用デバッグ署名版です。iOS の IPA は未署名のため、有効な Apple 証明書とプロビジョニングがないとインストールできません。
+> **モバイル・ベータ版（Android/iOS）：** Capacitor 版は Electron／Rust/Tauri Desktop と別の製品で、機能は同一ではありません。Android の APK はテスト用デバッグ署名版です。iOS の IPA は未署名のため、有効な Apple 証明書とプロビジョニングがないとインストールできません。
 
 ## 概要
 
@@ -14,11 +14,11 @@ Open IPTV Pro には Web、Windows/macOS、Android/iOS の別々のエディシ�
 
 ## エディションとプラットフォーム
 
-Electron Desktop は高機能な安定版です。Rust Lab は独立した Tauri/Rust ベータ版です。Web Online はインストール不要ですが、CORS、コーデック、DRM、自動再生制限の影響を受けます。
+Rust/Tauri Desktop と Electron Desktop は同格の主要デスクトップ版です。Rust は OS の WebView を使い、軽量化を目指します。Electron は Chromium を内蔵します。Rust は検証完了まで Preview、Electron は Stable が利用できます。Web Online はブラウザーの制限を受けます。
 
 - **Web Online — ブラウザー：** [プレーヤーを開く](https://trisanghy.github.io/open-iptv-pro/)。インストール不要ですが CORS・コーデック・DRM の制限があります。
 - **Electron Desktop — Windows/macOS：** [公式インストーラー](https://github.com/trisanghy/open-iptv-pro/releases/latest)。
-- **Rust Lab ベータ版 — Windows/macOS：** [独立したリリース](https://github.com/trisanghy/open-iptv-pro/releases?q=rust-lab)。
+- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor ベータ版 — Android/iOS：** [テスト用 APK / 未署名 IPA](https://github.com/trisanghy/open-iptv-pro/releases/tag/mobile/v4.23.17.16)、[ソースコード](../../mobile/)、[インストールガイド](../MOBILE_ANDROID_IOS.md)。
 
 ## 主な機能
@@ -43,7 +43,7 @@ Electron Desktop は高機能な安定版です。Rust Lab は独立した Tauri
 - [Open IPTV Pro Web](https://trisanghy.github.io/open-iptv-pro/)
 - [Windows/macOS installers and checksums](https://github.com/trisanghy/open-iptv-pro/releases/latest)
 - [Current project homepage in 日本語](https://trisanghy.github.io/?lang=ja)
-- [Electron installation guide](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/INSTALL_V4_23_70.md)
+- [Desktop editions guide](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md)
 
 ## 画面一覧
 
@@ -61,7 +61,7 @@ Electron の実行には Node.js 22+ が必要です。`npm install --no-audit -
 
 - [Electron source / README](https://github.com/trisanghy/open-iptv-pro)
 - [Web Online branch](https://github.com/trisanghy/open-iptv-pro/tree/web/online)
-- [Rust Lab source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2)
+- [Rust/Tauri Desktop source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2)
 
 ## 著作権と免責
 
