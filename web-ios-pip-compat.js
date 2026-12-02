@@ -125,15 +125,30 @@
  // Keep the original video mounted while changing application tabs.
  function installChromeNative(root){
   const doc=root.document,video=()=>doc.getElementById('video');
-  const records=[],version='auto-pip-native-20261202f';
+  const records=[],version='auto-pip-visibility-20261202g';
   const tv=()=>doc.getElementById('page-tv')?.classList?.contains('active-page')===true;
   const visible=()=>doc.visibilityState!=='hidden';
   let manual=false,leftTab=false,returnEpoch=0,timer=null,disabledTimer=null,internal=false,exiting=false;
-  const state=()=>({visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tv(),pip:!!doc.pictureInPictureElement,webkit:video()?.webkitPresentationMode||null,paused:video()?.paused,ready:video()?.readyState,manual,leftTab});
+  let frameVisible=true,awayTimer=null,enterPending=false,returnUntil=0,foregroundFocus=doc.hasFocus?.()!==false;
+  const frameShown=()=>visible()&&tv()&&frameVisible&&foregroundFocus;
+  function cancelAway(){if(awayTimer!==null)root.clearTimeout(awayTimer);awayTimer=null;}
+  function depart(reason){
+   cancel();cancelAway();leftTab=true;returnUntil=0;log(reason);
+   // Prefer Chromium's own automatic PiP for tab and window occlusion.
+   // An ordinary Web request needs a current trusted user activation.
+   awayTimer=root.setTimeout(()=>{
+    awayTimer=null;const v=video();
+    if(frameShown()||manual||enterPending||doc.pictureInPictureElement||!v||v.paused||v.ended||v.readyState<2||root.OpenIPTVBackgroundAudio?.active)return;
+    if(!root.navigator?.userActivation?.isActive){log('native-pip-required');return;}
+    enterPending=true;log('entry-fallback:'+reason);
+    try{Promise.resolve(v.requestPictureInPicture()).then(()=>{if(frameShown())returned('late-fallback');},e=>log('entry-error',e)).finally(()=>{enterPending=false;});}catch(e){enterPending=false;log('entry-error',e);}
+   },300);
+  }
+  const state=()=>({visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tv(),pip:!!doc.pictureInPictureElement,webkit:video()?.webkitPresentationMode||null,paused:video()?.paused,ready:video()?.readyState,manual,leftTab,frameVisible,foregroundFocus});
   function log(event,error){records.push({time:new Date().toISOString(),event,...state(),...(error?{error:String(error)}:{})});if(records.length>100)records.shift();}
   function cancel(){returnEpoch++;if(timer!==null)root.clearTimeout(timer);timer=null;}
   function exitOnce(reason){
-   if(exiting||!visible()||!tv()||manual||!doc.pictureInPictureElement)return;
+   if(exiting||!frameShown()||manual||!doc.pictureInPictureElement)return;
    exiting=true;log('exit:'+reason);
    const epoch=returnEpoch,v=video();
    let settled=false;
@@ -142,7 +157,7 @@
    catch(e){finish();log('exit-error',e);}
    root.setTimeout(()=>{
     if(!settled){finish();log('exit-timeout');}
-    if(epoch!==returnEpoch||!visible()||!tv()||manual||!doc.pictureInPictureElement||!v)return;
+    if(epoch!==returnEpoch||!frameShown()||manual||!doc.pictureInPictureElement||!v)return;
     // Chromium's disable attribute can invalidate a stuck PiP session.
     // Restore the original value promptly, so the next departure can use PiP.
     const original=!!v.disablePictureInPicture;
@@ -152,10 +167,11 @@
    },1200);
   }
   function returned(reason){
-   if(!visible()||!tv())return;
-   if(!leftTab&&!internal&&!doc.pictureInPictureElement)return;
-   if(manual&&!leftTab&&!internal)return;
-   leftTab=false;manual=false;internal=false;
+   if(!frameShown())return;
+   cancelAway();
+   if(manual)return;
+   if(!leftTab&&!internal&&!doc.pictureInPictureElement&&!enterPending)return;
+   leftTab=false;internal=false;returnUntil=Date.now()+3000;
    if(timer!==null)return;
    const epoch=++returnEpoch;log(reason);
    // Chrome owns browser-initiated PiP and normally closes it by itself.
@@ -163,11 +179,11 @@
    timer=root.setTimeout(()=>{timer=null;if(epoch===returnEpoch)exitOnce('native-return-timeout');},750);
   }
   doc.addEventListener('visibilitychange',()=>{
-   if(!visible()){cancel();leftTab=true;manual=false;log('hidden');}
-   else returned('visible');
+   if(!visible())depart('hidden');
+   else{foregroundFocus=doc.hasFocus?.()!==false;returned('visible');}
   });
-  root.addEventListener('focus',()=>returned('focus'));
-  root.addEventListener('blur',()=>log('blur'));
+  root.addEventListener('focus',()=>{foregroundFocus=true;returned('focus');});
+  root.addEventListener('blur',()=>{foregroundFocus=false;depart('blur');});
   root.addEventListener('pageshow',()=>log('pageshow'));
   doc.addEventListener('click',event=>{
    if(event.target?.closest?.('#pipBtn,#fsPipBtn')){cancel();manual=!doc.pictureInPictureElement;log('manual-button');return;}
@@ -185,7 +201,18 @@
   const page=doc.getElementById('page-tv');
   if(page&&typeof root.MutationObserver==='function')new root.MutationObserver(()=>{if(tv()&&internal)returned('internal-page-visible');}).observe(page,{attributes:true,attributeFilter:['class']});
   const v=video();
-  v?.addEventListener('enterpictureinpicture',()=>{log('enter');if(visible()&&!manual&&!internal)returned('late-enter');});
+  v?.addEventListener('enterpictureinpicture',()=>{log('enter');if(frameShown()&&!manual&&!internal&&Date.now()<returnUntil)returned('late-enter');});
+  // IntersectionObserver can detect scrolling/layout, not other OS windows.
+  if(v&&typeof root.IntersectionObserver==='function'){
+   const target=v.parentElement||v;
+   new root.IntersectionObserver(entries=>{
+    const entry=entries[entries.length-1];if(!entry)return;
+    const next=entry.isIntersecting&&entry.intersectionRatio>0.05;
+    if(next===frameVisible)return;
+    frameVisible=next;
+    if(next)returned('frame-visible');else depart('frame-outside-viewport');
+   },{threshold:[0,0.05,0.1]}).observe(target);
+  }
   v?.addEventListener('leavepictureinpicture',()=>{manual=false;internal=false;exiting=false;log('leave');});
   // Do not register enterpictureinpicture: Chromium 142+ owns automatic PiP.
   root.OpenIPTVPiPDebug={version,snapshot:()=>({version,userAgent:root.navigator?.userAgent,...state(),records:records.slice()}),restore:()=>{manual=false;exitOnce('debug');}};
