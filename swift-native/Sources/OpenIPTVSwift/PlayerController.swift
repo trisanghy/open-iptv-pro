@@ -16,6 +16,7 @@ final class PlayerController: ObservableObject {
     @Published private(set) var relayLabel = ""
     @Published private(set) var relayError = ""
     @Published private(set) var relayPreparing = false
+    @Published private(set) var relayMode: RelayPolicy.Mode?
     private let relay = LocalHLSRelay()
     private var relayTask: Task<Void,Never>?
     private var relayGeneration = UUID()
@@ -80,8 +81,7 @@ final class PlayerController: ObservableObject {
     }
     private func tick() {
         refreshAwake()
-        let duration = player.currentItem?.seekableTimeRanges.last.map { CMTimeGetSeconds($0.timeRangeValue.duration) } ?? 0
-        let safeDuration = duration.isFinite ? max(0, duration) : 0
+        let safeDuration = seekWindow()?.available ?? 0
         if abs(seekableDuration - safeDuration) > 0.1 { seekableDuration = safeDuration }
         let waiting = intentToPlay && activeChannel != nil && player.timeControlStatus == .waitingToPlayAtSpecifiedRate
         if !relayPreparing && !relayLabel.isEmpty && !relay.running { relayFailed("FFmpeg đã dừng."); return }
@@ -92,17 +92,32 @@ final class PlayerController: ObservableObject {
         }
     }
 
+    private func seekWindow() -> TimeshiftPlaybackPolicy.Window? {
+        guard let range = player.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return nil }
+        return TimeshiftPlaybackPolicy.window(start: CMTimeGetSeconds(range.start),
+            end: CMTimeGetSeconds(CMTimeRangeGetEnd(range)), minutes: timeshiftMinutes)
+    }
+    private var liveAction: TimeshiftPlaybackPolicy.LiveAction {
+        let isTimeshift: Bool
+        if case .some(.timeshift(_)) = relayMode { isTimeshift = true } else { isTimeshift = false }
+        return TimeshiftPlaybackPolicy.liveAction(hasChannel: activeChannel != nil,
+            timeshift: isTimeshift, seekable: seekableDuration)
+    }
+    var canJumpLive: Bool { liveAction != .unavailable }
     func seekBack(_ seconds: Double) {
-        guard let range = player.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return }
-        let current = CMTimeGetSeconds(player.currentTime())
-        let first = CMTimeGetSeconds(range.start)
-        let last = CMTimeGetSeconds(CMTimeRangeGetEnd(range))
-        guard current.isFinite, first.isFinite, last.isFinite else { return }
-        player.seek(to: CMTime(seconds:min(last,max(first,current-seconds)),preferredTimescale:600))
+        guard let window = seekWindow(),
+              let target = TimeshiftPlaybackPolicy.rewind(current: CMTimeGetSeconds(player.currentTime()),
+                  seconds: seconds, window: window) else { return }
+        player.seek(to: CMTime(seconds:target, preferredTimescale:600))
     }
     func jumpLive() {
-        guard let range = player.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return }
-        player.seek(to:CMTimeRangeGetEnd(range)); intentToPlay = true; player.play()
+        switch liveAction {
+        case .unavailable: return
+        case .original: returnOriginal()
+        case .seekEdge:
+            guard let range = player.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return }
+            player.seek(to:CMTimeRangeGetEnd(range)); intentToPlay = true; player.play()
+        }
     }
 
     func play(_ channel: IPTVChannel) {
@@ -201,7 +216,7 @@ final class PlayerController: ObservableObject {
         let source = activeURL
         let preserveLive: Bool
         if case .timeshift = mode { preserveLive = player.currentItem != nil } else { preserveLive = false }
-        endRelay(); relayError = ""; relayPreparing = true
+        endRelay(); relayError = ""; relayMode = mode; relayPreparing = true
         let generation = relayGeneration
         stall.reset()
         if !preserveLive { intentToPlay = false; player.pause(); awake.active(false) }
@@ -227,7 +242,7 @@ final class PlayerController: ObservableObject {
     private func relayFailed(_ message: String) { autoTimeshift.suppress(); openCandidate(); relayError = message }
     private func endRelay() {
         relayGeneration = UUID(); relayTask?.cancel(); relayTask = nil
-        relay.stop(); relayPreparing = false; relayLabel = ""
+        relay.stop(); relayPreparing = false; relayMode = nil; relayLabel = ""
     }
     deinit {
         relayTask?.cancel(); clock?.invalidate(); awake.active(false)

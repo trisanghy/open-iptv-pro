@@ -437,4 +437,18 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertEqual(AutoTimeshiftPolicy.minutes(1), 1)
         XCTAssertEqual(AutoTimeshiftPolicy.minutes(32), 32)
     }
+    func test66RustTimeshiftSeekWindowAndRewind() {
+        let window = TimeshiftPlaybackPolicy.window(start: 0, end: 500, minutes: 5)!
+        XCTAssertEqual(window.start, 200)
+        XCTAssertEqual(window.available, 300)
+        XCTAssertEqual(TimeshiftPlaybackPolicy.rewind(current: 205, seconds: 30, window: window), 200)
+        XCTAssertNil(TimeshiftPlaybackPolicy.window(start: 4, end: 3, minutes: 10))
+        XCTAssertNil(TimeshiftPlaybackPolicy.rewind(current: 1, seconds: 10,
+            window: TimeshiftPlaybackPolicy.window(start: 0, end: 1, minutes: 10)!))
+    }
+    func test67RustLiveReturnWhileBufferPreparing() {
+        XCTAssertEqual(TimeshiftPlaybackPolicy.liveAction(hasChannel: true, timeshift: true, seekable: 0), .original)
+        XCTAssertEqual(TimeshiftPlaybackPolicy.liveAction(hasChannel: true, timeshift: false, seekable: 10), .seekEdge)
+        XCTAssertEqual(TimeshiftPlaybackPolicy.liveAction(hasChannel: false, timeshift: true, seekable: 10), .unavailable)
+    }
 }

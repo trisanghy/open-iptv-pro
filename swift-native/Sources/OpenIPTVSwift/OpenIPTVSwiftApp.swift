@@ -795,7 +795,7 @@ struct ContentView: View {
             }
             Text("Màu dạng #RRGGBB; lựa chọn được lưu khi khởi động lại.").font(.caption).foregroundStyle(.secondary)
             Toggle("Tự phát lại kênh gần nhất", isOn: $model.resumeOnLaunch).onChange(of: model.resumeOnLaunch) { _ in model.persist() }
-            Toggle("Tự bật Timeshift khi phát LIVE", isOn: $model.player.automaticTimeshift)
+            Toggle("Tự bật Timeshift khi phát LIVE", isOn: Binding(get: { model.player.automaticTimeshift }, set: { model.player.automaticTimeshift = $0 }))
             Text("Mặc định tắt. Chỉ áp dụng cho kênh chính, không áp dụng MultiView; cần FFmpeg.").font(.caption).foregroundStyle(.secondary)
             HStack { Button("Sao lưu Swift") { model.saveBackup() }; Button("Khôi phục Rust / Swift") { model.restoreBackup() } }
             Text("Ứng dụng dùng AVPlayer trên macOS. HLS/MP4 thông dụng phát native. Codec tương thích và Timeshift sử dụng FFmpeg nếu đã cài. DRM, Cast và AI live chưa hoàn chỉnh.")
@@ -822,7 +822,7 @@ struct PlaybackToolbar: View {
                 .disabled(controller.seekableDuration < 2)
             Button { controller.jumpLive() } label: {
                 HStack(spacing: 4) { RustVectorIcon(name: "live", size: 17); Text("LIVE") }
-            }.disabled(controller.seekableDuration <= 0)
+            }.disabled(!controller.canJumpLive)
             Button { openDVR() } label: {
                 HStack(spacing: 4) { RustVectorIcon(name: "record", size: 16, ink: .red); Text("DVR") }
             }.help("Ghi hình DVR")

@@ -99,3 +99,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.15 — auto Timeshift (source)
 - Port persistent automatic Timeshift (off by default), exact duration range 1–32, one attempt per channel visit, manual suppression and rewind 10/30 seconds. Main player only. Fix interrupted LIVE during buffer creation and failed preparation; preserve pause intent and resume original on explicit return. 65 configured tests; native CI pending. Actual FFmpeg streaming and 20 E2E QA still unverified.
+
+## 0.16 — source increment and 0.15 compile repair
+- Fix Settings Timeshift Toggle using explicit get/set Binding, avoiding assignment through immutable `player` reference. Port Rust bounded seek and explicit LIVE restoration even during relay preparation; maintain native seek in compatibility mode. Add two XCTest cases (67 configured). Eight isolated Swift policy assertions passed on Linux; native CI, DMG, real GUI and E2E remain pending.
