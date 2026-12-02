@@ -90,3 +90,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.12 — appearance and navigation corrections (source only)
 - Custom hex accent, reset/default, persisted Compact/Comfort density affecting sidebar and channel rows/cards; correct MultiView and Discovery SVG mapping. Four new core tests (58 total); native CI and actual settings screenshot pending. Full style presets, AI, cloud, Cast and end-to-end GUI parity remain incomplete.
+
+## 0.13 — source increment
+- Four additional persistent style presets apply radius and accent tokens, not full CSS parity. Canonical preview launcher selects archived successful CI builds instead of official latest. Two new core cases (60 configured). Native build, launcher and GUI QA pending.

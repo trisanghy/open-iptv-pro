@@ -1,5 +1,5 @@
 #!/bin/bash
-# Open IPTV Pro Swift Lab: download latest published branch DMG, run once,
+# Open IPTV Pro Swift Lab: download latest archived successful CI DMG, run once,
 # remove ONLY the temporary app and DMG when the app exits.
 # Does not require Xcode, Homebrew, gh, or local builds.
 set -Eeuo pipefail
@@ -37,16 +37,29 @@ trap 'exit 143' TERM
 
 if /usr/bin/pgrep -x OpenIPTVSwift >/dev/null; then fail 'Hãy thoát Swift Lab đang chạy rồi mở lại.'; fi
 
-# Pin the checksum and DMG to the same branch snapshot, using macOS built-in JXA.
-if /usr/bin/curl -fsSL --connect-timeout 10 --max-time 30 "https://api.github.com/repos/$REPO/git/ref/heads/$BRANCH" -o "$TMP/ref.json"; then
-  TIP=$(/usr/bin/osascript -l JavaScript - "$TMP/ref.json" <<'JXA'
+# Pin catalog, checksum and DMG to the same immutable branch snapshot.
+/usr/bin/curl -fsSL --connect-timeout 10 --max-time 30 "https://api.github.com/repos/$REPO/git/ref/heads/$BRANCH" -o "$TMP/ref.json" || fail 'Không đọc được HEAD GitHub.'
+TIP=$(/usr/bin/osascript -l JavaScript - "$TMP/ref.json" <<'JXA'
 ObjC.import('Foundation');
 function run(a){return JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null))).object.sha;}
 JXA
-  ) || TIP=''
-  if [[ "$TIP" =~ ^[a-f0-9]{40}$ ]]; then BASE="https://raw.githubusercontent.com/$REPO/$TIP/swift-native/releases"; fi
-fi
-printf 'Đang tải bản Swift Lab mới nhất đã đóng gói trên nhánh GitHub...\n'
+) || fail 'Không đọc được SHA nhánh.'
+[[ "$TIP" =~ ^[a-f0-9]{40}$ ]] || fail 'SHA nhánh không hợp lệ.'
+ROOT="https://raw.githubusercontent.com/$REPO/$TIP/docs/swift-changelog"
+/usr/bin/curl -fsSL --retry 3 "$ROOT/catalog.json" -o "$TMP/catalog.json" || fail 'Không tải được danh mục build.'
+RUN=$(/usr/bin/osascript -l JavaScript - "$TMP/catalog.json" <<'JXA'
+ObjC.import('Foundation');
+function run(a){
+ const rows=JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null)));
+ const builds=rows.filter(x=>x.kind==='build' && /^Build success/.test(x.status||'') && /^[a-f0-9]{64}$/.test(x.dmgSha256||'') && /\/artifacts\/[0-9]+-[0-9]+\/OpenIPTVPro-SwiftLab-mac-arm64\.dmg$/.test(x.dmg||'') && x.qa && x.checksum).map(x=>x.dmg.match(/\/artifacts\/([0-9]+-[0-9]+)\//)[1]);
+ builds.sort((a,b)=>{const x=a.split('-').map(Number),y=b.split('-').map(Number);return y[0]-x[0]||y[1]-x[1]});
+ return builds[0]||'';
+}
+JXA
+) || fail 'Không đọc được danh mục CI.'
+[[ "$RUN" =~ ^[0-9]+-[0-9]+$ ]] || fail 'Không có build CI thành công đã lưu đủ DMG và checksum.'
+BASE="$ROOT/artifacts/$RUN"
+printf 'Đang tải build CI %s (không cần Release)...\n' "$RUN"
 # Cache-bust to avoid reusing an old DMG with a newly updated checksum.
 STAMP="$(date +%s)"
 /usr/bin/curl -fLsS --retry 3 --connect-timeout 15 --max-time 300 \

@@ -391,4 +391,15 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertEqual(RustDensity(saved: "compact"), .compact)
         XCTAssertEqual(RustDensity(saved: "invalid"), .comfort)
     }
+
+    func test59RustStylePresetRadius() {
+        XCTAssertEqual(RustStylePreset.minimal.cardRadius, 3)
+        XCTAssertEqual(RustStylePreset.material3.controlRadius, 24)
+        XCTAssertEqual(RustStylePreset.liquid.cardRadius, 19)
+    }
+    func test60RustStylePresetAccent() {
+        XCTAssertEqual(RustStylePreset.hig.primary(appearance: .light, custom: false, value: ""), 0x007aff)
+        XCTAssertEqual(RustStylePreset.hig.primary(appearance: .dark, custom: true, value: "#123456"), 0x123456)
+        XCTAssertEqual(RustStylePreset(saved: "unknown"), .current)
+    }
 }

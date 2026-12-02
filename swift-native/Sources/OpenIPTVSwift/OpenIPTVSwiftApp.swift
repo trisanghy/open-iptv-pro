@@ -80,6 +80,10 @@ struct ContentView: View {
     @AppStorage("swift.accentCustom") private var accentCustom = false
     @AppStorage("swift.accentHex") private var accentHex = "#bc7cff"
     @AppStorage("swift.uiDensity") private var densityRaw = "comfort"
+    @AppStorage("swift.uiStyle") private var styleRaw = "current"
+    private var preset: RustStylePreset { RustStylePreset(saved: styleRaw) }
+    private var cardRadius: CGFloat { CGFloat(preset.cardRadius) }
+    private var controlRadius: CGFloat { CGFloat(preset.controlRadius) }
     @State private var accentDraft = "#bc7cff"
     private var compactDensity: Bool { RustDensity(saved: densityRaw) == .compact }
 
@@ -98,7 +102,7 @@ struct ContentView: View {
         }
     }
 
-    private var accent: Color { rgb(RustAccent.resolved(custom: accentCustom, value: accentHex)) }
+    private var accent: Color { rgb(preset.primary(appearance: model.appearance.resolved(systemDark: colorScheme == .dark), custom: accentCustom, value: accentHex)) }
     var body: some View {
         HStack(spacing: 0) {
             navigationRail.frame(width: navigationCollapsed ? 72 : 210)
@@ -171,7 +175,7 @@ struct ContentView: View {
             HStack(spacing: 9) {
                 RustVectorIcon(name: navGlyph(icon), size: 21, ink: navColor(icon))
                     .frame(width: 32, height: 32)
-                    .background(navColor(icon).opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
+                    .background(navColor(icon).opacity(0.13), in: RoundedRectangle(cornerRadius: controlRadius))
                 if !navigationCollapsed {
                     Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
                     Spacer(minLength: 0)
@@ -180,8 +184,8 @@ struct ContentView: View {
             }.frame(maxWidth: .infinity, alignment: navigationCollapsed ? .center : .leading)
                 .padding(.horizontal, navigationCollapsed ? 0 : 8).frame(height: compactDensity ? 36 : 42)
                 .foregroundStyle(active ? accent : Color.primary)
-                .background(active ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(active ? accent.opacity(0.5) : .clear))
+                .background(active ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(active ? accent.opacity(0.5) : .clear))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).help(title).accessibilityLabel(title)
     }
@@ -192,7 +196,7 @@ struct ContentView: View {
                 if !navigationCollapsed {
                     Image(systemName: "tv.inset.filled").foregroundStyle(.white)
                         .frame(width: 32, height: 32)
-                        .background(accent.gradient, in: RoundedRectangle(cornerRadius: 9))
+                        .background(accent.gradient, in: RoundedRectangle(cornerRadius: controlRadius))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Open IPTV Pro").font(.system(size: 12, weight: .bold)).lineLimit(1)
                         Text("SWIFT LAB").font(.system(size: 9)).foregroundStyle(.secondary)
@@ -246,8 +250,8 @@ struct ContentView: View {
                     Button { model.search = "" } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).accessibilityLabel("Xóa tìm kiếm")
                 }
-            }.padding(9).background(control, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(edge))
+            }.padding(9).background(control, in: RoundedRectangle(cornerRadius: controlRadius))
+                .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(edge))
                 .padding(.horizontal, 12)
             HStack(spacing: 6) {
                 Button { model.favoritesOnly = false } label: {
@@ -336,8 +340,8 @@ struct ContentView: View {
             }
             .padding(.horizontal, 9).padding(.vertical, compactDensity ? 3 : 7)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selected ? accent.opacity(0.18) : control.opacity(0.52), in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(selected ? accent.opacity(0.8) : .clear))
+            .background(selected ? accent.opacity(0.18) : control.opacity(0.52), in: RoundedRectangle(cornerRadius: controlRadius))
+            .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(selected ? accent.opacity(0.8) : .clear))
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
             .contextMenu {
@@ -400,7 +404,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.12 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.13 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -468,8 +472,8 @@ struct ContentView: View {
                 HStack(spacing: 9) { compactPrograms; Divider().frame(height: 45); playerOptions }
                 VStack(alignment: .leading, spacing: 6) { compactPrograms; playerOptions }
             }.padding(9).frame(minHeight: 59)
-        }.background(surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
+        }.background(surface, in: RoundedRectangle(cornerRadius: cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(edge))
     }
     private var compactPrograms: some View {
         HStack(spacing: 6) {
@@ -529,8 +533,8 @@ struct ContentView: View {
                 quickAction("Khôi phục", icon: "arrow.counterclockwise") { model.restoreBackup() }
             }
         }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
-            .background(surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
+            .background(surface, in: RoundedRectangle(cornerRadius: cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(edge))
     }
     private func quickAction(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -597,7 +601,7 @@ struct ContentView: View {
                     HStack(spacing: 0) {
                         browserModeButton(false, symbol: "square.grid.2x2")
                         browserModeButton(true, symbol: "list.bullet")
-                    }.overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(edge))
+                    }.overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(edge))
                 }.padding(.horizontal, 16)
                 if visible.isEmpty {
                     Text("Không có kênh phù hợp.").font(.caption).foregroundStyle(.secondary)
@@ -619,8 +623,8 @@ struct ContentView: View {
                     Text("\(page + 1)/\(total)").font(.caption.monospacedDigit())
                     Button { browserPage = min(total - 1, page + 1) } label: { Image(systemName: "chevron.right") }.disabled(page + 1 >= total)
                 }.buttonStyle(.bordered).padding(.horizontal, 16)
-            }.padding(.vertical, 8).background(surface, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(edge))
+            }.padding(.vertical, 8).background(surface, in: RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius))
+                .overlay(RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius).strokeBorder(edge))
             HStack(alignment: .top, spacing: 12) {
                 browserSide("Yêu thích", channels: model.favoriteChannels, tab: "favorite")
                 browserSide("Xem gần đây", channels: model.recentChannels, tab: "recent")
@@ -659,8 +663,8 @@ struct ContentView: View {
                     ForEach(Array(channels.prefix(5))) { channel in browserCard(channel, compact: true) }
                 }
             }
-        }.padding(12).frame(maxWidth: .infinity).background(surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(edge))
+        }.padding(12).frame(maxWidth: .infinity).background(surface, in: RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius).strokeBorder(edge))
     }
     private func browserCard(_ channel: IPTVChannel, compact: Bool = false) -> some View {
         let selected = model.selectedChannel?.id == channel.id
@@ -673,8 +677,8 @@ struct ContentView: View {
                     .background(surface, in: RoundedRectangle(cornerRadius: 8))
                 Text(channel.name).font(.system(size: compact ? 10 : 11, weight: .semibold)).lineLimit(1)
             }.padding(5).frame(maxWidth: .infinity, minHeight: (compact || compactDensity) ? 76 : 98)
-                .background(selected ? accent.opacity(0.18) : control, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? accent : edge))
+                .background(selected ? accent.opacity(0.18) : control, in: RoundedRectangle(cornerRadius: cardRadius))
+                .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(selected ? accent : edge))
                 .overlay(alignment: .bottomTrailing) {
                     if selected { Image(systemName: "play.fill").font(.system(size: 10)).foregroundStyle(accent).padding(5) }
                 }
@@ -718,8 +722,8 @@ struct ContentView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12).background(surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
+            .padding(12).background(surface, in: RoundedRectangle(cornerRadius: cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(edge))
     }
     private var epgSheet: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -774,6 +778,10 @@ struct ContentView: View {
             Picker("Giao diện", selection: $model.appearance) {
                 ForEach(RustAppearance.allCases, id: \.rawValue) { mode in Text(mode.label).tag(mode) }
             }.onChange(of: model.appearance) { _ in model.persist() }
+            Picker("Phong cách giao diện", selection: $styleRaw) {
+                ForEach(RustStylePreset.allCases, id: \.rawValue) { style in Text(style.label).tag(style.rawValue) }
+            }
+            Button("Khôi phục phong cách hiện tại") { styleRaw = "current" }
             Picker("Mật độ giao diện", selection: $densityRaw) {
                 ForEach(RustDensity.allCases, id: \.rawValue) { density in Text(density.label).tag(density.rawValue) }
             }

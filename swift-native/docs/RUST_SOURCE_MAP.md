@@ -42,3 +42,6 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.12 — Native appearance increment
 - Rust current HEAD 47ac51294002ef7456f8c9bc488090e11c437452: renderer/theme-boot.js and renderer/ui-style.js -> RustAppearance.swift + OpenIPTVSwiftApp.swift: strict hex validation, custom accent opt-in and stock fallback, density compact/comfort preference, actual sidebar/list/card sizing, persistent settings. Native spacing is an approximation, not CSS pixel parity; style presets and navigation layout still pending. Existing native SVG glyphs nav-multiview/nav-discovery now mapped correctly. Tests 55–58 configured, native CI pending.
+
+## 0.13 — style preset tokens and launcher
+- Rust 47ac51294002ef7456f8c9bc488090e11c437452 renderer/ui-style.js + ui-styles.css -> RustAppearance.swift + OpenIPTVSwiftApp.swift: persisted Current, Minimalism, Material 3, Apple HIG and Liquid Glass radius/primary-color subset. Other effects and six presets pending. Tests 59–60 configured. Launcher pins successful archived CI catalog and checksum/DMG to same HEAD; macOS execution pending.
