@@ -4,6 +4,53 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46917798811 — Build native và bằng chứng giao diện
+
+2026-12-02T15:56:11.757626+00:00 · **Build success · công bố skipped**
+
+[Commit 19da0f5e](https://github.com/trisanghy/open-iptv-pro/commit/19da0f5e8f535397e5914c9d84a9593113950c53) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46917798811) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46917798811-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 19da0f5e8f53 · 2026-12-02T15:55:46Z](screenshots/46917798811-1/home-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
+## 0.18 — Hybrid WKWebView nguyên renderer Rust, đóng gói player và FFmpeg
+
+2026-12-02T15:51:25Z · **Commit nguồn · CI đang chờ native QA**
+
+[Commit b99954ca](https://github.com/trisanghy/open-iptv-pro/commit/b99954cac97b65af15b726c03035867f91289f9d) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46919692584)
+
+**Thay đổi**
+
+- Dùng nguyên renderer Rust df0ff54191276143bf55eb0244bd670f6a22b3ac qua WKWebView mặc định, giữ SwiftUI cũ qua menu dự phòng.
+- Đóng gói HLS.js, DASH.js, FFmpeg và các runtime vendor của Rust qua script chuẩn bị pin SHA; bridge Swift cho dữ liệu, local M3U, FFmpeg Timeshift/codec, chống sleep.
+- Giữ thư viện native cũ, chuyển nguồn/kênh/yêu thích sang store hybrid riêng và không phát lại nguồn đã tắt; chặn bridge từ frame không tin cậy.
+- Đồng nhất kích thước cửa sổ Rust và đợi tín hiệu renderer-ready trước khi công nhận ảnh thật.
+
+**Kiểm thử**
+
+- 8/8 assertion Swift standalone cho migration/validation (kiểu dữ liệu stub, không phải native app). 73 ca XCTest cấu hình; chưa có kết quả macOS.
+
+**Còn thiếu**
+
+- CI 46919692584 đang queued; chưa xác minh renderer load, đóng gói thực tế, player, DMG/SHA-256 hoặc ảnh hybrid.
+- Proxy HTTP thật, nhập URL an toàn, EPG native, AI, cloud, Cast và các bridge chưa port vẫn chưa đạt; API chưa triển khai trả lỗi rõ ràng.
+- Chưa có 20 vòng QA end-to-end. Không phát hành Stable.
+
+*Chưa có ảnh thật của ứng dụng Hybrid đúng revision.*
+
 ## CI 46915993327 — Build native và bằng chứng giao diện
 
 2026-12-02T15:46:49.491904+00:00 · **Build success · công bố skipped**
