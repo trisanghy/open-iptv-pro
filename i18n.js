@@ -76,7 +76,17 @@
   }
   const key='open-iptv-pro-language';
   let locale='vi';
-  try{const stored=localStorage.getItem(key);if(stored && Object.hasOwn(locales,stored))locale=stored;}catch{}
+  // Vietnamese is the initial UI language. Correct the legacy saved English default once.
+  // After this migration, any language explicitly selected in Settings is respected.
+  try {
+    const migrationKey=key+'-vi-default-v1';
+    let stored=localStorage.getItem(key);
+    if(localStorage.getItem(migrationKey)!=='1'){
+      if(stored==='en'){stored='vi';localStorage.setItem(key,stored);}
+      localStorage.setItem(migrationKey,'1');
+    }
+    if(stored && Object.hasOwn(locales,stored))locale=stored;
+  }catch{}
 
   // Email OTP is part of the static UI. Provide native labels for every locale,
   // so the Web publish gate cannot regress after an authentication UI change.
