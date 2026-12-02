@@ -84,7 +84,11 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Check pinned Rust version
         shell: bash
-        run: test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.154
+        run: |
+          set -Eeuo pipefail
+          test "$(git rev-parse HEAD)" = a92866bb7e6b6c14cf514448ec8e4341c0bc8110
+          test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.154
+          node -e "const p=require('ffmpeg-static');const fs=require('fs');const cp=require('child_process');if(!p||!fs.existsSync(p)||cp.spawnSync(p,['-version'],{timeout:10000}).status!==0)process.exit(1)"
       - name: Export arm64 FFmpeg to merge into universal DMG
         shell: bash
         run: |
@@ -119,10 +123,18 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Check pinned Rust version
         shell: bash
-        run: test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.154
+        run: |
+          set -Eeuo pipefail
+          test "$(git rev-parse HEAD)" = a92866bb7e6b6c14cf514448ec8e4341c0bc8110
+          test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.154
+          node -e "const p=require('ffmpeg-static');const fs=require('fs');const cp=require('child_process');if(!p||!fs.existsSync(p)||cp.spawnSync(p,['-version'],{timeout:10000}).status!==0)process.exit(1)"
       - name: Required renderer regression suites
         shell: bash
         run: |
+          set -Eeuo pipefail
+          node --test tests/tauri-ffmpeg-integration.test.cjs | tee "$RUNNER_TEMP/tauri-ffmpeg-regression.log"
+          grep -Eq '^# pass 1[[:space:]]*$' "$RUNNER_TEMP/tauri-ffmpeg-regression.log"
+          grep -Eq '^# skipped 0[[:space:]]*$' "$RUNNER_TEMP/tauri-ffmpeg-regression.log"
           npm test
           npm run test:quick
       - uses: actions/download-artifact@v4
@@ -219,10 +231,18 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Check pinned Rust version
         shell: bash
-        run: test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.154
+        run: |
+          set -Eeuo pipefail
+          test "$(git rev-parse HEAD)" = a92866bb7e6b6c14cf514448ec8e4341c0bc8110
+          test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.154
+          node -e "const p=require('ffmpeg-static');const fs=require('fs');const cp=require('child_process');if(!p||!fs.existsSync(p)||cp.spawnSync(p,['-version'],{timeout:10000}).status!==0)process.exit(1)"
       - name: Required renderer regression suites
         shell: bash
         run: |
+          set -Eeuo pipefail
+          node --test tests/tauri-ffmpeg-integration.test.cjs | tee "$RUNNER_TEMP/tauri-ffmpeg-regression.log"
+          grep -Eq '^# pass 1[[:space:]]*$' "$RUNNER_TEMP/tauri-ffmpeg-regression.log"
+          grep -Eq '^# skipped 0[[:space:]]*$' "$RUNNER_TEMP/tauri-ffmpeg-regression.log"
           npm test
           npm run test:quick
       - name: Rust DNS / redirect SSRF unit tests
