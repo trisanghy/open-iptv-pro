@@ -1,0 +1,332 @@
+name: Dual desktop Stable v4.23.77 — Electron + Rust/Tauri
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-dual-desktop-v42377.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dual-desktop-stable-v42377
+  cancel-in-progress: false
+jobs:
+  electron:
+    name: Electron full test and package (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, platform: win, arch: x64, label: windows-x64}
+          - {os: macos-15, platform: mac, arch: arm64, label: mac-arm64}
+          - {os: macos-15-intel, platform: mac, arch: x64, label: mac-intel}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 493b31696d87f9a3803649f1f815c5093c01aca3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install dependencies for target architecture
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [[ '${{ matrix.platform }}' == win ]]; then
+            export FFMPEG_BINARIES_URL='https://cdn.npmmirror.com/binaries/ffmpeg-static'
+          fi
+          npm install --no-audit --no-fund
+          test "$(node -p 'require("./package.json").version')" = 4.23.77
+          node -e "const p=require('ffmpeg-static');if(!p||!require('fs').existsSync(p))process.exit(1)"
+      - name: Full regression (mandatory)
+        run: npm test
+      - name: Build and verify native installers
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npx electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+          if [[ '${{ matrix.platform }}' == mac ]]; then
+            dmg="dist/Open-IPTV-Pro-4.23.77-mac-${{ matrix.arch }}.dmg"
+            test -s "$dmg"
+            hdiutil verify "$dmg"
+            mount="$(mktemp -d)"
+            trap 'hdiutil detach "$mount" -quiet || true; rmdir "$mount" || true' EXIT
+            hdiutil attach -readonly -nobrowse -quiet -mountpoint "$mount" "$dmg"
+            app="$(find "$mount" -maxdepth 1 -type d -name '*.app' -print -quit)"
+            test -n "$app" && test -s "$app/Contents/Info.plist"
+            lipo "$app/Contents/MacOS/Open IPTV Pro" -verify_arch ${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = 4.23.77
+          else
+            test -s dist/Open-IPTV-Pro-Setup-4.23.77-x64.exe
+            test -s dist/Open-IPTV-Pro-4.23.77-x64.exe
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dual-electron-${{ matrix.label }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.dmg
+
+  ffmpeg-arm64:
+    name: Build Apple Silicon FFmpeg resource
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4ee4d15e57f8edb2a79605e470e654f81d14f46
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Check pinned Rust version
+        shell: bash
+        run: test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.153
+      - name: Export arm64 FFmpeg to merge into universal DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$(node -p 'require("ffmpeg-static")')"
+          lipo "$binary" -verify_arch arm64
+          mkdir -p prepared
+          cp "$binary" prepared/ffmpeg-arm64
+          chmod +x prepared/ffmpeg-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-rustlab-arm64
+          path: prepared/ffmpeg-arm64
+          retention-days: 1
+          if-no-files-found: error
+
+  macos:
+    name: Build macOS Universal DMG (Intel + Apple Silicon)
+    needs: ffmpeg-arm64
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4ee4d15e57f8edb2a79605e470e654f81d14f46
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - run: npm install --no-audit --no-fund
+      - name: Check pinned Rust version
+        shell: bash
+        run: test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.153
+      - name: Required renderer regression suites
+        shell: bash
+        run: |
+          npm test
+          npm run test:quick
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-rustlab-arm64
+          path: prepared
+      - name: Combine FFmpeg resources for both Mac architectures
+        shell: bash
+        run: |
+          set -euo pipefail
+          intel="$(node -p 'require("ffmpeg-static")')"
+          lipo "$intel" -verify_arch x86_64
+          lipo prepared/ffmpeg-arm64 -verify_arch arm64
+          mkdir -p src-tauri/resources
+          lipo -create "$intel" prepared/ffmpeg-arm64 -output src-tauri/resources/ffmpeg
+          chmod +x src-tauri/resources/ffmpeg
+          lipo src-tauri/resources/ffmpeg -verify_arch arm64 x86_64
+      # Build the app first and only package a DMG after successful compilation.
+      - name: Priority 1 — compile macOS Universal application (no DMG yet)
+        shell: bash
+        env:
+          IPTV_FFMPEG_UNIVERSAL: '1'
+        run: |
+          set -euo pipefail
+          npm run build -- --target universal-apple-darwin --no-bundle --ci --no-sign
+      - name: Verify compiled macOS Universal executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$(find src-tauri/target/universal-apple-darwin/release -maxdepth 1 -type f -perm -111 -print -quit)"
+          test -n "$binary" && test -s "$binary"
+          lipo "$binary" -verify_arch arm64 x86_64
+      - name: Priority 2 — package verified Universal application into DMG
+        shell: bash
+        env:
+          IPTV_FFMPEG_UNIVERSAL: '1'
+        run: |
+          set -euo pipefail
+          npx tauri bundle --target universal-apple-darwin --bundles dmg --ci --no-sign
+      - name: Verify finished DMG contains Apple Silicon + Intel app and FFmpeg
+        shell: bash
+        env:
+          RELEASE_NO: '23.8.153'
+        run: |
+          set -euo pipefail
+          # Tauri 2 deletes the staging .app after producing a DMG. Validate the
+          # finished, read-only disk image instead of the removed staging path.
+          dmg="$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+          test -n "$dmg" && test -s "$dmg"
+          mount="$(mktemp -d "$RUNNER_TEMP/rustlab-dmg.XXXXXX")"
+          attached=0
+          cleanup() {
+            if [[ "$attached" == 1 ]]; then
+              hdiutil detach "$mount" -quiet || true
+            fi
+            rmdir "$mount" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          hdiutil attach -readonly -nobrowse -quiet -mountpoint "$mount" "$dmg"
+          attached=1
+          app="$(find "$mount" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$app" && test -s "$app/Contents/Info.plist"
+          exe="$(find "$app/Contents/MacOS" -maxdepth 1 -type f -print -quit)"
+          test -n "$exe" && test -s "$exe"
+          lipo "$exe" -verify_arch arm64 x86_64
+          resource="$(find "$app/Contents/Resources" -type f -name ffmpeg -print -quit)"
+          test -n "$resource" && test -s "$resource"
+          lipo "$resource" -verify_arch arm64 x86_64
+          hdiutil detach "$mount" -quiet
+          attached=0
+          mkdir -p dist
+          cp "$dmg" "dist/OpenIPTVPro-RustLab-v${RELEASE_NO}-mac-universal.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustlab-macos
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Build Windows x64 installer and portable ZIP
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c4ee4d15e57f8edb2a79605e470e654f81d14f46
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: npm install --no-audit --no-fund
+      - name: Check pinned Rust version
+        shell: bash
+        run: test "$(node -p 'require("./package.json").version')" = 4.23.17-tauri.23.8.153
+      - name: Required renderer regression suites
+        shell: bash
+        run: |
+          npm test
+          npm run test:quick
+      - name: Rust DNS / redirect SSRF unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml safe_network::tests --lib
+      - name: Priority 1 — compile Windows x64 application without packaging
+        run: npm run build -- --no-bundle --ci
+      - name: Verify compiled Windows application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = @(Get-ChildItem src-tauri/target/release -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 1000000 })
+          if ($exe.Count -eq 0) { throw 'No compiled Windows application. Installer creation is blocked.' }
+      - name: Priority 2 — package verified x64 application into NSIS EXE
+        run: npx tauri bundle --bundles nsis --ci
+      - name: Stage Setup and portable folder (includes FFmpeg)
+        shell: pwsh
+        env:
+          RELEASE_NO: '23.8.153'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'Missing NSIS installer' }
+          Copy-Item $setup.FullName "dist/OpenIPTVPro-RustLab-v$env:RELEASE_NO-Windows-Setup-x64.exe"
+          $binary = Get-ChildItem src-tauri/target/release -Filter '*.exe' | Where-Object { $_.Name -notmatch 'setup|uninstall' } | Select-Object -First 1
+          if (-not $binary) { throw 'Missing portable application binary' }
+          if (-not (Test-Path src-tauri/resources/ffmpeg.exe)) { throw 'Missing bundled ffmpeg.exe' }
+          New-Item -ItemType Directory -Force -Path dist/portable/resources | Out-Null
+          Copy-Item $binary.FullName 'dist/portable/Open IPTV Pro Rust Lab.exe'
+          Copy-Item src-tauri/resources/ffmpeg.exe dist/portable/resources/ffmpeg.exe
+          Compress-Archive -Path dist/portable/* -DestinationPath "dist/OpenIPTVPro-RustLab-v$env:RELEASE_NO-Windows-Portable-x64.zip" -Force
+          Remove-Item dist/portable -Recurse -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustlab-windows
+          path: |
+            dist/*Setup*.exe
+            dist/*Portable*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish both verified desktop editions together
+    needs: [electron, macos, windows]
+    if: ${{ success() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          ref: 493b31696d87f9a3803649f1f815c5093c01aca3
+          path: electron-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c4ee4d15e57f8edb2a79605e470e654f81d14f46
+          path: rust-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dual-electron-*
+          merge-multiple: true
+          path: release-stage
+      - uses: actions/download-artifact@v4
+        with:
+          name: rustlab-macos
+          path: release-stage
+      - uses: actions/download-artifact@v4
+        with:
+          name: rustlab-windows
+          path: release-stage
+      - name: Verify complete asset set, exact sources and SHA256
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(git -C electron-source rev-parse HEAD)" = 493b31696d87f9a3803649f1f815c5093c01aca3
+          test "$(git -C rust-source rev-parse HEAD)" = c4ee4d15e57f8edb2a79605e470e654f81d14f46
+          git -C electron-source archive --format=zip --output="$GITHUB_WORKSPACE/release-stage/OpenIPTVPro_Source_v4.23.77.zip" HEAD
+          git -C rust-source archive --format=zip --output="$GITHUB_WORKSPACE/release-stage/OpenIPTVPro-RustLab-v23.8.153-Source.zip" HEAD
+          cp docs/DUAL_STABLE_V4_23_77.md release-stage/RELEASE_NOTES.md
+          for asset in Open-IPTV-Pro-4.23.77-mac-arm64.dmg Open-IPTV-Pro-4.23.77-mac-x64.dmg Open-IPTV-Pro-Setup-4.23.77-x64.exe Open-IPTV-Pro-4.23.77-x64.exe OpenIPTVPro-RustLab-v23.8.153-mac-universal.dmg OpenIPTVPro-RustLab-v23.8.153-Windows-Setup-x64.exe OpenIPTVPro-RustLab-v23.8.153-Windows-Portable-x64.zip OpenIPTVPro_Source_v4.23.77.zip OpenIPTVPro-RustLab-v23.8.153-Source.zip; do
+            test -s "release-stage/$asset"
+          done
+          (cd release-stage && sha256sum *.dmg *.exe *.zip > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+      - name: Publish immutable Stable only after all assets verified
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          TAG=v4.23.77
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Release or immutable tag already exists; will not overwrite"
+            exit 1
+          fi
+          gh release create "$TAG" release-stage/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Open IPTV Pro v4.23.77 Stable — Electron & Rust/Tauri Desktop" --notes-file release-stage/RELEASE_NOTES.md --draft
+          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          for file in release-stage/*; do
+            grep -Fxq "$(basename "$file")" <<< "$assets"
+          done
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')" = "$TAG"
+          echo "Verified dual desktop Stable: $TAG"
