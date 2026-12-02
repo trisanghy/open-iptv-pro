@@ -9,36 +9,37 @@ function fixture({mobile=true,reduced=false}={}){
  const content={scrollTop:70},title={textContent:''};
  for(const name of ['tv','fav','epg','sources','shots','folders']){
   const heading={animate(keyframes,options){animations.push({name,keyframes,options});return{cancel(){}}}};
-  const node={active:false,classList:{add(k){if(k==='active-page')node.active=true;},remove(k){if(k==='active-page')node.active=false;}},
+  const node={active:false,classList:{toggle(k,on){if(k==='active-page')node.active=on;return on;}},
    querySelector(){return heading}};
   pages['#page-'+name]=node;
  }
- const ctx={document:{documentElement:{dataset:{iptvDevice:mobile?'mobile':'desktop'}},hidden:false},
+ const ctx={document:{documentElement:{dataset:{iptvDevice:mobile?'mobile':'desktop'}},hidden:false,getElementById:id=>pages['#'+id],dispatchEvent:e=>events.push(e.type)},
  window:{matchMedia:()=>({matches:reduced}),IPTVProAdvanced:{canEnterPage:()=>true,onPage(){}},
   IPTVExtras:{onPage:p=>events.push('extra:'+p)},IPTVDVR:{onPage(){}},IPTVCollectorUI:{refresh(){}}},
  $:selector=>selector==='.content'?content:selector==='#pageTitle'?title:pages[selector],
  $$:selector=>selector==='.page'?Object.values(pages):[],
+ CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail}},
  requestAnimationFrame:fn=>(frames.push(fn),frames.length),
  setTimeout:(fn,ms)=>(timers.set(++next,{fn,ms}),next),
  clearTimeout:key=>timers.delete(key),toast(){},
  renderFavorites:()=>events.push('fav'),renderSources:()=>events.push('sources'),renderShots:()=>events.push('shots'),renderFolders:()=>events.push('folders')};
- vm.runInNewContext("let page='tv';"+source+";this.go=setPage;",ctx);
+ vm.runInNewContext("let page='tv';const MOBILE_TAB_DURATION=Number("+JSON.stringify(app.match(/const MOBILE_TAB_DURATION=(\d+)/)?.[1])+");"+source+";this.go=setPage;",ctx);
  return {go:ctx.go,frames,timers,events,animations,pages,
   nextFrame(){const queue=frames.splice(0);for(const fn of queue)fn()},
   nextTimer(){const queue=[...timers.values()];timers.clear();for(const t of queue)t.fn()}};
 }
-test('mobile immediately switches the tab before expensive DOM work',()=>{
+test('mobile prepares favorite content before motion and defers other route work',()=>{
  const x=fixture();x.go('fav');
- assert.equal(x.pages['#page-fav'].active,true);assert.equal(x.events.includes('fav'),false);
- assert.equal(x.animations.length,1);assert.equal(x.animations[0].options.duration,185);
- x.nextFrame();assert.deepEqual([...x.timers.values()].map(x=>x.ms),[190]);
+ assert.equal(x.pages['#page-fav'].active,true);assert.equal(x.events.includes('fav'),true);
+ assert.equal(x.animations.length,1);assert.equal(x.animations[0].options.duration,Number(app.match(/const MOBILE_TAB_DURATION=(\d+)/)[1]));
+ x.nextFrame();assert.deepEqual([...x.timers.values()].map(x=>x.ms),[Number(app.match(/const MOBILE_TAB_DURATION=(\d+)/)[1])+5]);
  x.nextTimer();assert.equal(x.events.includes('fav'),true);
 });
 test('rapid switching drops stale pending Favorite/Source renders',()=>{
  const x=fixture();x.go('fav');x.nextFrame();assert.equal(x.timers.size,1);
  x.go('sources');assert.equal(x.timers.size,0);x.nextFrame();x.go('tv');
  x.nextFrame();x.nextTimer();
- assert.equal(x.events.includes('fav'),false);assert.equal(x.events.includes('sources'),false);
+ assert.equal(x.events.filter(e=>e==='fav').length,1);assert.equal(x.events.includes('sources'),false);
  assert.equal(x.pages['#page-tv'].active,true);
 });
 test('mobile visuals only animate the heading / controls, never the full player, PiP or channel list',()=>{

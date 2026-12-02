@@ -92,11 +92,12 @@ test('Cast dialog icons, caption and TV link use only a single shared SVG librar
  assert.match(modal,/clipboard\.writeText\(tvUrl\(\)\)/);
 });
 test('all themes load new SVG and disable old pseudo-element masks everywhere',()=>{
- assert.match(page,/web-cast-icons\.js\?v=dual-links-20261122a/);
+ assert.match(page,/web-start-cast-20261130ae\.js/);
  assert.match(page,/web-cast-v2\.css\?v=airplay-chrome-20261123b/);
  assert.match(tv,/web-cast-icons\.js\?v=dual-links-20261122a/);
- const svgIndex=page.indexOf('web-cast-icons.js?v=');
- assert.ok(svgIndex>0&&svgIndex<page.indexOf('web-cast-v2.js?v='));
+ const bundle=fs.readFileSync(path.join(__dirname,'../../web-start-cast-20261130ae.js'),'utf8');
+ const svgIndex=bundle.indexOf('/* web-cast-icons.js ');
+ assert.ok(svgIndex>=0&&svgIndex<bundle.indexOf('/* web-cast-v2.js '));
  assert.match(css,/html body #page-tv #castBtn::before/);
  assert.match(css,/content:none!important;display:none!important/);
  assert.match(css,/html\[data-iptv-device="mobile"\] body #page-tv/);
