@@ -14,11 +14,15 @@ Open IPTV Pro 分别提供 Web、Windows/macOS 和 Android/iOS 版本；不附�
 
 ## 版本与平台
 
-Rust/Tauri Desktop 与 Electron Desktop 是地位平等的两个主要桌面版本。Rust 使用系统 WebView，目标是更小的安装包与较低开销；Electron 内置 Chromium。Rust 构建通过验证前仍为 Preview，Electron 已有 Stable。Web Online 受浏览器限制。
+Rust/Tauri Desktop 与 Electron Desktop 是地位平等的两个主要桌面版本。Rust 使用系统 WebView，Electron 内置 Chromium。当前源码版本：Rust/Tauri 23.8.154、Electron 4.23.77。已发布的 Stable 安装包以 Releases Latest 为准，源码版本并不自动等于 Stable。
+
+桌面端：Whisper/PhoWhisper 与 ONNX Qwen3-ASR、自适应语音分段、离线翻译、原文与译文独立 TTS、播放时防休眠、频道搜索与推荐、EPG 进度、17 种界面语言。Web：后台加载台标、六位码电视配对，以及取决于浏览器的 PiP/Cast/AirPlay。
+
+[Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Release manifest](../DUAL_STABLE_V4_23_77.md)
 
 - **Web Online — 浏览器：** [打开播放器](https://trisanghy.github.io/open-iptv-pro/)，无需安装，但受 CORS、编解码器和 DRM 限制。
 - **Electron Desktop — Windows/macOS：** [官方安装包](https://github.com/trisanghy/open-iptv-pro/releases/latest)。
-- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
+- **Rust/Tauri Desktop — Windows/macOS:** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor 测试版 — Android/iOS：** [Android 调试 APK / iOS 未签名 IPA](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211)、[移动端源码](../../mobile/)及[安装指南](../MOBILE_ANDROID_IOS.md)。
 
 
@@ -56,9 +60,9 @@ Rust/Tauri Desktop 与 Electron Desktop 是地位平等的两个主要桌面版�
 
 ## 界面截图
 
-图库包含 12 张新版 Web 截图，涵盖桌面、iOS 样式和 Android 样式模拟。演示视频在本地生成。
+2026 年 11 月 19 日的 Web 图库为 Chromium 桌面和模拟移动端截图，并非当前桌面候选版或真机截图。
 
-[Open all 12 desktop/iOS/Android Web screenshots](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery).
+[Web gallery](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery)
 
 ## 兼容性与排错
 

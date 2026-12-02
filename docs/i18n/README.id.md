@@ -14,11 +14,15 @@ Open IPTV Pro memiliki edisi terpisah untuk Web, Windows/macOS, serta Android/iO
 
 ## Edisi dan platform
 
-Rust/Tauri Desktop dan Electron Desktop adalah dua edisi desktop utama yang setara. Rust memakai WebView sistem untuk menargetkan ukuran dan overhead lebih kecil; Electron menyertakan Chromium. Rust masih Preview hingga terverifikasi; Electron memiliki rilis Stable. Web Online mengikuti batasan peramban.
+Rust/Tauri Desktop dan Electron Desktop adalah dua edisi utama yang setara. Rust memakai WebView sistem; Electron menyertakan Chromium. Kode saat ini: Rust/Tauri 23.8.154 dan Electron 4.23.77. Lihat Releases Latest untuk pemasang Stable yang sudah diterbitkan; versi sumber bukan otomatis Stable.
+
+Desktop: Whisper/PhoWhisper dan ONNX Qwen3-ASR, segmentasi suara adaptif, terjemahan offline, TTS asli/terjemahan terpisah, menjaga layar aktif saat video diputar, pencarian/rekomendasi kanal, progres EPG dan 17 bahasa UI. Web: pemuatan logo di latar, kode TV enam digit, PiP/Cast/AirPlay sesuai peramban.
+
+[Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Release manifest](../DUAL_STABLE_V4_23_77.md)
 
 - **Web Online — Peramban:** [Buka pemutar](https://trisanghy.github.io/open-iptv-pro/), tanpa instalasi; batas CORS, codec, dan DRM tetap berlaku.
 - **Electron Desktop — Windows/macOS:** [Installer resmi](https://github.com/trisanghy/open-iptv-pro/releases/latest).
-- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
+- **Rust/Tauri Desktop — Windows/macOS:** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA belum ditandatangani](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [kode sumber Mobile](../../mobile/) dan [panduan instalasi](../MOBILE_ANDROID_IOS.md).
 
 
@@ -56,9 +60,9 @@ Rust/Tauri Desktop dan Electron Desktop adalah dua edisi desktop utama yang seta
 
 ## Tangkapan layar
 
-Galeri berisi 12 tangkapan layar Web terbaru: desktop dan emulasi iOS/Android dengan video demo lokal.
+Galeri Web 19/11/2026: Chromium dan perangkat seluler simulasi, bukan tangkapan layar desktop terbaru atau ponsel nyata.
 
-[Open all 12 desktop/iOS/Android Web screenshots](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery).
+[Web gallery](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery)
 
 ## Kompatibilitas dan masalah
 

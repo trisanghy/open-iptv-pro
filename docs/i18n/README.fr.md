@@ -14,11 +14,15 @@ Open IPTV Pro propose des éditions indépendantes pour le Web, Windows/macOS et
 
 ## Versions et plateformes
 
-Rust/Tauri Desktop et Electron Desktop sont deux éditions principales de même niveau. Rust utilise le WebView système pour viser une installation compacte et moins de surcharge ; Electron intègre Chromium. Rust reste en Preview avant validation ; Electron dispose d'une version Stable. Web Online reste soumis aux limites du navigateur.
+Rust/Tauri Desktop et Electron Desktop sont deux éditions principales de même niveau. Rust utilise le WebView système ; Electron intègre Chromium. Code actuel : Rust/Tauri 23.8.154 et Electron 4.23.77. Releases Latest indique les installateurs Stable publiés ; le code source ne constitue pas une version Stable.
+
+Bureau : Whisper/PhoWhisper et ONNX Qwen3-ASR, segmentation adaptative, traduction hors ligne, TTS original ou traduit, maintien de l’éveil pendant la lecture, recherche et recommandations, progression EPG et 17 langues. Web : logos en arrière-plan, association TV par code à six chiffres, PiP/Cast/AirPlay selon le navigateur.
+
+[Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Release manifest](../DUAL_STABLE_V4_23_77.md)
 
 - **Web Online — Navigateur :** [Ouvrir le lecteur](https://trisanghy.github.io/open-iptv-pro/), sans installation, avec limites CORS, codecs et DRM.
 - **Electron Desktop — Windows/macOS :** [Installateurs officiels](https://github.com/trisanghy/open-iptv-pro/releases/latest).
-- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
+- **Rust/Tauri Desktop — Windows/macOS:** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor Bêta — Android/iOS :** [APK debug / IPA non signée](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [code source mobile](../../mobile/) et [guide d’installation](../MOBILE_ANDROID_IOS.md).
 
 
@@ -56,9 +60,9 @@ Rust/Tauri Desktop et Electron Desktop sont deux éditions principales de même 
 
 ## Captures d'écran
 
-La galerie comporte 12 captures de la version Web : ordinateur et émulations iOS/Android, avec une vidéo de démonstration locale.
+Galerie Web du 19/11/2026 : captures Chromium et mobiles simulés, pas de captures des versions desktop actuelles ni de téléphones physiques.
 
-[Open all 12 desktop/iOS/Android Web screenshots](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery).
+[Web gallery](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery)
 
 ## Compatibilité et dépannage
 

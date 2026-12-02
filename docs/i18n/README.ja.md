@@ -14,11 +14,15 @@ Open IPTV Pro には Web、Windows/macOS、Android/iOS の別々のエディシ�
 
 ## エディションとプラットフォーム
 
-Rust/Tauri Desktop と Electron Desktop は同格の主要デスクトップ版です。Rust は OS の WebView を使い、軽量化を目指します。Electron は Chromium を内蔵します。Rust は検証完了まで Preview、Electron は Stable が利用できます。Web Online はブラウザーの制限を受けます。
+Rust/Tauri Desktop と Electron Desktop は同格の主要デスクトップ版です。Rust は OS の WebView、Electron は Chromium を使用します。現在のソースは Rust/Tauri 23.8.154 と Electron 4.23.77 です。公開済み Stable インストーラーは Releases Latest で確認してください。ソースの版番号だけでは Stable を意味しません。
+
+デスクトップ：Whisper/PhoWhisper と ONNX Qwen3-ASR、適応型音声分割、オフライン翻訳、原文・翻訳別の TTS、再生中のスリープ抑制、チャンネル検索と推薦、EPG 進行表示、17 言語 UI。Web：ロゴのバックグラウンド読み込み、6 桁コードで TV 接続、ブラウザーに応じた PiP/Cast/AirPlay。
+
+[Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Release manifest](../DUAL_STABLE_V4_23_77.md)
 
 - **Web Online — ブラウザー：** [プレーヤーを開く](https://trisanghy.github.io/open-iptv-pro/)。インストール不要ですが CORS・コーデック・DRM の制限があります。
 - **Electron Desktop — Windows/macOS：** [公式インストーラー](https://github.com/trisanghy/open-iptv-pro/releases/latest)。
-- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
+- **Rust/Tauri Desktop — Windows/macOS:** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor ベータ版 — Android/iOS：** [テスト用 APK / 未署名 IPA](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211)、[ソースコード](../../mobile/)、[インストールガイド](../MOBILE_ANDROID_IOS.md)。
 
 
@@ -56,9 +60,9 @@ Rust/Tauri Desktop と Electron Desktop は同格の主要デスクトップ版�
 
 ## 画面一覧
 
-最新の Web 画面を Desktop・iOS 風・Android 風で合計12枚掲載。動画はローカルで作成したデモです。
+2026年11月19日の Web ギャラリーです。Chromium とモバイル端末のエミュレーションであり、最新デスクトップ版や実機の画像ではありません。
 
-[Open all 12 desktop/iOS/Android Web screenshots](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery).
+[Web gallery](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery)
 
 ## 互換性と問題解決
 

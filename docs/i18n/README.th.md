@@ -14,11 +14,15 @@ Open IPTV Pro มีรุ่นแยกสำหรับ Web, Windows/macOS �
 
 ## รุ่นและแพลตฟอร์ม
 
-Rust/Tauri Desktop และ Electron Desktop เป็นรุ่นเดสก์ท็อปหลักที่เท่าเทียมกัน Rust ใช้ WebView ของระบบโดยมุ่งลดขนาดและการใช้ทรัพยากร ส่วน Electron รวม Chromium ไว้ Rust ยังเป็น Preview จนกว่าจะผ่านการตรวจสอบ ส่วน Electron มี Stable และ Web Online มีข้อจำกัดของเบราว์เซอร์
+Rust/Tauri Desktop และ Electron Desktop เป็นรุ่นเดสก์ท็อปหลักที่เท่าเทียมกัน Rust ใช้ WebView ของระบบ ส่วน Electron ใช้ Chromium ซอร์สปัจจุบันคือ Rust/Tauri 23.8.154 และ Electron 4.23.77 ตรวจสอบตัวติดตั้ง Stable ที่เผยแพร่แล้วจาก Releases Latest เวอร์ชันซอร์สไม่ได้หมายความว่าเป็น Stable
+
+เดสก์ท็อป: Whisper/PhoWhisper และ ONNX Qwen3-ASR การแบ่งช่วงเสียงแบบปรับได้ แปลออฟไลน์ TTS ต้นฉบับและคำแปลแยกกัน ป้องกันพักเครื่องระหว่างเล่น ค้นหาและแนะนำช่อง แสดงความคืบหน้า EPG และ UI 17 ภาษา Web: โหลดโลโก้เบื้องหลัง จับคู่ TV ด้วยรหัส 6 หลัก และ PiP/Cast/AirPlay ตามเบราว์เซอร์
+
+[Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Release manifest](../DUAL_STABLE_V4_23_77.md)
 
 - **Web Online — เบราว์เซอร์:** [เปิดเครื่องเล่น](https://trisanghy.github.io/open-iptv-pro/) ไม่ต้องติดตั้ง แต่มีข้อจำกัด CORS โคเดกและ DRM
 - **Electron Desktop — Windows/macOS:** [ตัวติดตั้งอย่างเป็นทางการ](https://github.com/trisanghy/open-iptv-pro/releases/latest)
-- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
+- **Rust/Tauri Desktop — Windows/macOS:** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA ไม่ได้ลงลายเซ็น](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [ซอร์สโค้ด](../../mobile/) และ[คู่มือติดตั้ง](../MOBILE_ANDROID_IOS.md)
 
 
@@ -56,9 +60,9 @@ Rust/Tauri Desktop และ Electron Desktop เป็นรุ่นเดส�
 
 ## ภาพหน้าจอ
 
-แกลเลอรีมีภาพเว็บล่าสุด 12 ภาพ: เดสก์ท็อปและ iOS/Android แบบจำลอง พร้อมวิดีโอเดโมที่สร้างในเครื่อง
+แกลเลอรี Web วันที่ 19/11/2026 จาก Chromium และการจำลองมือถือ ไม่ใช่ภาพรุ่นเดสก์ท็อปล่าสุดหรือโทรศัพท์จริง
 
-[Open all 12 desktop/iOS/Android Web screenshots](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery).
+[Web gallery](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery)
 
 ## ความเข้ากันได้และปัญหา
 

@@ -14,11 +14,15 @@ Open IPTV Pro는 Web, Windows/macOS, Android/iOS용 별도 버전을 제공합�
 
 ## 버전 및 플랫폼
 
-Rust/Tauri Desktop과 Electron Desktop은 동등한 주요 데스크톱 에디션입니다. Rust는 시스템 WebView를 사용해 경량화를 목표로 하고 Electron은 Chromium을 포함합니다. Rust는 검증 전까지 Preview이며 Electron은 Stable을 제공합니다. Web Online은 브라우저 제약을 따릅니다.
+Rust/Tauri Desktop과 Electron Desktop은 동등한 주요 데스크톱 에디션입니다. Rust는 시스템 WebView, Electron은 Chromium을 사용합니다. 현재 소스는 Rust/Tauri 23.8.154 및 Electron 4.23.77입니다. 공개된 Stable 설치 파일은 Releases Latest에서 확인하세요. 소스 버전만으로 Stable이 되는 것은 아닙니다.
+
+데스크톱: Whisper/PhoWhisper 및 ONNX Qwen3-ASR, 적응형 음성 분할, 오프라인 번역, 원문·번역 TTS 분리, 재생 중 절전 방지, 채널 검색·추천, EPG 진행률, 17개 UI 언어. Web: 백그라운드 로고 로딩, 6자리 TV 연결, 브라우저별 PiP/Cast/AirPlay.
+
+[Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Release manifest](../DUAL_STABLE_V4_23_77.md)
 
 - **Web Online — 브라우저:** [플레이어 열기](https://trisanghy.github.io/open-iptv-pro/). 설치는 필요 없지만 CORS·코덱·DRM 제한이 있습니다.
 - **Electron Desktop — Windows/macOS:** [공식 설치 파일](https://github.com/trisanghy/open-iptv-pro/releases/latest).
-- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
+- **Rust/Tauri Desktop — Windows/macOS:** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor 베타 — Android/iOS:** [디버그 APK / 미서명 IPA](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [모바일 소스](../../mobile/), [설치 안내](../MOBILE_ANDROID_IOS.md).
 
 
@@ -56,9 +60,9 @@ Rust/Tauri Desktop과 Electron Desktop은 동등한 주요 데스크톱 에디�
 
 ## 화면 캡처
 
-최신 Web UI 스크린샷 12장을 제공하며 데스크톱, iOS 및 Android 브라우저 에뮬레이션을 포함합니다. 영상은 로컬 데모입니다.
+2026년 11월 19일 Web 갤러리: Chromium 및 모바일 에뮬레이션 화면으로, 최신 데스크톱이나 실제 휴대폰 화면이 아닙니다.
 
-[Open all 12 desktop/iOS/Android Web screenshots](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery).
+[Web gallery](https://github.com/trisanghy/open-iptv-pro/tree/main/docs/images/web-gallery)
 
 ## 호환성과 문제 해결
 
