@@ -1,5 +1,8 @@
 # Hướng dẫn sử dụng Open IPTV Pro 4.1
 
+> **02/12/2026 — Desktop editions:** Rust/Tauri Desktop (Preview) và Electron Desktop (Stable) là hai phiên bản Desktop chính ngang hàng. Chọn đúng bộ cài, kênh cập nhật và thư mục dữ liệu. Nội dung phiên bản cũ bên dưới là tham chiếu lịch sử. [Current guide / Hướng dẫn hiện hành](DESKTOP_EDITIONS.md).
+
+
 > Phần mềm chỉ phát các nguồn truyền hình mà bạn có quyền truy cập. Kho mã nguồn này không cung cấp playlist có bản quyền, tài khoản IPTV hoặc nội dung phát sóng.
 
 ## 1. Cài đặt

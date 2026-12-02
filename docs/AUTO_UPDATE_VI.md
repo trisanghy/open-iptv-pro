@@ -1,5 +1,8 @@
 # Sửa chức năng cập nhật – v4.20.0 (Windows/macOS)
 
+> **02/12/2026 — Desktop editions:** Rust/Tauri Desktop (Preview) và Electron Desktop (Stable) là hai phiên bản Desktop chính ngang hàng. Chọn đúng bộ cài, kênh cập nhật và thư mục dữ liệu. Nội dung phiên bản cũ bên dưới là tham chiếu lịch sử. [Current guide / Hướng dẫn hiện hành](DESKTOP_EDITIONS.md).
+
+
 **Quan trọng:** Push mã nguồn lên nhánh `main` không tạo bản cập nhật. Cần phát hành GitHub Release **stable** có bộ cài chính thức.
 
 1. Build bản v4.20.0 bằng workflow `.github/workflows/release-desktop.yml` trên GitHub Actions sau khi tạo tag `v4.20.0`. Workflow tạo bộ cài Windows Setup `.exe`, Mac `.dmg` + `.zip` theo ARM/Intel, `latest.yml`, `latest-mac.yml` và `SHA256SUMS.txt`.

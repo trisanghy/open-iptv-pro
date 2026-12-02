@@ -1,5 +1,8 @@
 # Open IPTV Pro · Rust Lab
 
+> **02/12/2026 — Desktop editions:** Rust/Tauri Desktop (Preview) và Electron Desktop (Stable) là hai phiên bản Desktop chính ngang hàng. Chọn đúng bộ cài, kênh cập nhật và thư mục dữ liệu. Nội dung phiên bản cũ bên dưới là tham chiếu lịch sử. [Current guide / Hướng dẫn hiện hành](../docs/DESKTOP_EDITIONS.md).
+
+
 **Phiên bản nguồn: `4.23.17-tauri.23.8.12` · Nhánh thử nghiệm: `experiment/rust-tauri-v2`**
 
 > Đây là phiên bản thử nghiệm chuyển ứng dụng Open IPTV Pro từ Electron sang **Tauri 2 + Rust** trên Windows/macOS. Nhánh này độc lập với `main`; không thay thế bản Electron và không tự xóa/chuyển dữ liệu của bản chính. Một số tính năng chưa tương đương hoặc chưa được kiểm chứng trên thiết bị thực.

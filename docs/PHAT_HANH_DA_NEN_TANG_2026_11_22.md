@@ -1,5 +1,8 @@
 # Open IPTV Pro — Phát hành 4 nền tảng ngày 22/11/2026
 
+> **02/12/2026 — Desktop editions:** Rust/Tauri Desktop (Preview) và Electron Desktop (Stable) là hai phiên bản Desktop chính ngang hàng. Chọn đúng bộ cài, kênh cập nhật và thư mục dữ liệu. Nội dung phiên bản cũ bên dưới là tham chiếu lịch sử. [Current guide / Hướng dẫn hiện hành](DESKTOP_EDITIONS.md).
+
+
 ## 1. Phiên bản và liên kết đã kiểm tra
 
 | Nền tảng | Mã nguồn / phát hành | Trạng thái và bộ cài |

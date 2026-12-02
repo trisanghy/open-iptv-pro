@@ -1,5 +1,8 @@
 # Open IPTV Pro — Desktop User Guide (English)
 
+> **02/12/2026 — Desktop editions:** Rust/Tauri Desktop (Preview) and Electron Desktop (Stable) are equal primary desktop editions. Choose edition-specific installers, update channels and data directories. Older version-specific instructions below are historical. [Current guide / Hướng dẫn hiện hành](DESKTOP_EDITIONS.md).
+
+
 ## Install or launch
 
 Install Node.js 22+, run `npm install` from the source directory, then `npm start`. Or create a platform installer using `BUILD_MAC.command` on Mac or `BUILD_WINDOWS.bat` on Windows. A release installer must be built for your target architecture.
