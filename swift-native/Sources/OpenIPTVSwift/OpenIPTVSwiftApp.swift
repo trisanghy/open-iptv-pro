@@ -32,7 +32,7 @@ struct OpenIPTVSwiftApp: App {
     var body: some Scene {
         WindowGroup("Open IPTV Pro · Swift Lab") {
             ContentView(model: model)
-                .preferredColorScheme(model.darkMode ? .dark : .light)
+                .preferredColorScheme(model.appearance == .auto ? nil : (model.appearance == .light ? .light : .dark))
                 .frame(minWidth: 920, minHeight: 600)
                 .task { await captureWindowForCI() }
         }
@@ -65,15 +65,25 @@ struct ContentView: View {
     @State private var showImportURL = false
     @State private var confirmedRights = false
     @State private var browserPage = 0
+    @AppStorage("swift.browserTab") private var browserTab = "all"
+    @AppStorage("swift.browserSort") private var browserSort = "name-asc"
+    @State private var browserGroup = "Tất cả"
+    @State private var browserQuery = ""
+    @State private var browserExpanded = false
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("swift.browserListMode") private var browserListMode = false
     @AppStorage("swift.navigationCollapsed") private var navigationCollapsed = false
     @AppStorage("swift.channelsCollapsed") private var channelsCollapsed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var canvas: Color { model.darkMode ? Color(red: 8/255, green: 14/255, blue: 21/255) : Color(red: 240/255, green: 244/255, blue: 249/255) }
-    private var surface: Color { model.darkMode ? Color(red: 16/255, green: 25/255, blue: 35/255) : .white }
-    private var control: Color { model.darkMode ? Color(red: 21/255, green: 34/255, blue: 48/255) : Color(red: 234/255, green: 240/255, blue: 247/255) }
-    private var edge: Color { model.darkMode ? Color(red: 52/255, green: 68/255, blue: 85/255) : Color.gray.opacity(0.24) }
+    private var palette: [UInt32] { model.appearance.resolved(systemDark: colorScheme == .dark).palette }
+    private func rgb(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
+    }
+    private var canvas: Color { rgb(palette[0]) }
+    private var surface: Color { rgb(palette[1]) }
+    private var control: Color { rgb(palette[2]) }
+    private var edge: Color { rgb(palette[3]) }
 
     private func togglePanel(_ navigation: Bool) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
@@ -81,7 +91,7 @@ struct ContentView: View {
         }
     }
 
-    private var accent: Color { Color(red: 0.58, green: 0.45, blue: 1) }
+    private var accent: Color { rgb(0xbc7cff) }
     var body: some View {
         HStack(spacing: 0) {
             navigationRail.frame(width: navigationCollapsed ? 72 : 210)
@@ -378,7 +388,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.7 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.8 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -517,91 +527,143 @@ struct ContentView: View {
 
     // Native translation of Rust renderer/rust-channel-browser-v23-8-60.css.
     // One shared LibraryModel is used for filtering, sorting, favorites and playback.
+    private func changeBrowserTab(_ tab: String) {
+        browserTab = tab; browserGroup = "Tất cả"; browserSort = tab == "recent" ? "recent" : "name-asc"; browserPage = 0
+    }
+    private var browserChannels: [IPTVChannel] {
+        let base = browserTab == "favorite" ? model.favoriteChannels : browserTab == "recent" ? model.recentChannels : model.enabledChannels
+        let term = IPTVParser.folded(browserQuery)
+        let matched = base.filter { (browserGroup == "Tất cả" || $0.group == browserGroup) && ChannelSearch.matches(term, channel: $0) }
+        switch browserSort {
+        case "recent": return matched
+        case "name-desc": return matched.sorted { $0.name.localizedStandardCompare($1.name) == .orderedDescending }
+        case "group": return matched.sorted { $0.group == $1.group ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : $0.group.localizedStandardCompare($1.group) == .orderedAscending }
+        default: return matched.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+    }
     private var channelBrowser: some View {
-        let channels = model.filteredChannels
-        let pageSize = 20
+        let channels = browserChannels
+        let groups = ["Tất cả"] + Set(model.enabledChannels.map(\.group)).sorted()
+        let pageSize = 10
         let total = max(1, (channels.count + pageSize - 1) / pageSize)
         let page = min(max(0, browserPage), total - 1)
         let visible = Array(channels.dropFirst(page * pageSize).prefix(pageSize))
-        return VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                Text("Danh sách kênh").font(.system(size: 13, weight: .bold))
-                Spacer()
-                Button { model.favoritesOnly = false; browserPage = 0 } label: {
-                    Text("Tất cả").foregroundStyle(!model.favoritesOnly ? accent : Color.secondary)
-                }.buttonStyle(.plain)
-                Button { model.favoritesOnly = true; browserPage = 0 } label: {
-                    Label("Yêu thích", systemImage: "star").foregroundStyle(model.favoritesOnly ? accent : Color.secondary)
-                }.buttonStyle(.plain)
-                Button { browserListMode.toggle() } label: {
-                    Image(systemName: browserListMode ? "square.grid.2x2" : "list.bullet")
-                        .frame(width: 30, height: 30)
-                }.buttonStyle(.bordered).help(browserListMode ? "Hiện dạng lưới" : "Hiện dạng danh sách")
-            }
-            HStack(spacing: 7) {
-                TextField("Tìm kênh, nhóm, chương trình…", text: $model.search).textFieldStyle(.roundedBorder)
-                Picker("Nhóm", selection: $model.selectedGroup) {
-                    ForEach(model.groups, id: \.self) { Text($0).tag($0) }
-                }.labelsHidden().frame(maxWidth: 150)
-                Picker("Sắp xếp", selection: $model.channelSort) {
-                    Text("Thủ công").tag("manual")
-                    Text("A–Z").tag("name")
-                    Text("Theo nhóm").tag("group")
-                }.labelsHidden().frame(maxWidth: 105)
-            }
-            if visible.isEmpty {
-                Text("Không có kênh phù hợp.").font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-            } else if browserListMode {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 6)], spacing: 6) {
-                    ForEach(visible) { channel in channelRow(channel) }
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(spacing: 7) {
+                    browserTabButton("Chọn kênh", key: "all", symbol: "tv")
+                    browserTabButton("Yêu thích", key: "favorite", symbol: "star")
+                    browserTabButton("Xem gần đây", key: "recent", symbol: "clock")
+                    Spacer(minLength: 0)
+                }.padding(.horizontal, 15)
+                Divider()
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 7) {
+                        ForEach(Array(groups.prefix(browserExpanded ? groups.count : 9)), id: \.self) { group in
+                            Button { browserGroup = group; browserPage = 0 } label: {
+                                Text(group).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                                    .padding(.horizontal, 13).padding(.vertical, 8)
+                                    .background(browserGroup == group ? accent.opacity(0.25) : control, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(browserGroup == group ? accent : edge))
+                            }.buttonStyle(.plain)
+                        }
+                        if groups.count > 9 { Button(browserExpanded ? "Thu gọn" : "•••") { browserExpanded.toggle() }.buttonStyle(.borderless) }
+                    }.padding(.horizontal, 16)
                 }
-            } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 88, maximum: 128), spacing: 7)], spacing: 7) {
-                    ForEach(visible) { channel in browserCard(channel) }
+                HStack(spacing: 9) {
+                    TextField("Tìm kênh…", text: $browserQuery).textFieldStyle(.roundedBorder)
+                    Picker("Nhóm", selection: $browserGroup) {
+                        ForEach(groups, id: \.self) { Text($0).tag($0) }
+                    }.labelsHidden().frame(maxWidth: 140)
+                    Picker("Sắp xếp", selection: $browserSort) {
+                        Text("A–Z").tag("name-asc"); Text("Z–A").tag("name-desc"); Text("Theo nhóm").tag("group"); Text("Gần đây").tag("recent")
+                    }.labelsHidden().frame(maxWidth: 110)
+                    HStack(spacing: 0) {
+                        browserModeButton(false, symbol: "square.grid.2x2")
+                        browserModeButton(true, symbol: "list.bullet")
+                    }.overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(edge))
+                }.padding(.horizontal, 16)
+                if visible.isEmpty {
+                    Text("Không có kênh phù hợp.").font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 98)
+                } else if browserListMode {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 6)], spacing: 6) {
+                        ForEach(visible) { channel in channelRow(channel) }
+                    }.padding(.horizontal, 15)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 82), spacing: 8)], spacing: 8) {
+                        ForEach(visible) { channel in browserCard(channel) }
+                    }.padding(.horizontal, 15)
                 }
+                HStack {
+                    Text(channels.isEmpty ? "0 kênh" : "\(page * pageSize + 1)–\(min((page + 1) * pageSize, channels.count)) / \(channels.count) kênh")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Spacer()
+                    Button { browserPage = max(0, page - 1) } label: { Image(systemName: "chevron.left") }.disabled(page == 0)
+                    Text("\(page + 1)/\(total)").font(.caption.monospacedDigit())
+                    Button { browserPage = min(total - 1, page + 1) } label: { Image(systemName: "chevron.right") }.disabled(page + 1 >= total)
+                }.buttonStyle(.bordered).padding(.horizontal, 16)
+            }.padding(.vertical, 8).background(surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(edge))
+            HStack(alignment: .top, spacing: 12) {
+                browserSide("Yêu thích", channels: model.favoriteChannels, tab: "favorite")
+                browserSide("Xem gần đây", channels: model.recentChannels, tab: "recent")
             }
-            HStack {
-                Text(channels.isEmpty ? "0 kênh" : "\(page * pageSize + 1)–\(min((page + 1) * pageSize, channels.count)) / \(channels.count) kênh")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                Spacer()
-                Button { browserPage = max(0, page - 1) } label: { Image(systemName: "chevron.left") }
-                    .disabled(page == 0).help("Trang trước")
-                Text("\(page + 1)/\(total)").font(.caption.monospacedDigit())
-                Button { browserPage = min(total - 1, page + 1) } label: { Image(systemName: "chevron.right") }
-                    .disabled(page + 1 >= total).help("Trang sau")
-            }.buttonStyle(.bordered)
         }
-        .padding(10).background(surface, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
-        .onChange(of: model.search) { _ in browserPage = 0 }
-        .onChange(of: model.selectedGroup) { _ in browserPage = 0 }
-        .onChange(of: model.favoritesOnly) { _ in browserPage = 0 }
-        .onChange(of: model.channelSort) { _ in browserPage = 0 }
-        .onChange(of: model.selectedSource) { _ in browserPage = 0 }
+        .onChange(of: browserQuery) { _ in browserPage = 0 }
+        .onChange(of: browserGroup) { _ in browserPage = 0 }
+        .onChange(of: browserSort) { _ in browserPage = 0 }
+        .onChange(of: groups) { values in if !values.contains(browserGroup) { browserGroup = "Tất cả" } }
     }
-
-    private func browserCard(_ channel: IPTVChannel) -> some View {
+    private func browserTabButton(_ label: String, key: String, symbol: String) -> some View {
+        Button { changeBrowserTab(key) } label: {
+            VStack(spacing: 0) {
+                Label(label, systemImage: symbol).font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(browserTab == key ? accent : Color.primary).frame(height: 45)
+                Rectangle().fill(browserTab == key ? accent : Color.clear).frame(height: 3)
+            }.fixedSize(horizontal: true, vertical: false)
+        }.buttonStyle(.plain)
+    }
+    private func browserModeButton(_ list: Bool, symbol: String) -> some View {
+        Button { browserListMode = list } label: {
+            Image(systemName: symbol).frame(width: 35, height: 34)
+                .background(browserListMode == list ? accent.opacity(0.3) : control)
+        }.buttonStyle(.plain)
+    }
+    private func browserSide(_ title: String, channels: [IPTVChannel], tab: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title + " · " + String(channels.count)).font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Button("Xem tất cả") { changeBrowserTab(tab) }.buttonStyle(.plain).font(.caption).foregroundStyle(accent)
+            }
+            if channels.isEmpty { Text("Chưa có kênh.").font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 76) }
+            else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 7)], spacing: 7) {
+                    ForEach(Array(channels.prefix(5))) { channel in browserCard(channel, compact: true) }
+                }
+            }
+        }.padding(12).frame(maxWidth: .infinity).background(surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(edge))
+    }
+    private func browserCard(_ channel: IPTVChannel, compact: Bool = false) -> some View {
         let selected = model.selectedChannel?.id == channel.id
         let favorite = model.library.favoriteIDs.contains(channel.id)
         return Button { model.select(channel) } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: compact ? 5 : 8) {
                 AsyncImage(url: URL(string: channel.logo)) { image in image.resizable().scaledToFit() }
-                    placeholder: { Image(systemName: "tv").foregroundStyle(.secondary) }
-                    .frame(width: 46, height: 40)
+                    placeholder: { Text(String(channel.name.prefix(2)).uppercased()).font(.system(size: 12, weight: .bold)).foregroundStyle(accent) }
+                    .frame(width: compact ? 34 : 46, height: compact ? 29 : 40)
                     .background(surface, in: RoundedRectangle(cornerRadius: 8))
-                Text(channel.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
-                Text(channel.group).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
-            }.padding(6).frame(maxWidth: .infinity, minHeight: 92)
-                .background(selected ? accent.opacity(0.18) : control, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? accent : edge))
-                .overlay(alignment: .topTrailing) {
-                    if favorite { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(.yellow).padding(5) }
+                Text(channel.name).font(.system(size: compact ? 10 : 11, weight: .semibold)).lineLimit(1)
+            }.padding(5).frame(maxWidth: .infinity, minHeight: compact ? 76 : 98)
+                .background(selected ? accent.opacity(0.18) : control, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? accent : edge))
+                .overlay(alignment: .bottomTrailing) {
+                    if selected { Image(systemName: "play.fill").font(.system(size: 10)).foregroundStyle(accent).padding(5) }
                 }
         }.buttonStyle(.plain).help(channel.name)
-            .contextMenu {
-                Button(favorite ? "Bỏ yêu thích" : "Thêm yêu thích") { model.toggleFavorite(channel) }
-            }
+            .contextMenu { Button(favorite ? "Bỏ yêu thích" : "Thêm yêu thích") { model.toggleFavorite(channel) } }
     }
 
     private var epgPanel: some View {
@@ -693,7 +755,9 @@ struct ContentView: View {
     private var settingsSheet: some View {
         VStack(alignment: .leading, spacing: 15) {
             Text("Thiết lập Swift Lab").font(.title2.bold())
-            Toggle("Giao diện tối", isOn: $model.darkMode).onChange(of: model.darkMode) { _ in model.persist() }
+            Picker("Giao diện", selection: $model.appearance) {
+                ForEach(RustAppearance.allCases, id: \.rawValue) { mode in Text(mode.label).tag(mode) }
+            }.onChange(of: model.appearance) { _ in model.persist() }
             Toggle("Tự phát lại kênh gần nhất", isOn: $model.resumeOnLaunch).onChange(of: model.resumeOnLaunch) { _ in model.persist() }
             HStack { Button("Sao lưu Swift") { model.saveBackup() }; Button("Khôi phục Rust / Swift") { model.restoreBackup() } }
             Text("Ứng dụng dùng AVPlayer trên macOS. HLS/MP4 thông dụng hoạt động native; MPEG-TS/MPD, nguồn DRM, Cast, DVR, AI live vẫn cần chuyển tiếp.")

@@ -24,7 +24,7 @@ final class LibraryModel: ObservableObject {
     @Published var showError = false
     @Published var sourceURL = ""
     @Published var epgURL = ""
-    @Published var darkMode = true
+    @Published var appearance = RustAppearance.dark
     @Published var resumeOnLaunch = false
     @Published private(set) var linkResults: [String: String] = [:]
     @Published private(set) var checkingLinks = false
@@ -49,7 +49,7 @@ final class LibraryModel: ObservableObject {
             message = "Không đọc được thư viện; file lỗi sẽ được bảo toàn khi lưu."
             showError = true
         }
-        darkMode = library.preferredTheme != "light"
+        appearance = RustAppearance(saved: library.preferredTheme)
         epgURL = library.lastEPGURL ?? ""
         resumeOnLaunch = library.resumeOnLaunch ?? false
         epgOffset = max(-720, min(720, library.epgOffsetMinutes ?? 0))
@@ -96,11 +96,17 @@ final class LibraryModel: ObservableObject {
         default: return matched
         }
     }
+    var enabledChannels: [IPTVChannel] {
+        let ids = Set(library.sources.filter { sourceEnabled($0) }.flatMap(\.channelIDs))
+        return library.channels.filter { ids.contains($0.id) }
+    }
+    var recentChannels: [IPTVChannel] { RecentChannelHistory.visible(library.recentChannelIDs ?? [], channels: enabledChannels) }
+    var favoriteChannels: [IPTVChannel] { enabledChannels.filter { library.favoriteIDs.contains($0.id) } }
     var selectedChannel: IPTVChannel? { player.activeChannel }
     var isFavorite: Bool { selectedChannel.map { library.favoriteIDs.contains($0.id) } ?? false }
 
     func persist() {
-        library.preferredTheme = darkMode ? "dark" : "light"
+        library.preferredTheme = appearance.rawValue
         library.resumeOnLaunch = resumeOnLaunch
         library.epgOffsetMinutes = epgOffset
         library.channelSort = channelSort
@@ -113,6 +119,7 @@ final class LibraryModel: ObservableObject {
     func select(_ channel: IPTVChannel) {
         player.play(channel)
         library.lastChannelID = channel.id
+        library.recentChannelIDs = RecentChannelHistory.recording(channel.id, in: library.recentChannelIDs ?? [])
         persist()
     }
     func resumeLast() {
@@ -342,7 +349,7 @@ final class LibraryModel: ObservableObject {
             alert.addButton(withTitle: "Khôi phục"); alert.addButton(withTitle: "Hủy")
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             player.stop(); library = next; selectedSource = nil; selectedGroup = "Tất cả"
-            darkMode = next.preferredTheme != "light"; resumeOnLaunch = next.resumeOnLaunch ?? false
+            appearance = RustAppearance(saved: next.preferredTheme); resumeOnLaunch = next.resumeOnLaunch ?? false
             epgOffset = max(-720,min(720,next.epgOffsetMinutes ?? 0)); channelSort = next.channelSort ?? "manual"
             persist(); message = "Đã khôi phục dữ liệu"
         } catch { fail("Không thể khôi phục: \(error.localizedDescription)") }

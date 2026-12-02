@@ -71,3 +71,8 @@ Further gaps outside the 20 audit rows include Smart Discovery, LAN proxy, exact
 
 ## 0.4 — Direct Rust source translation
 Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GET, actual HLS segments, two 404/410 checks, uncertain 403, four workers, cancel, progress), primary_store.rs (64 MiB, previous version and recovery) and asr_quality.rs (function only, live ASR still missing). Encrypted opaque segments remain uncertain. Strict DNS pinning from safe_network.rs is NOT implemented; this checker is for user-selected streams only. Seven added cases (40 total); native CI and UI evidence pending. No 100% parity claim.
+
+## 0.8 — source only; native verification pending
+- Four appearance modes (light, dark, AMOLED, system); semantic tokens directly from pinned Rust CSS. Other style presets and custom accents pending.
+- Channel browser tabs/group chips/paging/independent filters and recent channel history with durable JSON, favorite/recent cards. Not pixel-verified; native row and responsive layout differ.
+- 43 distinct core test cases configured, including three new cases. Repeating XCTest does not count as real end-to-end QA. Automatic latest DMG promotion disabled until explicit real QA approval and actual screenshot capture. No verified 0.8 DMG or screenshot yet.

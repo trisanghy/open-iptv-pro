@@ -279,4 +279,23 @@ final class IPTVCoreTests: XCTestCase {
         try store.save(lib)
         XCTAssertEqual(try store.load().library.preferredTheme,"dark")
     }
+    func test41RustAppearanceModes() {
+        XCTAssertEqual(RustAppearance(saved: "invalid"), .auto)
+        XCTAssertEqual(RustAppearance.auto.resolved(systemDark: true), .dark)
+        XCTAssertEqual(RustAppearance.auto.resolved(systemDark: false), .light)
+        XCTAssertEqual(RustAppearance.amoled.palette, [0x000000, 0x080808, 0x151515, 0x303036])
+    }
+    func test42RecentChannelHistory() {
+        XCTAssertEqual(RecentChannelHistory.recording("b", in: ["a","b","a","c"], limit: 3), ["b","a","c"])
+        XCTAssertEqual(RecentChannelHistory.recording("d", in: ["a","b","c"], limit: 2), ["d","a"])
+    }
+    func test43RecentAndAppearancePersistence() throws {
+        let channels = try IPTVParser.parse(text: sample)
+        var library = IPTVLibraryData()
+        library.preferredTheme = "amoled"
+        library.recentChannelIDs = [channels[2].id, "missing", channels[0].id]
+        let loaded = try JSONDecoder().decode(IPTVLibraryData.self, from: JSONEncoder().encode(library))
+        XCTAssertEqual(loaded.preferredTheme, "amoled")
+        XCTAssertEqual(RecentChannelHistory.visible(loaded.recentChannelIDs ?? [], channels: [channels[0], channels[1]]).map(\.id), [channels[0].id])
+    }
 }

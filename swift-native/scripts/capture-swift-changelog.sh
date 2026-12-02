@@ -11,6 +11,7 @@ write_status(){
   printf '%s\n' "$1" > "$OUT/status.txt"
   printf '%s\n' "${GITHUB_SHA:-unknown}" > "$OUT/source-sha.txt"
   /bin/date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/captured-at.txt"
+  { uname -a; /usr/bin/sw_vers; printf "Runner: %s\\n" "${RUNNER_NAME:-local}"; /usr/sbin/system_profiler SPDisplaysDataType; } > "$OUT/runner.txt" 2>&1
 }
 cleanup(){ if [[ -n "$PID" ]]; then kill "$PID" 2>/dev/null || true; fi; }
 trap cleanup EXIT
@@ -40,7 +41,7 @@ SWIFT
 CI=true SWIFT_CI_WINDOW_PNG="$OUT/window-content.png" "$APP/Contents/MacOS/OpenIPTVSwift" >"$OUT/app-launch.log" 2>&1 &
 PID=$!
 ID=""
-for i in $(seq 1 15); do
+for i in $(seq 1 20); do
   kill -0 "$PID" 2>/dev/null || break
   ID="$("$WORK/window" "$PID" 2>/dev/null)" && [[ "$ID" =~ ^[0-9]+$ ]] && break
   ID=""
@@ -55,7 +56,7 @@ fi
 # Decode and reject blank/near-uniform output (typical when capture permission is absent).
 cat > "$WORK/Verify.swift" <<'SWIFT'
 import AppKit
-guard let image=NSBitmapImageRep(contentsOfFile:CommandLine.arguments[1]), image.pixelsWide>=700, image.pixelsHigh>=450 else { exit(1) }
+guard CommandLine.arguments.count > 1, FileManager.default.fileExists(atPath: CommandLine.arguments[1]), let image=NSBitmapImageRep(contentsOfFile:CommandLine.arguments[1]), image.pixelsWide>=700, image.pixelsHigh>=450 else { exit(1) }
 var lo=1.0, hi=0.0
 for y in stride(from:0,to:image.pixelsHigh,by:13) {
     for x in stride(from:0,to:image.pixelsWide,by:13) {
