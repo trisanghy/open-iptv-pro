@@ -77,6 +77,11 @@ struct ContentView: View {
     @AppStorage("swift.navigationCollapsed") private var navigationCollapsed = false
     @AppStorage("swift.channelsCollapsed") private var channelsCollapsed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("swift.accentCustom") private var accentCustom = false
+    @AppStorage("swift.accentHex") private var accentHex = "#bc7cff"
+    @AppStorage("swift.uiDensity") private var densityRaw = "comfort"
+    @State private var accentDraft = "#bc7cff"
+    private var compactDensity: Bool { RustDensity(saved: densityRaw) == .compact }
 
     private var palette: [UInt32] { model.appearance.resolved(systemDark: colorScheme == .dark).palette }
     private func rgb(_ hex: UInt32) -> Color {
@@ -93,7 +98,7 @@ struct ContentView: View {
         }
     }
 
-    private var accent: Color { rgb(0xbc7cff) }
+    private var accent: Color { rgb(RustAccent.resolved(custom: accentCustom, value: accentHex)) }
     var body: some View {
         HStack(spacing: 0) {
             navigationRail.frame(width: navigationCollapsed ? 72 : 210)
@@ -138,6 +143,8 @@ struct ContentView: View {
         case "tv": return "nav-tv"
         case "star": return "nav-fav"
         case "calendar": return "nav-epg"
+        case "square.grid.2x2": return "nav-multiview"
+        case "globe": return "nav-discovery"
         case "rectangle.stack": return "nav-sources"
         case "waveform.path.ecg": return "nav-health"
         case "record.circle": return "record"
@@ -150,6 +157,7 @@ struct ContentView: View {
         case "tv": return Color(red: 130/255, green: 181/255, blue: 250/255)
         case "star": return Color(red: 250/255, green: 192/255, blue: 81/255)
         case "calendar": return Color(red: 130/255, green: 193/255, blue: 245/255)
+        case "square.grid.2x2", "globe": return rgb(0x82b5fa)
         case "rectangle.stack": return Color(red: 148/255, green: 175/255, blue: 251/255)
         case "waveform.path.ecg": return Color(red: 105/255, green: 220/255, blue: 172/255)
         case "record.circle": return Color(red: 236/255, green: 102/255, blue: 117/255)
@@ -170,7 +178,7 @@ struct ContentView: View {
                     if let count = count { Text("\(count)").font(.system(size: 10, weight: .semibold)).monospacedDigit() }
                 }
             }.frame(maxWidth: .infinity, alignment: navigationCollapsed ? .center : .leading)
-                .padding(.horizontal, navigationCollapsed ? 0 : 8).frame(height: 42)
+                .padding(.horizontal, navigationCollapsed ? 0 : 8).frame(height: compactDensity ? 36 : 42)
                 .foregroundStyle(active ? accent : Color.primary)
                 .background(active ? accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9))
                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(active ? accent.opacity(0.5) : .clear))
@@ -179,7 +187,7 @@ struct ContentView: View {
     }
 
     private var navigationRail: some View {
-        VStack(spacing: 7) {
+        VStack(spacing: compactDensity ? 4 : 7) {
             HStack(spacing: 8) {
                 if !navigationCollapsed {
                     Image(systemName: "tv.inset.filled").foregroundStyle(.white)
@@ -326,7 +334,7 @@ struct ContentView: View {
                 }
                 if selected { Image(systemName: "waveform").foregroundStyle(accent).font(.caption) }
             }
-            .padding(.horizontal, 9).padding(.vertical, 7)
+            .padding(.horizontal, 9).padding(.vertical, compactDensity ? 3 : 7)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(selected ? accent.opacity(0.18) : control.opacity(0.52), in: RoundedRectangle(cornerRadius: 9))
             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(selected ? accent.opacity(0.8) : .clear))
@@ -392,7 +400,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.11 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.12 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -664,7 +672,7 @@ struct ContentView: View {
                     .frame(width: compact ? 34 : 46, height: compact ? 29 : 40)
                     .background(surface, in: RoundedRectangle(cornerRadius: 8))
                 Text(channel.name).font(.system(size: compact ? 10 : 11, weight: .semibold)).lineLimit(1)
-            }.padding(5).frame(maxWidth: .infinity, minHeight: compact ? 76 : 98)
+            }.padding(5).frame(maxWidth: .infinity, minHeight: (compact || compactDensity) ? 76 : 98)
                 .background(selected ? accent.opacity(0.18) : control, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? accent : edge))
                 .overlay(alignment: .bottomTrailing) {
@@ -766,6 +774,18 @@ struct ContentView: View {
             Picker("Giao diện", selection: $model.appearance) {
                 ForEach(RustAppearance.allCases, id: \.rawValue) { mode in Text(mode.label).tag(mode) }
             }.onChange(of: model.appearance) { _ in model.persist() }
+            Picker("Mật độ giao diện", selection: $densityRaw) {
+                ForEach(RustDensity.allCases, id: \.rawValue) { density in Text(density.label).tag(density.rawValue) }
+            }
+            Toggle("Màu nhấn tùy chỉnh", isOn: $accentCustom)
+            HStack {
+                RoundedRectangle(cornerRadius: 6).fill(accent).frame(width: 28, height: 28)
+                TextField("#RRGGBB", text: $accentDraft).textFieldStyle(.roundedBorder).frame(width: 110)
+                Button("Áp dụng") { accentHex = accentDraft.lowercased(); accentCustom = true }
+                    .disabled(RustAccent.parse(accentDraft) == nil)
+                Button("Mặc định") { accentCustom = false; accentHex = "#bc7cff"; accentDraft = accentHex }
+            }
+            Text("Màu dạng #RRGGBB; lựa chọn được lưu khi khởi động lại.").font(.caption).foregroundStyle(.secondary)
             Toggle("Tự phát lại kênh gần nhất", isOn: $model.resumeOnLaunch).onChange(of: model.resumeOnLaunch) { _ in model.persist() }
             HStack { Button("Sao lưu Swift") { model.saveBackup() }; Button("Khôi phục Rust / Swift") { model.restoreBackup() } }
             Text("Ứng dụng dùng AVPlayer trên macOS. HLS/MP4 thông dụng phát native. Codec tương thích và Timeshift sử dụng FFmpeg nếu đã cài. DRM, Cast và AI live chưa hoàn chỉnh.")
@@ -773,7 +793,7 @@ struct ContentView: View {
             Text("Không khóa màn hình khi video thực sự phát. Khi dừng/tạm dừng, máy quay lại cài đặt sleep bình thường.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack { Spacer(); Button("Đóng") { showSettings = false } }
-        }.padding(25).frame(width: 520)
+        }.padding(25).frame(width: 520).onAppear { accentDraft = accentHex }
     }
 }
 

@@ -87,3 +87,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 - Native Network.framework loopback HLS session, bounded rolling 1–32 minute FFmpeg stream copy, low-resource H.264/AAC compatibility fallback, controls and status in existing player. Direct original-source restoration; no second player. AVPlayer external playback enabled, AirPlay hardware unverified. 54 distinct core checks configured. Actual relay playback, cleanup, screenshots and GUI QA pending. AI, Supabase, Google Cast, MultiView, generic proxy and remaining UI parity are not complete.
 
 - 0.11 MultiView increment: four independent AVPlayer tiles with per-tile selection/play/stop, hover-only audio and cleanup when closing or inactive. Source implemented; no actual 4-stream performance or GUI evidence yet.
+
+## 0.12 — appearance and navigation corrections (source only)
+- Custom hex accent, reset/default, persisted Compact/Comfort density affecting sidebar and channel rows/cards; correct MultiView and Discovery SVG mapping. Four new core tests (58 total); native CI and actual settings screenshot pending. Full style presets, AI, cloud, Cast and end-to-end GUI parity remain incomplete.

@@ -32,3 +32,31 @@ public enum RecentChannelHistory {
         return history.compactMap { id in seen.insert(id).inserted ? byID[id] : nil }
     }
 }
+
+ // Rust renderer/theme-boot.js and ui-style.js: strict #RRGGBB, opt-in custom accent.
+public enum RustAccent {
+    public static let stock: UInt32 = 0xbc7cff
+    public static func parse(_ value: String) -> UInt32? {
+        let bytes = Array(value.utf8)
+        guard bytes.count == 7, bytes[0] == 35,
+              bytes.dropFirst().allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }) else { return nil }
+        return UInt32(value.dropFirst(), radix: 16)
+    }
+    public static func resolved(custom: Bool, value: String) -> UInt32 {
+        custom ? (parse(value) ?? stock) : stock
+    }
+    public static func foreground(for rgb: UInt32) -> UInt32 {
+        let weights = [0.2126, 0.7152, 0.0722]
+        let channels = [16, 8, 0].map { Double((rgb >> $0) & 255) / 255 }
+        let luminance = zip(channels, weights).reduce(0.0) { total, pair in
+            let c = pair.0
+            return total + pair.1 * (c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4))
+        }
+        return luminance > 0.35 ? 0x111827 : 0xffffff
+    }
+}
+public enum RustDensity: String, CaseIterable {
+    case compact, comfort
+    public init(saved: String) { self = Self(rawValue: saved) ?? .comfort }
+    public var label: String { self == .compact ? "Compact · Nhiều nội dung" : "Comfort · Dễ nhìn" }
+}

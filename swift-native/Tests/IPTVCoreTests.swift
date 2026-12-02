@@ -371,4 +371,24 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertFalse(RelayPolicy.validSource("file:///etc/passwd"))
     }
 
+
+    func test55RustAccentStrictHex() {
+        XCTAssertEqual(RustAccent.parse("#Ab12Ff"), 0xab12ff)
+        for invalid in ["#abc", "bc7cff", "#GG1234", "#1234567", "#１２３４５６", " #123456"] {
+            XCTAssertNil(RustAccent.parse(invalid))
+        }
+    }
+    func test56RustAccentOptInAndFallback() {
+        XCTAssertEqual(RustAccent.resolved(custom: false, value: "#123456"), RustAccent.stock)
+        XCTAssertEqual(RustAccent.resolved(custom: true, value: "#123456"), 0x123456)
+        XCTAssertEqual(RustAccent.resolved(custom: true, value: "invalid"), RustAccent.stock)
+    }
+    func test57RustAccentContrast() {
+        XCTAssertEqual(RustAccent.foreground(for: 0xffffff), 0x111827)
+        XCTAssertEqual(RustAccent.foreground(for: 0x000000), 0xffffff)
+    }
+    func test58RustDensitySavedFallback() {
+        XCTAssertEqual(RustDensity(saved: "compact"), .compact)
+        XCTAssertEqual(RustDensity(saved: "invalid"), .comfort)
+    }
 }
