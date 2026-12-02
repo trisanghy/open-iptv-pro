@@ -4,6 +4,52 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46804095091 — Build native và bằng chứng giao diện
+
+2026-12-02T03:46:34.366371+00:00 · **Build success · công bố skipped**
+
+[Commit 2a72c2d3](https://github.com/trisanghy/open-iptv-pro/commit/2a72c2d3b1d8611d483fcd2071528c491b7284f9) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46804095091) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46804095091-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 2a72c2d3b1d8 · 2026-12-02T03:46:10Z](screenshots/46804095091-1/home-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
+## 0.11 — Port rolling Timeshift, codec tương thích và MultiView
+
+2026-12-02T03:44:56Z · **Đã push mã nguồn · chưa xác minh build tích hợp**
+
+[Commit 5cf37bce](https://github.com/trisanghy/open-iptv-pro/commit/5cf37bce7ca58ad5e0254d30b69b3dc1227d8137) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46804833669)
+
+**Thay đổi**
+
+- Port recordings.rs, compat.rs và stream.rs: FFmpeg rolling HLS 1–32 phút, H.264/AAC, token loopback, kiểm soát phiên.
+- Tích hợp vào player gốc, trả về nguồn gốc khi có lỗi, lưu số phút Timeshift.
+- Port MultiView 4 kênh từ renderer/advanced.js; âm thanh chỉ ô đang hover, dừng khi đóng.
+- 54 ca XCTest đã cấu hình; thêm 3 ca kiểm tra chính sách relay.
+
+**Kiểm thử**
+
+- Chưa xác minh build cuối 0.11, playback FFmpeg hoặc 4 luồng thật.
+
+**Còn thiếu**
+
+- FFmpeg ngoài, chưa có generic proxy, byte range, AI, Supabase, Google Cast, parity UI đầy đủ.
+- Chưa có ảnh mới đúng SHA này.
+
+*CI sẽ ghi ảnh đúng revision nếu chụp thành công.*
+
 ## CI 46802669027 — Build native và bằng chứng giao diện
 
 2026-12-02T03:40:59.589089+00:00 · **Build success · công bố skipped**
