@@ -6,6 +6,27 @@ Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa
 
 ## CI 46713492157 — Build native và bằng chứng giao diện
 
+2026-12-02T02:41:12.875604+00:00 · **Build success · công bố skipped · thiếu bằng chứng**
+
+[Commit 4e6954b2](https://github.com/trisanghy/open-iptv-pro/commit/4e6954b26cd986a70f82de59c31e82254bd1883d) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46713492157) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46713492157-2/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+- Không đánh dấu vòng hoàn tất nếu thiếu ảnh thật hoặc DMG đúng commit.
+
+*Không có ảnh cửa sổ thật hợp lệ (WindowServer và nội dung NSWindow đều thất bại).*
+
+## CI 46713492157 — Build native và bằng chứng giao diện
+
 2026-12-01T18:38:48.702362+00:00 · **Build success · công bố skipped · thiếu bằng chứng**
 
 [Commit 4e6954b2](https://github.com/trisanghy/open-iptv-pro/commit/4e6954b26cd986a70f82de59c31e82254bd1883d) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46713492157) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46713492157-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
