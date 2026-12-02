@@ -550,7 +550,7 @@ if 'web-channel-search.js?' not in html:
     match=re.search(r'<script src="app\.js\?v=[^"]+"></script>',html)
     if match is None:sys.exit('Shared Web search must load before app.js')
     html=html[:match.start()]+search_tag+html[match.start():]
-ai_tag='<script src="web-channel-intelligence.js?v=unified-channel-hub-20261130o"></script>'
+ai_tag='<script src="web-channel-intelligence.js?v=logo-failover-20261130aq"></script>'
 if 'web-channel-intelligence.js?' not in html:
     if html.count(hub_js)!=1:sys.exit('AI model must load after TV hub')
     html=html.replace(hub_js,hub_js+ai_tag,1)
