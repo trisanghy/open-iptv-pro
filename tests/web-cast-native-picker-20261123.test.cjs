@@ -16,5 +16,5 @@ test('Main Cast prefers native SDK on desktop Chrome with 3-tab fallback',()=>{
  assert.match(v2,/if\(directPicker\)launchCastPicker\(\)/);
  assert.match(v2,/if\(b\.dataset\.cxMode==='cast'\)launchCastPicker\(\)/);
  assert.match(v2,/setMode\(directPicker\?'cast':'pair'\)/);
- assert.match(html,/web-cast-v2\.js\?v=cast-native-picker-20261123c/);
+ assert.match(html,/web-start-cast-20261130ae\.js/);assert.ok(read('web-start-cast-20261130ae.js').includes(v2.trim()));
 });

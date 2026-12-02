@@ -6,7 +6,7 @@ const html=read('index.html'),app=read('app.js'),builder=read('web-online/prepar
 test('Web lazily loads same-origin decoders before first demand',()=>{
  const loader=read('web-playback-libs.js'),bundle=read('web-start-controls-20261130ad.js');
  assert.match(html,/src="web-start-controls-20261130ad\.js"/);
- assert.ok(html.indexOf('web-start-controls-20261130ad.js')<html.indexOf('app.js?v='));
+ assert.ok(html.indexOf('web-start-controls-20261130ad.js')<html.indexOf('src="app.js?v='));
  assert.ok(bundle.includes(loader.trim()),'published bundle must include the actual loader');
  for(const file of ['hls.min.js','dash.all.min.js','mpegts.min.js']){assert.ok(read(file).length>1000);assert.ok(loader.includes(file));assert.ok(!html.includes('src="'+file+'"'),'decoder must not block startup');}
  assert.match(app,/OpenIPTVPlaybackLibs\.load\('hls'\)/);

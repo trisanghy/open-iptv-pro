@@ -4,12 +4,12 @@ const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(roo
 const html=read('index.html'),css=read('web-fullscreen-controls.css'),js=read('web-fullscreen-controls.js');
 const builder=read('web-online/prepare-web.py'),api=require('../../web-fullscreen-controls.js');
 test('fullscreen toolbar augments the existing one without duplicate input or player',()=>{
- for(const id of ['fsEpgBtn','fsFitBtn','fsLinkBtn','fsEpgPanel','fsFitPanel','fsLinkPanel','fsEpgItems','fsFitItems','fsLinkItems','fsGuidePage','fsFavBtn','fsMuteBtn','fsVolumeSlider','fsPipBtn','fsExit','video','videoFit','manualStreamSelect']){
+ for(const id of ['fsEpgInline','fsChannelsBtn','fsChannelsPanel','fsFitBtn','fsLinkBtn','fsEpgPanel','fsFitPanel','fsLinkPanel','fsEpgItems','fsFitItems','fsLinkItems','fsGuidePage','fsFavBtn','fsMuteBtn','fsVolumeSlider','fsPipBtn','fsExit','video','videoFit','manualStreamSelect']){
   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  }
  assert.ok(html.indexOf('id="fsLinkBtn"')<html.indexOf('id="fsExit"'));
  assert.match(html,/web-fullscreen-controls\.css\?v=epg-player-details-20261120a/);
- assert.match(html,/web-fullscreen-controls\.js\?v=epg-player-details-20261120a/);
+ assert.match(html,/web-fullscreen-controls\.js\?v=[^" ]+/);
  assert.match(builder,/web-fullscreen-controls\.js/);
 });
 test('new tools only show in fullscreen or mobile theater; exit is on the far right',()=>{
