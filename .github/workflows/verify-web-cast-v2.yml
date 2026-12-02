@@ -55,7 +55,8 @@ jobs:
           node --check cast-ui.js
           test -s tv.html
           test -s web-cast-v2.css
-          grep -Fq 'web-cast-icons.js?v=dual-links-20261122a' index.html
+          grep -Fq 'web-start-cast-20261130ae.js' index.html
+          grep -Fq '/* web-cast-icons.js ' web-start-cast-20261130ae.js
           grep -Fq 'web-cast-icons.js?v=dual-links-20261122a' tv.html
       - name: Test real encrypted TV pairing with mocked Realtime channels
         run: |
