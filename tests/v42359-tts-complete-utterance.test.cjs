@@ -92,9 +92,9 @@ test('v4.23.67: actual Electron UI waits for natural ended, TTS never restores t
  assert.match(ui,/audio\.addEventListener\('ended'/);
  assert.match(ui,/speechQueue\.enqueue\(payload\)/);
  assert.match(ui,/speechQueue\.setEnabled\(enabled\)/);
- assert.match(ui,/if\(!e\.translated\)return/);
- assert.match(ui,/maxPendingAgeMs:14000/);
- assert.match(ui,/maxSynthAgeMs:12000/);
+ assert.match(ui,/if\(!direct&&!e\.translated\)return/);
+ assert.match(ui,/maxPendingAgeMs:60000/);
+ assert.match(ui,/maxSynthAgeMs:60000/);
  assert.match(ui,/applyDuck\(\)/);
  assert.match(ui,/applySpeechRate\(audio\)/);
  assert.doesNotMatch(ui,/resetPlayback\(false\)/);

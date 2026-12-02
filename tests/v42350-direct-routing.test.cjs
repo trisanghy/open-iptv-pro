@@ -14,7 +14,7 @@ test('v4.23.60: Whisper detects original language and direct routing bypasses id
 });
 test('v4.23.60: repeats suppressed in both caption service and TTS queue',()=>{
  const cap=read('src/live-caption-service.cjs'),tts=read('renderer/local-tts-v42344.js');
- assert.match(cap,/key===s.lastKey&&now-s.lastEmittedAt<60000/);
+ assert.match(cap,/key===s.lastKey&&now-s.lastEmittedAt<12000/);
  assert.match(tts,/const recentLines=new Map\(\)/);
  assert.match(tts,/now-earlier<60000/);
  assert.match(tts,/rememberOnce\(e.utteranceKey\|\|text\)/);
@@ -33,7 +33,7 @@ test('v4.23.60: original audio ducking persists while TTS is enabled',()=>{
 });
 test('v4.23.60: caption and voice source language independent of English intermediate',()=>{
  const tts=read('renderer/local-tts-v42344.js'),svc=read('src/local-tts-service.cjs');
- assert.match(tts,/const sourceLanguage=sameLanguage\?target\.value/);
+ assert.match(tts,/const sourceLanguage=direct\?rawLanguage:\(sameLanguage\?target\.value/);
  assert.match(tts,/alreadyTranslated:sourceLanguage===target\.value/);
  assert.match(svc,/sourceLanguage!==lang/);
  assert.match(svc,/translateText\(input,lang,sourceLanguage\)/);

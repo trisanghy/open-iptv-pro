@@ -373,11 +373,12 @@
    }
   }
 
+  // Raw/interim recognition must not advance the speech sequence. Otherwise
+  // an earlier completed translation is lost when recognition runs ahead.
+  if(!direct&&!e.translated)return;
   const number=Number(e.sequence)||0;
   if(number&&number<lastCaptionSeq)return;
   if(number)lastCaptionSeq=Math.max(number,lastCaptionSeq);
-  // Raw/interim recognition stays internal and NEVER cancels audible TTS.
-  if(!direct&&!e.translated)return;
   // If spoken and subtitle languages match, the UI text is ALREADY translated:
   // synthesize it directly without another Argos/MLX pass. If they differ,
   // translate once into the requested voice language (prefer English pivot

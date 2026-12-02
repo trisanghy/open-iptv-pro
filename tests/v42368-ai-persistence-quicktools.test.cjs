@@ -62,11 +62,14 @@ test('Disabling all AI switches persists OFF across restarts',()=>{
  assert.deepEqual(next.get(),{caption:false,translate:false,tts:false});
  next.dispose();
 });
-test('TTS remembered as ON guarantees Translate, without forcing original Caption ON',()=>{
+test('Orphaned TTS enables source Caption; explicit translation-only mode is preserved',()=>{
  const key=preferences.KEY;
  const ui=harness({[key]:JSON.stringify({caption:false,translate:false,tts:true})});
  const pref=preferences.createController({doc:ui.doc,storage:ui.storage});
- assert.deepEqual(pref.get(),{caption:false,translate:true,tts:true});
+ assert.deepEqual(pref.get(),{caption:true,translate:false,tts:true});
+ const translated=harness({[key]:JSON.stringify({caption:false,translate:true,tts:true})});
+ const explicit=preferences.createController({doc:translated.doc,storage:translated.storage});
+ assert.deepEqual(explicit.get(),{caption:false,translate:true,tts:true});explicit.dispose();
  pref.dispose();
 });
 test('Invalid or stale AI preferences fail safely without enabling unwanted toggles',()=>{

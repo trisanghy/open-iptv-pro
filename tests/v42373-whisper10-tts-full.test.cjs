@@ -8,7 +8,7 @@ test('Whisper Electron records continuous complete 10s WAV windows, threads rema
  assert.match(recorder,/chunkSeconds=10/);
  assert.match(recorder,/Math\.min\(10,Math\.round\(chunkSeconds\)\)/);
  assert.match(service,/chunkSeconds:10/);
- assert.match(service,/Thu âm liên tục · nhận diện mỗi khoảng 10 giây/);
+ assert.match(service,/tự chuyển thu âm liên tục 10 giây/);assert.match(service,/createVoiceBoundaryCapture\(/);
  assert.match(service,/'-t','10',wav\]/);
  assert.match(service,/const args=\['-m',md,'-f',wav,'-l','auto','-nt','-t','4'\]/);
  assert.match(service,/runContinuous\(s,getFFmpeg\(\),bin\(\),model\(\)\)/);
@@ -43,12 +43,12 @@ test('full current subtitle plays ALL WAV chunks even with a newer pending subti
  assert.deepEqual(synthesized,['second','third']);
  assert.equal(ended,1);
 });
-test('new text replaces only pending work; stop and pause still cancel speech',()=>{
+test('bounded speech queues preserve complete speech; stop and pause still cancel speech',()=>{
  const queue=read('renderer/tts-utterance-queue-v42359.js');
  const tts=read('renderer/local-tts-v42344.js');
  assert.match(queue,/pending=\{payload,createdAt:now\(\),serial:\+\+serial\}/);
- assert.match(tts,/maxPendingAgeMs:14000/);
- assert.match(tts,/maxSynthAgeMs:12000/);
+ assert.match(tts,/queuePolicy:'fifo'/);assert.match(tts,/maxPendingAgeMs:60000/);
+ assert.match(tts,/maxSynthAgeMs:60000/);
  assert.match(tts,/resetPlayback\(\);speechQueue\.setPaused\(true\);restore\(\)/);
  assert.match(tts,/audio\.addEventListener\('ended'/);
  assert.doesNotMatch(tts,/speechQueue\.status\(\)\.pending\)break/);

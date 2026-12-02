@@ -51,7 +51,7 @@ test('v4.23.67: all successive 10s windows stay in sequence without lost chunks'
 test('v4.23.67: Whisper gets 10s recordings; -t 4 remains thread count not chunk time',()=>{
  const service=read('src/live-caption-service.cjs');
  assert.match(service,/ffmpeg:ff,url:s\.url,dir:temp,spawnProc,chunkSeconds:10/);
- assert.match(service,/Thu âm liên tục · nhận diện mỗi khoảng 10 giây/);
+ assert.match(service,/tự chuyển thu âm liên tục 10 giây/);assert.match(service,/createVoiceBoundaryCapture\(/);
  assert.match(service,/const args=\['-m',md,'-f',wav,'-l','auto','-nt','-t','4'\]/);
  assert.match(service,/conversion=conversion\.catch\(\(\)=>\{\}\)\.then\(work\)/);
  assert.match(service,/runContinuous\(s,getFFmpeg\(\),bin\(\),model\(\)\)/);

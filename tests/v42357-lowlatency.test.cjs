@@ -46,7 +46,9 @@ test('v4.23.60: recognizer displays source text immediately and translate runs i
  assert.match(s,/s\.latestRecognized=serial/);
  assert.match(s,/translated:false,language:/);
  assert.match(s,/conversion=conversion\.catch\(\(\)=>\{\}\)\.then\(work\)/);
- assert.match(s,/serial!==s\.latestRecognized/);
+ assert.doesNotMatch(s,/serial!==s\.latestRecognized/); // Preserve ordered final phrases rather than dropping them.
+ assert.match(s,/if\(current!==s\)return/);
+ assert.match(s,/sequence:serial,utteranceKey:key/);
  assert.match(s,/runContinuous\(s,getFFmpeg\(\),bin\(\),model\(\)\)/);
  assert.doesNotMatch(s,/Promise\.resolve\(\)\.then\(\(\)=>run\(s,getFFmpeg\(\),bin\(\),model\(\)\)\)/);
  assert.match(s,/c\.capture\?\.stop\(\)/);
@@ -81,13 +83,15 @@ test('v4.23.60: VieNeu uses a persistent child and never reloads weights per sub
  session.shutdown();
  assert.equal(kills,1);
 });
-test('v4.23.57: latest pending subtitle wins without interrupting audible speech',()=>{
+test('v4.23.57: bounded FIFO keeps completed phrases without interrupting audible speech',()=>{
  const ui=read('renderer/local-tts-v42344.js');
  assert.match(ui,/lastCaptionSeq=0/);
  assert.match(ui,/number&&number<lastCaptionSeq/);
  assert.match(ui,/speechQueue\.enqueue\(payload\)/);
  assert.match(ui,/window\.OpenIPTVSpeechQueue\.createSpeechQueue/);
- assert.match(ui,/if\(!e\.translated\)return/);
+ assert.match(ui,/if\(!direct&&!e\.translated\)return/);
+ assert.ok(ui.indexOf('if(!direct&&!e.translated)return')<ui.indexOf('if(number)lastCaptionSeq=Math.max'));
+ assert.match(ui,/queuePolicy:'fifo'/);
  assert.doesNotMatch(ui,/resetPlayback\(false\)/);
  assert.doesNotMatch(ui,/void speak\(payload\)/);
  assert.match(ui,/audio\.addEventListener\('ended'/);
