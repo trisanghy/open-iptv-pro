@@ -4,6 +4,51 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46797471261 — Build native và bằng chứng giao diện
+
+2026-12-02T02:48:15.468330+00:00 · **Build success · công bố skipped · thiếu bằng chứng**
+
+[Commit de41396d](https://github.com/trisanghy/open-iptv-pro/commit/de41396d7d8ef84705c7c3cae23c78e7fa385e52) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46797471261) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46797471261-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+- Không đánh dấu vòng hoàn tất nếu thiếu ảnh thật hoặc DMG đúng commit.
+
+*Không có ảnh cửa sổ thật hợp lệ (WindowServer và nội dung NSWindow đều thất bại).*
+
+## 0.8 — Port giao diện chọn kênh và chế độ hiển thị Rust
+
+2026-12-02T02:48:00Z · **Đã push mã nguồn · chưa xác minh build**
+
+[Commit de41396d](https://github.com/trisanghy/open-iptv-pro/commit/de41396d7d8ef84705c7c3cae23c78e7fa385e52) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos)
+
+**Thay đổi**
+
+- Bốn chế độ hiển thị Light/Dark/AMOLED/Auto theo Rust; lưu lựa chọn.
+- Trình duyệt kênh: tab Chọn kênh/Yêu thích/Xem gần đây, chip nhóm, phân trang 10, sắp xếp, lưới/danh sách, hai thẻ tổng hợp.
+- Lưu lịch sử kênh, lọc nguồn tắt; thêm 3 XCTest (43 ca).
+- Bổ sung metadata runner và kiểm tra file trước khi giải mã PNG; chặn cập nhật latest nếu chưa duyệt QA thực tế.
+
+**Kiểm thử**
+
+- Đã xác minh 43 hàm test trong mã nguồn; chưa chạy XCTest native hoặc QA GUI cho 0.8.
+
+**Còn thiếu**
+
+- Ảnh 0.7 attempt 2 không hợp lệ. Chưa có ảnh/DMG 0.8.
+- Chưa đạt 20 vòng QA thực tế, pixel parity, AI, Cast, Supabase và các backend nâng cao.
+
+*Chưa có ảnh thật đúng revision 0.8.*
+
 ## CI 46713492157 — Build native và bằng chứng giao diện
 
 2026-12-02T02:41:12.875604+00:00 · **Build success · công bố skipped · thiếu bằng chứng**

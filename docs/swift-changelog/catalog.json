@@ -1,6 +1,56 @@
 [
   {
     "kind": "build",
+    "version": "CI 46797471261",
+    "date": "2026-12-02T02:48:15.468330+00:00",
+    "sha": "de41396d7d8ef84705c7c3cae23c78e7fa385e52",
+    "title": "Build native và bằng chứng giao diện",
+    "status": "Build success · công bố skipped · thiếu bằng chứng",
+    "changes": [
+      "Bản ghi bất biến theo workflow run và attempt."
+    ],
+    "tests": [
+      "Native job: success; bước công bố: skipped."
+    ],
+    "gaps": [
+      "Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.",
+      "Không đánh dấu vòng hoàn tất nếu thiếu ảnh thật hoặc DMG đúng commit."
+    ],
+    "images": [],
+    "imageNote": "Không có ảnh cửa sổ thật hợp lệ (WindowServer và nội dung NSWindow đều thất bại).",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46797471261",
+    "dmg": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46797471261-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg",
+    "dmgSha256": "bc3bee2d986e79725d22f6c1f3c057043f47ae52f30643a60d24a624b9a9ad07",
+    "checksum": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46797471261-1/SHA256SUMS-SWIFT.txt",
+    "qa": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46797471261-1/QA20-ROUNDS.tsv",
+    "complete": false
+  },
+  {
+    "kind": "round",
+    "version": "0.8",
+    "date": "2026-12-02T02:48:00Z",
+    "sha": "de41396d7d8ef84705c7c3cae23c78e7fa385e52",
+    "title": "Port giao diện chọn kênh và chế độ hiển thị Rust",
+    "status": "Đã push mã nguồn · chưa xác minh build",
+    "changes": [
+      "Bốn chế độ hiển thị Light/Dark/AMOLED/Auto theo Rust; lưu lựa chọn.",
+      "Trình duyệt kênh: tab Chọn kênh/Yêu thích/Xem gần đây, chip nhóm, phân trang 10, sắp xếp, lưới/danh sách, hai thẻ tổng hợp.",
+      "Lưu lịch sử kênh, lọc nguồn tắt; thêm 3 XCTest (43 ca).",
+      "Bổ sung metadata runner và kiểm tra file trước khi giải mã PNG; chặn cập nhật latest nếu chưa duyệt QA thực tế."
+    ],
+    "tests": [
+      "Đã xác minh 43 hàm test trong mã nguồn; chưa chạy XCTest native hoặc QA GUI cho 0.8."
+    ],
+    "gaps": [
+      "Ảnh 0.7 attempt 2 không hợp lệ. Chưa có ảnh/DMG 0.8.",
+      "Chưa đạt 20 vòng QA thực tế, pixel parity, AI, Cast, Supabase và các backend nâng cao."
+    ],
+    "images": [],
+    "imageNote": "Chưa có ảnh thật đúng revision 0.8.",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos"
+  },
+  {
+    "kind": "build",
     "version": "CI 46713492157",
     "date": "2026-12-02T02:41:12.875604+00:00",
     "sha": "4e6954b26cd986a70f82de59c31e82254bd1883d",
