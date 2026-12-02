@@ -339,16 +339,7 @@
    },400);
    root.OpenIPTVPiPDebug={version,snapshot:()=>({version,userAgent:root.navigator?.userAgent,...state(),records:records.slice()}),restore:()=>{manual=false;returnUntil=Date.now()+5000;restore('debug');}};
    log('installed');
-   if(new URLSearchParams(root.location?.search||'').has('pipdiag')){
-    const panel=doc.createElement('button');
-    panel.type='button';panel.textContent='PiP debug · 20261202d · Copy log';
-    panel.style.cssText='position:fixed;bottom:52px;right:12px;z-index:2147483647;background:#18232f;color:white;border:1px solid #758397;padding:10px;border-radius:8px;cursor:pointer';
-    panel.addEventListener('click',async()=>{
-     const report=JSON.stringify(root.OpenIPTVPiPDebug.snapshot(),null,2);
-     try{await root.navigator.clipboard.writeText(report);panel.textContent='PiP log copied';}catch{root.prompt?.('Copy PiP log',report);}
-    });
-    doc.body?.append(panel);
-   }
+
   }
   const v=video();
   if(v){
