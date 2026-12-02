@@ -31,7 +31,7 @@ test('full EPG access, favorites and channel carousel remain present',()=>{
  for(const id of ['page-epg','openGuideBtn','epgCurrent','favCurrentBtn','themeChannelStrip']){
   assert.ok(html.includes('id="'+id+'"'),id);
  }
- assert.ok(html.includes('web-tv-wide.css?v=tv-wide-responsive-fill-20261119a'));
+ assert.ok(html.includes('web-tv-wide.css?v=video-fit-20261130k'));
  assert.equal((html.match(/id="themeGuidePanel"/g)||[]).length,1);
 });
 
@@ -44,7 +44,7 @@ test('desktop player fills its entire available width without distorting stream 
  assert.match(rule[1],/aspect-ratio:var\(--iptv-video-ratio,16 \/ 9\)!important/);
  assert.match(rule[1],/margin-inline:0!important/);
  assert.doesNotMatch(rule[1],/height-cap|clamp\(|min\(100%/);
- assert.ok(html.indexOf('video-aspect-v42337.css')<html.indexOf('web-tv-wide.css?v=tv-wide-responsive-fill-20261119a'));
+ assert.ok(html.indexOf('video-aspect-v42337.css')<html.indexOf('web-tv-wide.css?v=video-fit-20261130k'));
  assert.match(builder,/tv-wide-responsive-fill-20261119a/);
  assert.doesNotMatch(rule[0],/object-fit|:fullscreen\s*\{/);
 });

@@ -26,6 +26,27 @@ concurrency:
   # Supersede obsolete builds when the Web branch receives rapid successive pushes.
   cancel-in-progress: true
 jobs:
+  audit-all-web-tests:
+    name: Run full Web regression suite (collect all failures)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run all Web regression files without stopping at the first failed file
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p web-audit-artifacts
+          node --test --test-concurrency=2 web-online/tests/*.test.cjs 2>&1 | tee web-audit-artifacts/full-regression.log
+          exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-web-regression-log
+          path: web-audit-artifacts/full-regression.log
   prepare:
     runs-on: ubuntu-latest
     steps:
@@ -92,9 +113,12 @@ jobs:
           assert 'rel="canonical"' in Path('_site/huong-dan.html').read_text(encoding='utf-8')
           print('SEO publishing checks passed')
           PY
-          grep -Fq 'src="source-use-consent-v1.js?v=discovery-web-20261120a"' _site/index.html
-          grep -Fq 'src="web-smart-discovery.js?v=discovery-web-20261120a"' _site/index.html
-          grep -Fq 'src="smart-discovery-ui.js?v=discovery-web-20261120a"' _site/index.html
+          grep -Fq 'src="web-start-controls-20261130ad.js"' _site/index.html
+          grep -Fq '/* source-use-consent-v1.js ' "_site/web-start-controls-20261130ad.js"
+          grep -Fq 'src="web-start-tools-20261130ae.js"' _site/index.html
+          grep -Fq '/* web-smart-discovery.js ' "_site/web-start-tools-20261130ae.js"
+          grep -Fq 'src="web-start-tools-20261130ae.js"' _site/index.html
+          grep -Fq '/* smart-discovery-ui.js ' "_site/web-start-tools-20261130ae.js"
           grep -Fq 'href="source-use-consent-v1.css"' _site/index.html
           # Use content hashes for every offline dictionary on iPhone Safari/Chrome.
           python3 - <<'PY'
@@ -106,7 +130,7 @@ jobs:
               asset=Path('_site')/name
               if not asset.is_file():raise SystemExit('Web language pack missing: '+name)
               digest=hashlib.sha256(asset.read_bytes()).hexdigest()[:16]
-              pattern=r'(<script src=")'+re.escape(name)+r'(?:\?[^"]*)?("></script>)'
+              pattern=r'(<script\b[^>]*\bsrc=")'+re.escape(name)+r'(?:\?[^"]*)?("></script>)'
               text,count=re.subn(pattern,lambda m:m.group(1)+name+'?v='+digest+m.group(2),text,count=1)
               if count!=1:raise SystemExit('Web language script reference missing: '+name)
           page.write_text(text,encoding='utf-8')

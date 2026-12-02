@@ -2,6 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const code=fs.readFileSync(path.join(root,'web-mobile-player.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'web-mobile-player.css'),'utf8');
 const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
