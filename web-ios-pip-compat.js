@@ -133,27 +133,27 @@
   const moreOverlay=()=>doc.getElementById?.('iptvMobileMoreOverlay');
   const moreOpen=()=>moreOverlay()?.hidden===false;
   const moreClosing=()=>moreOverlay()?.dataset?.motion==='closing';
-  const inPiP=v=>!!v&&(doc.pictureInPictureElement===v||v.webkitPresentationMode==='picture-in-picture');
+  const inPiP=v=>!!doc.pictureInPictureElement||!!v&&v.webkitPresentationMode==='picture-in-picture';
   const onTV=()=>page()==='tv'&&!moreOpen()&&doc.visibilityState!=='hidden';
   const foreground=()=>doc.visibilityState!=='hidden'&&(typeof doc.hasFocus!=='function'||doc.hasFocus());
   let pending=null,routeIntent=null,resumeWhenBack=false,resumeTimer=null,routeEpoch=0;
-  let browserAway=false,autoBrowserPiP=false,restoreTimers=[];
+  let browserAway=false,autoBrowserPiP=false,manualPiP=false,restoreTimers=[],exitPending=null,returnedAt=0;
   function cancelRestore(){for(const timer of restoreTimers)root.clearTimeout?.(timer);restoreTimers=[];}
-  function restoreForeground(){
-   if(!foreground()||!onTV())return;
-   if(!browserAway&&!autoBrowserPiP&&routeIntent!=='background')return;
-   browserAway=false;
+  function restoreForeground(force=false){
+   if(doc.visibilityState==='hidden'||!onTV()||(!force&&!foreground()))return;
+   if(manualPiP&&!browserAway&&!force)return;
+   browserAway=false;manualPiP=false;returnedAt=Date.now();
    setRouteIntent('tv');
    returnToTV();
    cancelRestore();
-   // Native PiP entry/exit can finish after focus or visibility changes.
-   for(const delay of [100,350,800]){
+   // Check the browser's actual PiP state, even if its entry event arrives late.
+   for(const delay of [80,250,600,1200,2200]){
     if(typeof root.setTimeout==='function')restoreTimers.push(root.setTimeout(()=>{
-     if(foreground()&&onTV()&&routeIntent==='tv'&&(autoBrowserPiP||pending||resumeWhenBack))returnToTV();
+     if(doc.visibilityState!=='hidden'&&onTV()&&!browserAway&&!manualPiP&&routeIntent==='tv'&&(inPiP(video())||pending||resumeWhenBack))returnToTV();
     },delay));
    }
   }
-  function markAway(){browserAway=true;cancelRestore();setRouteIntent('background');}
+  function markAway(){browserAway=true;manualPiP=false;returnedAt=0;cancelRestore();setRouteIntent('background');}
   function setRouteIntent(next){
    if(routeIntent===next)return;
    routeIntent=next;routeEpoch++;
@@ -169,8 +169,10 @@
   function closePiP(){
    const v=video();
    try{
-    if(v&&doc.pictureInPictureElement===v&&typeof doc.exitPictureInPicture==='function')
-     return Promise.resolve(doc.exitPictureInPicture()).catch(()=>{});
+    if(doc.pictureInPictureElement&&typeof doc.exitPictureInPicture==='function'){
+     if(!exitPending)exitPending=Promise.resolve(doc.exitPictureInPicture()).catch(()=>{}).finally(()=>{exitPending=null;});
+     return exitPending;
+    }
     if(v?.webkitPresentationMode==='picture-in-picture'&&typeof v.webkitSetPresentationMode==='function')
      v.webkitSetPresentationMode('inline');
    }catch{}
@@ -205,12 +207,13 @@
     if(mode==='webkit'){v.webkitSetPresentationMode('picture-in-picture');return inPiP(v);}
     pending=Promise.resolve(v.requestPictureInPicture()).then(()=>{
      // The user may return to TV before an async PiP request completes.
-     if(routeIntent==='tv'||(browserAction?foreground()&&onTV():onTV()))returnToTV();
+     if(routeIntent==='tv'||(browserAction?(!browserAway&&onTV()):onTV()))returnToTV();
     }).catch(()=>{}).finally(()=>{pending=null;});
     return true;
    }catch{return false;}
   }
   doc.addEventListener('click',event=>{
+   if(event.target?.closest?.('#pipBtn, #fsPipBtn')){manualPiP=!inPiP(video());browserAway=false;cancelRestore();return;}
    const t=event.target?.closest?.('.nav[data-page], [data-mobile-more-page], [data-mobile-more-close], [data-mobile-more-click], #iptvMobileMoreTrigger');
    if(!t)return;
    // Utility actions can return to TV immediately; ordinary sheet closure
@@ -251,7 +254,7 @@
      const v=video();
      if(!v||v.paused||v.ended||root.OpenIPTVBackgroundAudio?.active)return;
      // Ignore a stale browser action delivered after the user returns.
-     if(foreground())return;
+     if(foreground()&&!browserAway)return;
      markAway();
      autoBrowserPiP=true;
      if(!startPiP(true)&&!inPiP(v)&&!pending)autoBrowserPiP=false;
@@ -261,11 +264,16 @@
   }catch{}
   doc.addEventListener('visibilitychange',()=>{
    if(doc.visibilityState==='hidden'){markAway();if(!browserAuto){autoBrowserPiP=true;startPiP();}}
-   else restoreForeground();
+   else restoreForeground(true);
   });
-  root.addEventListener?.('blur',()=>{browserAway=true;cancelRestore();});
-  root.addEventListener?.('focus',restoreForeground);
-  root.addEventListener?.('pageshow',restoreForeground);
+  root.addEventListener?.('blur',()=>{if(!manualPiP){browserAway=true;cancelRestore();}});
+  root.addEventListener?.('focus',()=>restoreForeground());
+  root.addEventListener?.('pageshow',()=>restoreForeground(true));
+  // A real click in the returned page is also proof that the tab is foreground.
+  doc.addEventListener('pointerdown',event=>{
+   if(event.target?.closest?.('#pipBtn, #fsPipBtn'))return;
+   if(!manualPiP&&onTV()&&inPiP(video()))restoreForeground(true);
+  },true);
   const tv=doc.getElementById?.('page-tv');
   if(tv&&typeof root.MutationObserver==='function'){
    const observer=new root.MutationObserver(()=>{
@@ -280,12 +288,12 @@
   const v=video();
   if(v){
    v.addEventListener?.('enterpictureinpicture',()=>{
-    if(autoBrowserPiP&&foreground()&&onTV())restoreForeground();
+    if(!manualPiP&&onTV()&&!browserAway&&(foreground()||Date.now()-returnedAt<3000))restoreForeground(true);
    });
    v.addEventListener?.('leavepictureinpicture',()=>{autoBrowserPiP=false;if(onTV())resume();});
    v.addEventListener?.('webkitpresentationmodechanged',()=>{
     if(v.webkitPresentationMode==='inline'){autoBrowserPiP=false;if(onTV())resume();}
-    else if(autoBrowserPiP&&foreground()&&onTV())restoreForeground();
+    else if(!manualPiP&&onTV()&&!browserAway&&(foreground()||Date.now()-returnedAt<3000))restoreForeground(true);
    });
    try{v.setAttribute?.('autopictureinpicture','');if('autoPictureInPicture' in v)v.autoPictureInPicture=true;}catch{}
   }
