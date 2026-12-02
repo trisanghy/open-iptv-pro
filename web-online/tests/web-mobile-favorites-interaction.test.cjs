@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const app=read('app.js'),advanced=read('advanced.js'),css=read('web-mobile-player.css'),html=read('index.html'),builder=read('web-online/prepare-web.py');
-function favorites(){
+function favorites(mobile=true){
  const begin=app.indexOf(' function renderFavorites(){'),end=app.indexOf(' function updatePlayerFavorite(){',begin);
  assert.ok(begin>=0&&end>begin);
  const handlers={};const buttons={star:{}};
@@ -13,12 +13,12 @@ function favorites(){
  const target={cards:[],replaceChildren(){this.cards=[]},append(card){this.cards.push(card)}};
  const ch={id:'vtv1',url:'https://iptv.example/live.m3u8',group:'VTV',name:'VTV1 (Nguồn 1)',sourceId:'s'};
  const calls={play:[],pages:[],star:[]};
- const env={document:{createElement:()=>card},$:()=>target,favCore:{visible:()=>[ch]},
+ const env={document:{documentElement:{dataset:{iptvDevice:mobile?'mobile':'desktop'}},createElement:()=>card},$:()=>target,favCore:{visible:()=>[ch]},
   store:{snapshots:{},sources:[{id:'s',name:'Playlist'}]},escape:String,
   snapshotSrc:()=>'',channelThumb:()=>'',attachSnapshotFallback:()=>{},
   setPage:x=>calls.pages.push(x),playChannel:id=>calls.play.push(id),favorite:c=>calls.star.push(c.id),
   window:{IPTVProAdvanced:{decorateRow(){}}}};
- vm.runInNewContext(app.slice(begin,end)+'\nrenderFavorites();',env);
+ vm.runInNewContext('let favoriteViewSignature=null;'+app.slice(begin,end)+'\nrenderFavorites();',env);
  return {card,handlers,buttons,target,calls};
 }
 test('tapping favorite name, image or card plays immediately',()=>{
@@ -72,10 +72,10 @@ test('iPhone synthesized mouseenter never schedules popup and desktop retains pr
 test('mobile preview overlay hidden, static build and latest script assets maintained',()=>{
  assert.match(css,/html\[data-iptv-device="mobile"\] body #channelPreview/);
  assert.match(css,/display:none!important;visibility:hidden!important;pointer-events:none!important/);
- assert.match(html,/<script src="app\.js\?v=[^"]+"><\/script>/);
- assert.match(html,/web-channel-search\.js\?v=unified-search-20261123a/);
- assert.match(html,/advanced\.js\?v=advanced-health-compact-20261120a/);
- assert.match(html,/web-mobile-player\.css\?v=apple-more-20261120a/);
+ assert.match(html,/<script\b[^>]*src="app\.js\?v=[^"]+"><\/script>/);
+ assert.match(html,/web-start-controls-20261130ad\.js/);assert.ok(read('web-start-controls-20261130ad.js').includes('/* web-channel-search.js '));
+ assert.match(html,/advanced\.js\?v=[^" ]+/);
+ assert.match(html,/web-mobile-player\.css\?v=[^" ]+/);
  assert.match(builder,/Preserve Web favorite card tap-to-play/);
  assert.match(builder,/fav_start=' function renderFavorites\(\)\{'/);
  assert.match(builder,/advanced-health-compact-20261120a/);

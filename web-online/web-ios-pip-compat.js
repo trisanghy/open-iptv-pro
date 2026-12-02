@@ -123,17 +123,182 @@
 
  // Auto PiP is best-effort: site permissions and a playing source are required.
  // Keep the original video mounted while changing application tabs.
+ function installChromeNative(root){
+  const doc=root.document,video=()=>doc.getElementById('video');
+  const records=[],version='auto-pip-scroll-fallback-20261202j';
+  const tv=()=>doc.getElementById('page-tv')?.classList?.contains('active-page')===true;
+  const visible=()=>doc.visibilityState!=='hidden';
+  let manual=false,leftTab=false,returnEpoch=0,timer=null,disabledTimer=null,internal=false,exiting=false;
+  let frameVisible=true,awayTimer=null,enterPending=false,returnUntil=0,foregroundFocus=doc.hasFocus?.()!==false,mediaSessionRegistered=false;
+  let exitGeneration=0,inlineFloating=false,floatStyles=null,floatVideo=null;
+  const floatCss={position:'fixed',inset:'auto 16px 16px auto',width:'min(360px,40vw)',height:'auto','aspect-ratio':'16 / 9','max-width':'calc(100vw - 32px)','max-height':'42vh','min-width':'0','min-height':'0',margin:'0',padding:'0',border:'1px solid #64748b','border-radius':'12px',background:'#000','object-fit':'contain','box-shadow':'0 10px 35px #0008'};
+  function hideInline(){
+   if(!inlineFloating)return;
+   const v=floatVideo;inlineFloating=false;floatVideo=null;
+   try{v.hidePopover?.();}catch{}
+   v.removeAttribute('popover');
+   for(const [key,value,priority] of floatStyles||[]){if(value)v.style.setProperty(key,value,priority);else v.style.removeProperty(key);}
+   floatStyles=null;log('inline-float-close');
+  }
+  function syncInline(){
+   const v=video();
+   const allowed=visible()&&foregroundFocus&&tv()&&!frameVisible&&!manual&&!doc.fullscreenElement&&!doc.pictureInPictureElement&&!enterPending&&v&&!v.paused&&!v.ended&&v.readyState>=2&&!root.OpenIPTVBackgroundAudio?.active;
+   if(!allowed){hideInline();return;}
+   if(inlineFloating||typeof v.showPopover!=='function'||v.hasAttribute('popover'))return;
+   // Manual popover is in the top layer. Keep the original video node and
+   // observe its stationary parent, so no stream reload or observer loop.
+   floatStyles=Object.keys(floatCss).map(key=>[key,v.style.getPropertyValue(key),v.style.getPropertyPriority(key)]);
+   floatVideo=v;inlineFloating=true;
+   try{v.setAttribute('popover','manual');for(const [key,value] of Object.entries(floatCss))v.style.setProperty(key,value,'important');v.showPopover();log('inline-float-open');}
+   catch(e){hideInline();log('inline-float-error',e);}
+  }
+  const frameShown=()=>visible()&&tv()&&frameVisible&&foregroundFocus;
+  function cancelAway(){if(awayTimer!==null)root.clearTimeout(awayTimer);awayTimer=null;}
+  function requestAuto(reason){
+   const v=video();
+   if(manual||enterPending||doc.pictureInPictureElement||!v||v.paused||v.ended||v.readyState<2||root.OpenIPTVBackgroundAudio?.active)return;
+   hideInline();enterPending=true;log('entry:'+reason);
+   try{Promise.resolve(v.requestPictureInPicture()).then(()=>{log('entry-complete');if(frameShown()&&returnUntil>Date.now())returned('late-entry');},e=>log('entry-error',e)).finally(()=>{enterPending=false;syncInline();});}catch(e){enterPending=false;log('entry-error',e);syncInline();}
+  }
+  function depart(reason){
+   cancel();cancelAway();leftTab=true;returnUntil=0;log(reason);
+   if(!visible()||!foregroundFocus||!tv())hideInline();
+   // Prefer the Media Session action, which Chrome invokes with permission.
+   // The delayed fallback is allowed only during a genuine user activation.
+   awayTimer=root.setTimeout(()=>{
+    awayTimer=null;const v=video();
+    if(frameShown()||manual||enterPending||doc.pictureInPictureElement||!v||v.paused||v.ended||v.readyState<2||root.OpenIPTVBackgroundAudio?.active)return;
+    if(!root.navigator?.userActivation?.isActive){log('waiting-media-session:'+reason);syncInline();return;}
+    requestAuto('activated-fallback:'+reason);
+   },300);
+  }
+  const state=()=>({visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tv(),pip:!!doc.pictureInPictureElement,webkit:video()?.webkitPresentationMode||null,paused:video()?.paused,ready:video()?.readyState,manual,leftTab,frameVisible,foregroundFocus,mediaSessionRegistered,enterPending,exiting,inlineFloating});
+  function log(event,error){records.push({time:new Date().toISOString(),event,...state(),...(error?{error:String(error)}:{})});if(records.length>100)records.shift();}
+  function cancel(){returnEpoch++;if(timer!==null)root.clearTimeout(timer);timer=null;}
+  function exitOnce(reason){
+   if(exiting||!frameShown()||manual||!doc.pictureInPictureElement)return;
+   exiting=true;log('exit:'+reason);
+   const generation=++exitGeneration,epoch=returnEpoch,v=video();
+   let settled=false;
+   function finish(){settled=true;if(generation===exitGeneration)exiting=false;}
+   try{Promise.resolve(doc.exitPictureInPicture()).then(()=>{finish();log('exit-complete');},e=>{finish();log('exit-error',e);});}
+   catch(e){finish();log('exit-error',e);}
+   root.setTimeout(()=>{
+    if(generation!==exitGeneration)return;
+    if(!settled){finish();log('exit-timeout');}
+    if(epoch!==returnEpoch||!frameShown()||manual||!doc.pictureInPictureElement||!v)return;
+    // Chromium's disable attribute can invalidate a stuck PiP session.
+    // Restore the original value promptly, so the next departure can use PiP.
+    const original=!!v.disablePictureInPicture;
+    try{v.disablePictureInPicture=true;log('native-disable-fallback');}catch(e){log('disable-error',e);return;}
+    if(disabledTimer!==null)root.clearTimeout(disabledTimer);
+    disabledTimer=root.setTimeout(()=>{v.disablePictureInPicture=original;disabledTimer=null;log('native-disable-restored');},350);
+   },1200);
+  }
+  function returned(reason){
+   syncInline();
+   if(!frameShown())return;
+   cancelAway();
+   // Keep a manually opened popup until the user actually leaves the player.
+   // After a complete away/return cycle it must behave like automatic PiP.
+   if(manual&&!leftTab)return;
+   if(manual&&leftTab){manual=false;log('manual-to-auto-return');}
+   if(!leftTab&&!internal&&!doc.pictureInPictureElement&&!enterPending)return;
+   leftTab=false;internal=false;returnUntil=Date.now()+3000;
+   if(timer!==null)return;
+   const epoch=++returnEpoch;log(reason);
+   // Chrome owns browser-initiated PiP and normally closes it by itself.
+   // Only issue a single fallback request if it has not closed after focus.
+   timer=root.setTimeout(()=>{timer=null;if(epoch===returnEpoch)exitOnce('native-return-timeout');},750);
+  }
+  doc.addEventListener('visibilitychange',()=>{
+   if(!visible())depart('hidden');
+   else{foregroundFocus=doc.hasFocus?.()!==false;returned('visible');}
+  });
+  root.addEventListener('focus',()=>{foregroundFocus=true;returned('focus');});
+  root.addEventListener('blur',()=>{foregroundFocus=false;depart('blur');});
+  root.addEventListener('pageshow',()=>log('pageshow'));
+  doc.addEventListener('click',event=>{
+   if(event.target?.closest?.('#pipBtn,#fsPipBtn')){hideInline();cancel();cancelAway();leftTab=false;returnUntil=0;manual=!doc.pictureInPictureElement;log('manual-button');return;}
+   const target=event.target?.closest?.('.nav[data-page],[data-mobile-more-page]');
+   const destination=target?.dataset?.page||target?.dataset?.mobileMorePage;
+   if(!destination)return;
+   if(destination==='tv'){if(internal)returned('internal-return');return;}
+   hideInline();
+   if(!tv()||root.IPTVProAdvanced?.canEnterPage?.(destination)===false)return;
+   const v=video();
+   if(v&&!v.paused&&!v.ended&&v.readyState>=2&&!doc.pictureInPictureElement&&!root.OpenIPTVBackgroundAudio?.active){
+    internal=true;manual=false;
+    try{Promise.resolve(v.requestPictureInPicture()).catch(e=>{internal=false;log('internal-error',e);});}catch(e){internal=false;log('internal-error',e);}
+   }
+  },true);
+  // If the user interacts with the page after scrolling the player out of view,
+  // use that genuine activation rather than waiting for a browser tab action.
+  function tryOffscreenActivation(event){
+   if(!event.isTrusted||!visible()||!foregroundFocus||!tv()||frameVisible||manual||!root.navigator?.userActivation?.isActive)return;
+   if(event.target?.closest?.('#pipBtn,#fsPipBtn,#oipStartupDiag'))return;
+   requestAuto('offscreen-user-activation');
+  }
+  doc.addEventListener('click',tryOffscreenActivation,true);
+  doc.addEventListener('keydown',tryOffscreenActivation,true);
+  const page=doc.getElementById('page-tv');
+  if(page&&typeof root.MutationObserver==='function')new root.MutationObserver(()=>{if(tv()&&internal)returned('internal-page-visible');}).observe(page,{attributes:true,attributeFilter:['class']});
+  const v=video();
+  v?.addEventListener('enterpictureinpicture',()=>{hideInline();log('enter');if(frameShown()&&!manual&&!internal&&Date.now()<returnUntil)returned('late-enter');});
+  // IntersectionObserver can detect scrolling/layout, not other OS windows.
+  if(v&&typeof root.IntersectionObserver==='function'){
+   const target=v.parentElement||v;
+   new root.IntersectionObserver(entries=>{
+    const entry=entries[entries.length-1];if(!entry)return;
+    const next=entry.isIntersecting&&entry.intersectionRatio>0.05;
+    if(next===frameVisible)return;
+    frameVisible=next;
+    if(next)returned('frame-visible');else depart('frame-outside-viewport');
+   },{threshold:[0,0.05,0.1]}).observe(target);
+  }
+  v?.addEventListener('leavepictureinpicture',()=>{manual=false;internal=false;exiting=false;log('leave');});
+  for(const event of ['playing','pause','ended','emptied'])v?.addEventListener(event,syncInline);
+  doc.addEventListener('fullscreenchange',syncInline);
+  // The floating video can be clicked to bring its original player into view.
+  v?.addEventListener('dblclick',()=>{if(inlineFloating)v.parentElement?.scrollIntoView({block:'center',behavior:'smooth'});});
+  // Chrome 158 did not enter native automatic PiP on this device without
+  // an explicit Media Session handler. Register exactly one entry action.
+  try{
+   if(typeof root.navigator?.mediaSession?.setActionHandler==='function'){
+    root.navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{
+     log('media-session-enter');
+     if(!frameShown()||leftTab){cancelAway();requestAuto('media-session');}
+     else if(returnUntil>Date.now())log('ignore-late-media-session');
+     else{leftTab=true;requestAuto('media-session-before-blur');}
+    });
+    mediaSessionRegistered=true;log('media-session-registered');
+   }
+  }catch(e){log('media-session-registration-error',e);}
+  root.OpenIPTVPiPDebug={version,snapshot:()=>({version,userAgent:root.navigator?.userAgent,...state(),records:records.slice()}),restore:()=>{manual=false;exitOnce('debug');}};
+  log('installed-native');
+  return true;
+ }
  function installAuto(root){
   const doc=root?.document;
   if(!doc?.addEventListener||doc.__openIPTVAutoPiPInstalled)return false;
   doc.__openIPTVAutoPiPInstalled=true;
+  const ua=String(root.navigator?.userAgent||'');
+  const chromeVersion=Number(ua.match(/(?:Chrome|Chromium)\/(\d+)/)?.[1]||0);
+  if(chromeVersion>=142&&!isIOS(root.navigator)&&!/Android/i.test(ua))return installChromeNative(root);
   const video=()=>doc.getElementById?.('video');
   const page=()=>doc.querySelector?.('.sidebar .nav[data-page].active')?.dataset?.page||
     (doc.getElementById?.('page-tv')?.classList?.contains?.('active-page')?'tv':null);
-  const moreOpen=()=>doc.getElementById?.('iptvMobileMoreOverlay')?.hidden===false;
+  const moreOverlay=()=>doc.getElementById?.('iptvMobileMoreOverlay');
+  const moreOpen=()=>moreOverlay()?.hidden===false;
+  const moreClosing=()=>moreOverlay()?.dataset?.motion==='closing';
   const inPiP=v=>!!v&&(doc.pictureInPictureElement===v||v.webkitPresentationMode==='picture-in-picture');
   const onTV=()=>page()==='tv'&&!moreOpen()&&doc.visibilityState!=='hidden';
-  let pending=null,routeIntent=null,resumeWhenBack=false;
+  let pending=null,routeIntent=null,resumeWhenBack=false,resumeTimer=null,routeEpoch=0;
+  function setRouteIntent(next){
+   if(routeIntent===next)return;
+   routeIntent=next;routeEpoch++;
+   if(resumeTimer!==null){root.clearTimeout?.(resumeTimer);resumeTimer=null;}
+  }
   function resume(gesture=false){
    if(!resumeWhenBack||doc.visibilityState==='hidden'||root.OpenIPTVBackgroundAudio?.active)return false;
    if(!gesture&&!onTV())return false;
@@ -153,17 +318,21 @@
   }
   function returnToTV(gesture=false){
    // A stopped video returning from iOS Home needs no PiP teardown or resume.
-   if(!inPiP(video())&&!pending&&!resumeWhenBack){routeIntent='tv';return;}
-   routeIntent='tv';
+   if(!inPiP(video())&&!pending&&!resumeWhenBack){setRouteIntent('tv');return;}
+   setRouteIntent('tv');
+   const epoch=routeEpoch;
    const leaving=closePiP();
    // The inline video may be paused during native PiP teardown.
    // Resume on the TV tap (user activation), then verify after the exit.
    resume(gesture);
-   void Promise.resolve(leaving).then(()=>{if(routeIntent==='tv'&&onTV())resume();});
-   if(resumeWhenBack&&typeof root.setTimeout==='function')
-    root.setTimeout(()=>{
-     if(routeIntent==='tv'&&onTV()){resume();resumeWhenBack=false;}
+   void Promise.resolve(leaving).then(()=>{if(epoch===routeEpoch&&onTV())resume();});
+   if(resumeWhenBack&&typeof root.setTimeout==='function'){
+    if(resumeTimer!==null)root.clearTimeout?.(resumeTimer);
+    resumeTimer=root.setTimeout(()=>{
+     resumeTimer=null;
+     if(epoch===routeEpoch&&onTV()){resume();resumeWhenBack=false;}
     },600);
+   }
   }
   function startPiP(){
    const v=video();
@@ -184,16 +353,21 @@
   doc.addEventListener('click',event=>{
    const t=event.target?.closest?.('.nav[data-page], [data-mobile-more-page], [data-mobile-more-close], [data-mobile-more-click], #iptvMobileMoreTrigger');
    if(!t)return;
-   // The More backdrop, close button and utility actions also return to TV.
-   // Resume during their *click* so Safari retains user activation.
-   if(t.dataset?.mobileMoreClose!==undefined||t.dataset?.mobileMoreClick!==undefined){
+   // Utility actions can return to TV immediately; ordinary sheet closure
+   // waits until the visual transition is complete.
+   if(t.dataset?.mobileMoreClose!==undefined){
+    // Keep native PiP stable throughout the closing animation. The hidden
+    // observer restores inline playback only when the sheet really closes.
+    return;
+   }
+   if(t.dataset?.mobileMoreClick!==undefined){
     if(page()==='tv'&&moreOpen())returnToTV(true);
     return;
    }
    if(t.id==='iptvMobileMoreTrigger'){
     if(page()==='tv'){
-     if(moreOpen())returnToTV(true);
-     else{routeIntent='more';startPiP();}
+     if(!moreOpen()||moreClosing()){setRouteIntent('more');startPiP();}
+     // A regular close is handled when the sheet is actually hidden.
     }
     return;
    }
@@ -205,11 +379,11 @@
    }
    if(destination===page()&&!moreOpen())return;
    if(root.IPTVProAdvanced?.canEnterPage?.(destination)===false)return;
-   routeIntent=destination;
+   setRouteIntent(destination);
    startPiP();
   },true);
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden'){routeIntent='background';startPiP();}
+   if(doc.visibilityState==='hidden'){setRouteIntent('background');startPiP();}
    else if(onTV())returnToTV();
   });
   root.addEventListener?.('pageshow',()=>{if(onTV())returnToTV();});
@@ -218,10 +392,10 @@
    const observer=new root.MutationObserver(()=>{
     if(doc.visibilityState==='hidden')return;
     if(onTV())returnToTV();
-    else{routeIntent=moreOpen()?'more':page();startPiP();}
+    else{setRouteIntent(moreOpen()?'more':page());startPiP();}
    });
    observer.observe(tv,{attributes:true,attributeFilter:['class']});
-   const overlay=doc.getElementById?.('iptvMobileMoreOverlay');
+   const overlay=moreOverlay();
    if(overlay)observer.observe(overlay,{attributes:true,attributeFilter:['hidden']});
   }
   const v=video();

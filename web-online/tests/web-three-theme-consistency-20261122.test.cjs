@@ -39,6 +39,6 @@ test('Mobile More sheet has three separate color schemes including Light white',
 test('Web Light regression and legal consent remain present',()=>{
  const html=read('index.html');
  assert.ok(html.includes('web-light-consistency-20261122.css'));
- assert.ok(html.includes('source-use-consent-v1.js'));
+ assert.ok(html.includes('web-start-controls-20261130ad.js'));assert.ok(read('web-start-controls-20261130ad.js').includes('/* source-use-consent-v1.js '));
  assert.ok(read('.github/workflows/deploy-openiptv-web.yml').includes('find . -maxdepth 1 -type f'));
 });

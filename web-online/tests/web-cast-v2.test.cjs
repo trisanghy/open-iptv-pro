@@ -13,12 +13,12 @@ test('approved Cast modal matches demo, has 3 actual modes and all theme variant
  for(const name of ['light','dark','amoled'])assert.ok(css.includes('html[data-theme="'+name+'"] #iptvCastOverlay'),name);
  assert.match(css,/@media\(max-width:760px\)/);
  assert.match(html,/web-cast-v2\.css\?v=airplay-chrome-20261123b/);
- assert.match(html,/web-tv-pair\.js\?v=tv-local-handoff-20261122d/);
- assert.match(html,/web-cast-v2\.js\?v=[^" ]+/);
+ assert.match(html,/web-start-cast-20261130ae\.js/);assert.ok(load('web-start-cast-20261130ae.js').includes('/* web-tv-pair.js '));
+ assert.ok(load('web-start-cast-20261130ae.js').includes('/* web-cast-v2.js '));
  assert.match(sender,/OpenIPTVWebCastV2\.open/);
 });
 test('all Cast UI icons come from one real SVG source, not overlapping pseudo glyphs',()=>{
- assert.match(html,/web-cast-icons\.js\?v=dual-links-20261122a/);
+ assert.ok(load('web-start-cast-20261130ae.js').includes('/* web-cast-icons.js '));
  assert.match(ui,/OpenIPTVCastIcons\?\.decorateModal\?\.\(overlay\)/);
  assert.match(icons,/data-iptv-svg-icon/);
  assert.match(icons,/createElementNS/);

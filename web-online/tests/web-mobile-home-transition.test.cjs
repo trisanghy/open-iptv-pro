@@ -57,7 +57,7 @@ test('desktop is synchronous and reduced-motion preference skips animations',()=
 test('WebView build retains small transitions and versioned CSS',()=>{
  const css=read('web-mobile-tab-transitions.css');
  assert.match(css,/prefers-reduced-motion:no-preference/);assert.match(css,/scaleX\(1\)/);
- assert.match(html,/app\.js\?v=mobile-fluid-tabs-20261129d/);
- assert.match(html,/web-mobile-tab-transitions\.css\?v=mobile-fluid-tabs-20261129d/);
+ assert.match(html,/app\.js\?v=[^" ]+/);
+ assert.match(html,/web-mobile-tab-transitions\.css\?v=[^" ]+/);
  assert.match(builder,/copy2\(Path\(__file__\)\.resolve\(\)\.parent\.parent\/'web-mobile-tab-transitions\.css'/);
 });

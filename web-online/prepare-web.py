@@ -529,7 +529,7 @@ for pattern,label in (
 for filename in ('web-tv-channel-hub.js','web-tv-channel-hub.css'):
     copy2(Path(__file__).resolve().parent/filename,out/filename)
 hub_css='<link rel="stylesheet" href="web-tv-channel-hub.css?v=tv-hub-20261119c"/>'
-hub_js='<script src="web-tv-channel-hub.js?v=ai-scroll-20261127c"></script>'
+hub_js='<script src="web-tv-channel-hub.js?v=unified-channel-hub-20261130o"></script>'
 if html.count('</head>')!=1 or html.count('</body>')!=1:
     sys.exit('Web channel hub insertion points missing')
 html=html.replace('</head>',hub_css+'</head>',1)
@@ -550,7 +550,7 @@ if 'web-channel-search.js?' not in html:
     match=re.search(r'<script src="app\.js\?v=[^"]+"></script>',html)
     if match is None:sys.exit('Shared Web search must load before app.js')
     html=html[:match.start()]+search_tag+html[match.start():]
-ai_tag='<script src="web-channel-intelligence.js?v=ai-scroll-20261127c"></script>'
+ai_tag='<script src="web-channel-intelligence.js?v=unified-channel-hub-20261130o"></script>'
 if 'web-channel-intelligence.js?' not in html:
     if html.count(hub_js)!=1:sys.exit('AI model must load after TV hub')
     html=html.replace(hub_js,hub_js+ai_tag,1)
@@ -580,7 +580,7 @@ for asset in ('web-ios-pip-compat.js','web-ios-pip-compat.css'):
 if html.count('</head>')!=1 or html.count('</body>')!=1:
     sys.exit('iOS PiP helper insertion points missing')
 html=html.replace('</head>','<link rel="stylesheet" href="web-ios-pip-compat.css?v=pip-tab-resume-20261120b"/></head>',1)
-html=html.replace('</body>','<script src="web-ios-pip-compat.js?v=pip-return-smooth-20261129c"></script></body>',1)
+html=html.replace('</body>','<script src="web-ios-pip-compat.js?v=auto-pip-scroll-fallback-20261202j"></script></body>',1)
 if html.count('web-ios-pip-compat.js?v=')!=1 or html.count('web-ios-pip-compat.css?v=')!=1:
     sys.exit('iOS PiP helper scripts duplicated or missing')
 

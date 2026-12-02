@@ -138,12 +138,12 @@ test('PiP compatibility module is Web-only, cache-busted and preserved by prepar
  const app=read('index.html'),builder=read('web-online/prepare-web.py');
  assert.equal(read('web-ios-pip-compat.js'),read('web-online/web-ios-pip-compat.js'));
  assert.equal(read('web-ios-pip-compat.css'),read('web-online/web-ios-pip-compat.css'));
- assert.ok(app.includes('src="web-ios-pip-compat.js?v=pip-return-smooth-20261129c"'));
+ assert.ok(app.includes('src="web-ios-pip-compat.js?v=auto-pip-scroll-fallback-20261202j"'));
  assert.ok(app.includes('href="web-ios-pip-compat.css?v=pip-tab-resume-20261120b"'));
  assert.ok(builder.includes("for asset in ('web-ios-pip-compat.js','web-ios-pip-compat.css')"));
- assert.ok(builder.includes('web-ios-pip-compat.js?v=pip-return-smooth-20261129c'));
+ assert.ok(builder.includes('web-ios-pip-compat.js?v=auto-pip-scroll-fallback-20261202j'));
  assert.ok(builder.includes('web-ios-pip-compat.css?v=pip-tab-resume-20261120b'));
- assert.ok(app.indexOf('web-ios-pip-compat.js?v=')>app.indexOf('features.js?v='));
+ assert.ok(app.indexOf('web-ios-pip-compat.js?v=')>app.indexOf('web-start-cast-20261130ae.js'));
  assert.match(read('web-fullscreen-controls.js'),/fsPipBtn[\s\S]{0,100}pipBtn/);
  assert.doesNotMatch(read('web-ios-pip-compat.js'),/localStorage\.setItem|sessionStorage\.setItem|new URL\(.*token/);
  assert.match(read('web-ios-pip-compat.css'),/web-pip-ios-help\[hidden\]/);
@@ -235,14 +235,15 @@ test('returning to TV while a Chromium PiP request is pending closes the late wi
 });
 
 
-test('closing mobile More via backdrop or utility returns PiP to inline and resumes TV on the tap',()=>{
+test('closing mobile More restores PiP after backdrop transition or utility tap',()=>{
  for(const key of ['mobileMoreClose','mobileMoreClick']){
   const f=autoFixture();
   const handlers={},originalAdd=f.doc.addEventListener.bind(f.doc);
   f.doc.addEventListener=(name,fn,capture)=>{handlers[name]=fn;originalAdd(name,fn,capture);};
-  let more=false;
+  let more=false,observeChange;
+  f.win.MutationObserver=class{constructor(cb){observeChange=cb;}observe(){}};
   const originalGet=f.doc.getElementById.bind(f.doc);
-  f.doc.getElementById=id=>id==='iptvMobileMoreOverlay'?{hidden:!more}:originalGet(id);
+  f.doc.getElementById=id=>id==='iptvMobileMoreOverlay'?{hidden:!more}:id==='page-tv'?{}:originalGet(id);
   let plays=0;
   f.video.play=()=>{plays++;f.video.paused=false;return Promise.resolve();};
   pip.installAuto(f.win);
@@ -251,6 +252,7 @@ test('closing mobile More via backdrop or utility returns PiP to inline and resu
   assert.equal(f.calls.standard,1);
   f.video.paused=true;
   handlers.click({target:{closest:()=>({dataset:{[key]:'true'}})}});
+  if(key==='mobileMoreClose'){assert.equal(f.calls.exit,0);more=false;observeChange();}
   assert.equal(f.calls.exit,1);
   assert.equal(plays,1);
  }

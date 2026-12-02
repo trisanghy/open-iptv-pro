@@ -24,7 +24,7 @@ test('Web deploy workflow stages CSS automatically and retains known legal contr
  const job=read('.github/workflows/deploy-openiptv-web.yml');
  assert.match(job,/find \. -maxdepth 1 -type f/);
  assert.match(job,/name '\*\.css'/);
- assert.match(read('index.html'),/source-use-consent-v1\.js/);
+ assert.match(read('index.html'),/web-start-controls-20261130ad\.js/);assert.ok(read('web-start-controls-20261130ad.js').includes('/* source-use-consent-v1.js '));
 });
 test('photo review: Light channel active tab is not a dark-theme pill',()=>{
  const css=read('web-light-consistency-20261122.css');
