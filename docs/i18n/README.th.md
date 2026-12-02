@@ -4,7 +4,7 @@
 
 > International quick-start summary. The Vietnamese README is the complete technical reference; check current GitHub Releases for exact versions and capabilities.
 
-> **Mobile Beta (Android/iOS):** รุ่น Capacitor พัฒนาแยกจาก Electron และ Rust Lab จึงไม่มีฟีเจอร์เหมือนกันทั้งหมด APK Android ลงลายเซ็นแบบ debug เพื่อทดสอบ ส่วน IPA ของ iOS ยังไม่ลงลายเซ็น ต้องมีใบรับรองและ provisioning ของ Apple ที่ถูกต้องก่อนติดตั้ง
+> **Mobile Beta (Android/iOS):** รุ่น Capacitor พัฒนาแยกจาก Electron และ Rust/Tauri Desktop จึงไม่มีฟีเจอร์เหมือนกันทั้งหมด APK Android ลงลายเซ็นแบบ debug เพื่อทดสอบ ส่วน IPA ของ iOS ยังไม่ลงลายเซ็น ต้องมีใบรับรองและ provisioning ของ Apple ที่ถูกต้องก่อนติดตั้ง
 
 ## ภาพรวม
 
@@ -14,11 +14,11 @@ Open IPTV Pro มีรุ่นแยกสำหรับ Web, Windows/macOS �
 
 ## รุ่นและแพลตฟอร์ม
 
-Electron Desktop เป็นรุ่นเสถียรที่มีฟีเจอร์มากกว่า Rust Lab เป็นรุ่นเบต้า Tauri/Rust แยกต่างหาก ส่วน Web Online เปิดใช้ผ่านเบราว์เซอร์โดยไม่ต้องติดตั้ง แต่มีข้อจำกัดด้าน CORS โคเดก DRM และการเล่นอัตโนมัติ
+Rust/Tauri Desktop และ Electron Desktop เป็นรุ่นเดสก์ท็อปหลักที่เท่าเทียมกัน Rust ใช้ WebView ของระบบโดยมุ่งลดขนาดและการใช้ทรัพยากร ส่วน Electron รวม Chromium ไว้ Rust ยังเป็น Preview จนกว่าจะผ่านการตรวจสอบ ส่วน Electron มี Stable และ Web Online มีข้อจำกัดของเบราว์เซอร์
 
 - **Web Online — เบราว์เซอร์:** [เปิดเครื่องเล่น](https://trisanghy.github.io/open-iptv-pro/) ไม่ต้องติดตั้ง แต่มีข้อจำกัด CORS โคเดกและ DRM
 - **Electron Desktop — Windows/macOS:** [ตัวติดตั้งอย่างเป็นทางการ](https://github.com/trisanghy/open-iptv-pro/releases/latest)
-- **Rust Lab Beta — Windows/macOS:** [รุ่นแยกต่างหาก](https://github.com/trisanghy/open-iptv-pro/releases?q=rust-lab)
+- **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
 - **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA ไม่ได้ลงลายเซ็น](https://github.com/trisanghy/open-iptv-pro/releases/tag/mobile/v4.23.17.16), [ซอร์สโค้ด](../../mobile/) และ[คู่มือติดตั้ง](../MOBILE_ANDROID_IOS.md)
 
 ## ฟีเจอร์หลัก
@@ -43,7 +43,7 @@ Electron Desktop เป็นรุ่นเสถียรที่มีฟี
 - [Open IPTV Pro Web](https://trisanghy.github.io/open-iptv-pro/)
 - [Windows/macOS installers and checksums](https://github.com/trisanghy/open-iptv-pro/releases/latest)
 - [Current project homepage in ไทย](https://trisanghy.github.io/?lang=th)
-- [Electron installation guide](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/INSTALL_V4_23_70.md)
+- [Desktop editions guide](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md)
 
 ## ภาพหน้าจอ
 
@@ -61,7 +61,7 @@ Electron Desktop เป็นรุ่นเสถียรที่มีฟี
 
 - [Electron source / README](https://github.com/trisanghy/open-iptv-pro)
 - [Web Online branch](https://github.com/trisanghy/open-iptv-pro/tree/web/online)
-- [Rust Lab source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2)
+- [Rust/Tauri Desktop source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2)
 
 ## สิทธิ์และข้อจำกัดความรับผิด
 
