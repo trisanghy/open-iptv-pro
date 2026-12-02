@@ -125,32 +125,54 @@
  // Keep the original video mounted while changing application tabs.
  function installChromeNative(root){
   const doc=root.document,video=()=>doc.getElementById('video');
-  const records=[],version='auto-pip-media-session-20261202i';
+  const records=[],version='auto-pip-scroll-fallback-20261202j';
   const tv=()=>doc.getElementById('page-tv')?.classList?.contains('active-page')===true;
   const visible=()=>doc.visibilityState!=='hidden';
   let manual=false,leftTab=false,returnEpoch=0,timer=null,disabledTimer=null,internal=false,exiting=false;
   let frameVisible=true,awayTimer=null,enterPending=false,returnUntil=0,foregroundFocus=doc.hasFocus?.()!==false,mediaSessionRegistered=false;
-  let exitGeneration=0;
+  let exitGeneration=0,inlineFloating=false,floatStyles=null,floatVideo=null;
+  const floatCss={position:'fixed',inset:'auto 16px 16px auto',width:'min(360px,40vw)',height:'auto','aspect-ratio':'16 / 9','max-width':'calc(100vw - 32px)','max-height':'42vh','min-width':'0','min-height':'0',margin:'0',padding:'0',border:'1px solid #64748b','border-radius':'12px',background:'#000','object-fit':'contain','box-shadow':'0 10px 35px #0008'};
+  function hideInline(){
+   if(!inlineFloating)return;
+   const v=floatVideo;inlineFloating=false;floatVideo=null;
+   try{v.hidePopover?.();}catch{}
+   v.removeAttribute('popover');
+   for(const [key,value,priority] of floatStyles||[]){if(value)v.style.setProperty(key,value,priority);else v.style.removeProperty(key);}
+   floatStyles=null;log('inline-float-close');
+  }
+  function syncInline(){
+   const v=video();
+   const allowed=visible()&&foregroundFocus&&tv()&&!frameVisible&&!manual&&!doc.fullscreenElement&&!doc.pictureInPictureElement&&!enterPending&&v&&!v.paused&&!v.ended&&v.readyState>=2&&!root.OpenIPTVBackgroundAudio?.active;
+   if(!allowed){hideInline();return;}
+   if(inlineFloating||typeof v.showPopover!=='function'||v.hasAttribute('popover'))return;
+   // Manual popover is in the top layer. Keep the original video node and
+   // observe its stationary parent, so no stream reload or observer loop.
+   floatStyles=Object.keys(floatCss).map(key=>[key,v.style.getPropertyValue(key),v.style.getPropertyPriority(key)]);
+   floatVideo=v;inlineFloating=true;
+   try{v.setAttribute('popover','manual');for(const [key,value] of Object.entries(floatCss))v.style.setProperty(key,value,'important');v.showPopover();log('inline-float-open');}
+   catch(e){hideInline();log('inline-float-error',e);}
+  }
   const frameShown=()=>visible()&&tv()&&frameVisible&&foregroundFocus;
   function cancelAway(){if(awayTimer!==null)root.clearTimeout(awayTimer);awayTimer=null;}
   function requestAuto(reason){
    const v=video();
    if(manual||enterPending||doc.pictureInPictureElement||!v||v.paused||v.ended||v.readyState<2||root.OpenIPTVBackgroundAudio?.active)return;
-   enterPending=true;log('entry:'+reason);
-   try{Promise.resolve(v.requestPictureInPicture()).then(()=>{log('entry-complete');if(frameShown()&&returnUntil>Date.now())returned('late-entry');},e=>log('entry-error',e)).finally(()=>{enterPending=false;});}catch(e){enterPending=false;log('entry-error',e);}
+   hideInline();enterPending=true;log('entry:'+reason);
+   try{Promise.resolve(v.requestPictureInPicture()).then(()=>{log('entry-complete');if(frameShown()&&returnUntil>Date.now())returned('late-entry');},e=>log('entry-error',e)).finally(()=>{enterPending=false;syncInline();});}catch(e){enterPending=false;log('entry-error',e);syncInline();}
   }
   function depart(reason){
    cancel();cancelAway();leftTab=true;returnUntil=0;log(reason);
+   if(!visible()||!foregroundFocus||!tv())hideInline();
    // Prefer the Media Session action, which Chrome invokes with permission.
    // The delayed fallback is allowed only during a genuine user activation.
    awayTimer=root.setTimeout(()=>{
     awayTimer=null;const v=video();
     if(frameShown()||manual||enterPending||doc.pictureInPictureElement||!v||v.paused||v.ended||v.readyState<2||root.OpenIPTVBackgroundAudio?.active)return;
-    if(!root.navigator?.userActivation?.isActive){log('waiting-media-session:'+reason);return;}
+    if(!root.navigator?.userActivation?.isActive){log('waiting-media-session:'+reason);syncInline();return;}
     requestAuto('activated-fallback:'+reason);
    },300);
   }
-  const state=()=>({visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tv(),pip:!!doc.pictureInPictureElement,webkit:video()?.webkitPresentationMode||null,paused:video()?.paused,ready:video()?.readyState,manual,leftTab,frameVisible,foregroundFocus,mediaSessionRegistered,enterPending,exiting});
+  const state=()=>({visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tv(),pip:!!doc.pictureInPictureElement,webkit:video()?.webkitPresentationMode||null,paused:video()?.paused,ready:video()?.readyState,manual,leftTab,frameVisible,foregroundFocus,mediaSessionRegistered,enterPending,exiting,inlineFloating});
   function log(event,error){records.push({time:new Date().toISOString(),event,...state(),...(error?{error:String(error)}:{})});if(records.length>100)records.shift();}
   function cancel(){returnEpoch++;if(timer!==null)root.clearTimeout(timer);timer=null;}
   function exitOnce(reason){
@@ -174,6 +196,7 @@
    },1200);
   }
   function returned(reason){
+   syncInline();
    if(!frameShown())return;
    cancelAway();
    // Keep a manually opened popup until the user actually leaves the player.
@@ -196,11 +219,12 @@
   root.addEventListener('blur',()=>{foregroundFocus=false;depart('blur');});
   root.addEventListener('pageshow',()=>log('pageshow'));
   doc.addEventListener('click',event=>{
-   if(event.target?.closest?.('#pipBtn,#fsPipBtn')){cancel();cancelAway();leftTab=false;returnUntil=0;manual=!doc.pictureInPictureElement;log('manual-button');return;}
+   if(event.target?.closest?.('#pipBtn,#fsPipBtn')){hideInline();cancel();cancelAway();leftTab=false;returnUntil=0;manual=!doc.pictureInPictureElement;log('manual-button');return;}
    const target=event.target?.closest?.('.nav[data-page],[data-mobile-more-page]');
    const destination=target?.dataset?.page||target?.dataset?.mobileMorePage;
    if(!destination)return;
    if(destination==='tv'){if(internal)returned('internal-return');return;}
+   hideInline();
    if(!tv()||root.IPTVProAdvanced?.canEnterPage?.(destination)===false)return;
    const v=video();
    if(v&&!v.paused&&!v.ended&&v.readyState>=2&&!doc.pictureInPictureElement&&!root.OpenIPTVBackgroundAudio?.active){
@@ -220,7 +244,7 @@
   const page=doc.getElementById('page-tv');
   if(page&&typeof root.MutationObserver==='function')new root.MutationObserver(()=>{if(tv()&&internal)returned('internal-page-visible');}).observe(page,{attributes:true,attributeFilter:['class']});
   const v=video();
-  v?.addEventListener('enterpictureinpicture',()=>{log('enter');if(frameShown()&&!manual&&!internal&&Date.now()<returnUntil)returned('late-enter');});
+  v?.addEventListener('enterpictureinpicture',()=>{hideInline();log('enter');if(frameShown()&&!manual&&!internal&&Date.now()<returnUntil)returned('late-enter');});
   // IntersectionObserver can detect scrolling/layout, not other OS windows.
   if(v&&typeof root.IntersectionObserver==='function'){
    const target=v.parentElement||v;
@@ -233,6 +257,10 @@
    },{threshold:[0,0.05,0.1]}).observe(target);
   }
   v?.addEventListener('leavepictureinpicture',()=>{manual=false;internal=false;exiting=false;log('leave');});
+  for(const event of ['playing','pause','ended','emptied'])v?.addEventListener(event,syncInline);
+  doc.addEventListener('fullscreenchange',syncInline);
+  // The floating video can be clicked to bring its original player into view.
+  v?.addEventListener('dblclick',()=>{if(inlineFloating)v.parentElement?.scrollIntoView({block:'center',behavior:'smooth'});});
   // Chrome 158 did not enter native automatic PiP on this device without
   // an explicit Media Session handler. Register exactly one entry action.
   try{
