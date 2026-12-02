@@ -176,7 +176,7 @@
     },600);
    }
   }
-  function startPiP(){
+  function startPiP(browserAction=false){
    const v=video();
    if(!v||v.readyState<2||v.ended||root.OpenIPTVBackgroundAudio?.active)return false;
    if(v.paused||inPiP(v)||pending)return false;
@@ -187,7 +187,7 @@
     if(mode==='webkit'){v.webkitSetPresentationMode('picture-in-picture');return inPiP(v);}
     pending=Promise.resolve(v.requestPictureInPicture()).then(()=>{
      // The user may return to TV before an async PiP request completes.
-     if(routeIntent==='tv'||onTV())returnToTV();
+     if(routeIntent==='tv'||(!browserAction&&onTV()))returnToTV();
     }).catch(()=>{}).finally(()=>{pending=null;});
     return true;
    }catch{return false;}
@@ -224,8 +224,22 @@
    setRouteIntent(destination);
    startPiP();
   },true);
+  // Chrome grants activation through the Media Session action, not visibilitychange.
+  let browserAuto=false;
+  try{
+   const session=root.navigator?.mediaSession;
+   if(session?.setActionHandler){
+    session.setActionHandler('enterpictureinpicture',()=>{
+     const v=video();
+     if(!v||v.paused||v.ended||root.OpenIPTVBackgroundAudio?.active)return;
+     setRouteIntent('background');
+     startPiP(true);
+    });
+    browserAuto=true;
+   }
+  }catch{}
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden'){setRouteIntent('background');startPiP();}
+   if(doc.visibilityState==='hidden'){setRouteIntent('background');if(!browserAuto)startPiP();}
    else if(onTV())returnToTV();
   });
   root.addEventListener?.('pageshow',()=>{if(onTV())returnToTV();});
