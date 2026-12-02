@@ -13,3 +13,11 @@ public struct PlaybackStallWatchdog {
         return false
     }
 }
+
+ // Port of renderer/playback-awake-v1.js: do not hold idle sleep for paused,
+ // unready, ended or source-less media. AVPlayer supplies the native readiness.
+public enum PlaybackAwakePolicy {
+    public static func shouldInhibit(hasSource: Bool, ready: Bool, playing: Bool, ended: Bool, wantsPlayback: Bool) -> Bool {
+        hasSource && ready && playing && !ended && wantsPlayback
+    }
+}

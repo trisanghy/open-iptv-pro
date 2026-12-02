@@ -93,3 +93,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.13 — source increment
 - Four additional persistent style presets apply radius and accent tokens, not full CSS parity. Canonical preview launcher selects archived successful CI builds instead of official latest. Two new core cases (60 configured). Native build, launcher and GUI QA pending.
+
+## 0.14 — native power and playback regression fixes (source)
+- Port actual playing/readiness/source/end predicate and periodic refresh from Rust. End notification and immediate pause/relay/invalid-source cleanup; invalid links no longer leave previous media playing. Retry caffeinate on clock refresh; manual lock/lid policy unchanged. Preview launcher rejects incomplete or inconsistent catalog checksum. 62 distinct core tests configured; actual macOS assertions and GUI QA pending. 0.13 CI succeeded; 20 repeated suites are not 20 E2E QA rounds.

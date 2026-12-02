@@ -27,6 +27,8 @@ final class PlayerController: ObservableObject {
     }
     private var observation: NSKeyValueObservation?
     private var itemObservation: NSKeyValueObservation?
+    private var endObservation: NSObjectProtocol?
+    private var didReachEnd = false
     private var currentCandidateIndex = 0
     private let awake = PlaybackAwakeAssertion()
 
@@ -37,14 +39,13 @@ final class PlayerController: ObservableObject {
         observation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] player, _ in
             DispatchQueue.main.async {
                 self?.isPlaying = player.timeControlStatus == .playing
-                self?.awake.active(player.timeControlStatus == .playing)
+                self?.refreshAwake()
                 if player.timeControlStatus == .playing {
-                    self?.intentToPlay = true
-                    self?.status = "Đang phát"
+                    if self?.intentToPlay == true { self?.status = "Đang phát" }
                 } else if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
-                    self?.intentToPlay = true
-                    self?.status = "Đang kết nối..."
+                    if self?.intentToPlay == true { self?.status = "Đang kết nối..." }
                 } else if let self, self.activeChannel != nil,
+                          !self.didReachEnd, !self.status.hasPrefix("Không có đường dẫn"),
                           !self.status.hasPrefix("Luồng này không phát được") {
                     self.status = "Đã tạm dừng"
                 }
@@ -59,7 +60,13 @@ final class PlayerController: ObservableObject {
         clock = timer
     }
 
+    private func refreshAwake() {
+        awake.active(PlaybackAwakePolicy.shouldInhibit(hasSource: player.currentItem != nil && !activeURL.isEmpty,
+            ready: player.currentItem?.status == .readyToPlay, playing: player.timeControlStatus == .playing,
+            ended: didReachEnd, wantsPlayback: intentToPlay))
+    }
     private func tick() {
+        refreshAwake()
         let duration = player.currentItem?.seekableTimeRanges.last.map { CMTimeGetSeconds($0.timeRangeValue.duration) } ?? 0
         let safeDuration = duration.isFinite ? max(0, duration) : 0
         if abs(seekableDuration - safeDuration) > 0.1 { seekableDuration = safeDuration }
@@ -95,7 +102,8 @@ final class PlayerController: ObservableObject {
         guard candidates.indices.contains(currentCandidateIndex),
               let url = URL(string: candidates[currentCandidateIndex]),
               IPTVParser.allowedStream(candidates[currentCandidateIndex]) else {
-            status = "Không có đường dẫn video hợp lệ"; awake.active(false); return
+            intentToPlay = false; player.pause(); player.replaceCurrentItem(with: nil)
+            activeURL = ""; isPlaying = false; status = "Không có đường dẫn video hợp lệ"; awake.active(false); return
         }
         activeURL = url.absoluteString
         status = "Đang tải luồng \(currentCandidateIndex + 1)/\(candidates.count)..."
@@ -103,7 +111,17 @@ final class PlayerController: ObservableObject {
     }
     private func openItem(_ url: URL) {
         itemObservation = nil
+        if let token = endObservation { NotificationCenter.default.removeObserver(token) }
+        didReachEnd = false
+        awake.active(false)
         let item = AVPlayerItem(url: url)
+        endObservation = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self, weak item] _ in
+            Task { @MainActor [weak self, weak item] in
+                guard let self, let item, self.player.currentItem === item else { return }
+                self.didReachEnd = true; self.intentToPlay = false; self.stall.reset()
+                self.player.pause(); self.isPlaying = false; self.awake.active(false); self.status = "Đã kết thúc"
+            }
+        }
         itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -137,12 +155,17 @@ final class PlayerController: ObservableObject {
         guard player.currentItem != nil else { return }
         stall.reset()
         intentToPlay = player.timeControlStatus == .paused
-        if intentToPlay { player.play() } else { player.pause() }
+        if intentToPlay {
+            if didReachEnd { didReachEnd = false; player.seek(to: .zero) }
+            player.play()
+        } else { player.pause(); awake.active(false) }
     }
     func stop() {
         endRelay()
         intentToPlay = false; stall.reset()
         player.pause(); player.replaceCurrentItem(with: nil)
+        if let token = endObservation { NotificationCenter.default.removeObserver(token); endObservation = nil }
+        itemObservation = nil; didReachEnd = false; isPlaying = false
         activeChannel = nil; activeURL = ""; status = "Đã dừng"
         awake.active(false)
     }
@@ -152,7 +175,7 @@ final class PlayerController: ObservableObject {
         let source = activeURL
         endRelay(); relayError = ""; relayPreparing = true
         let generation = relayGeneration
-        stall.reset(); intentToPlay = false; player.pause()
+        stall.reset(); intentToPlay = false; player.pause(); awake.active(false)
         relayTask = Task { @MainActor [weak self] in
             guard let self else { return }
             do {
@@ -173,7 +196,10 @@ final class PlayerController: ObservableObject {
         relayGeneration = UUID(); relayTask?.cancel(); relayTask = nil
         relay.stop(); relayPreparing = false; relayLabel = ""
     }
-    deinit { relayTask?.cancel(); clock?.invalidate(); awake.active(false) }
+    deinit {
+        relayTask?.cancel(); clock?.invalidate(); awake.active(false)
+        if let token = endObservation { NotificationCenter.default.removeObserver(token) }
+    }
 }
 
 private final class PlaybackAwakeAssertion {
@@ -184,11 +210,13 @@ private final class PlaybackAwakeAssertion {
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
             proc.arguments = ["-d", "-i", "-w", String(ProcessInfo.processInfo.processIdentifier)]
+            proc.standardInput = FileHandle.nullDevice
             proc.standardOutput = FileHandle.nullDevice
             proc.standardError = FileHandle.nullDevice
             do { try proc.run(); child = proc } catch { child = nil }
         } else if let proc = child {
             if proc.isRunning { proc.terminate() }
+            proc.waitUntilExit()
             child = nil
         }
     }

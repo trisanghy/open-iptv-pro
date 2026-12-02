@@ -45,3 +45,6 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.13 — style preset tokens and launcher
 - Rust 47ac51294002ef7456f8c9bc488090e11c437452 renderer/ui-style.js + ui-styles.css -> RustAppearance.swift + OpenIPTVSwiftApp.swift: persisted Current, Minimalism, Material 3, Apple HIG and Liquid Glass radius/primary-color subset. Other effects and six presets pending. Tests 59–60 configured. Launcher pins successful archived CI catalog and checksum/DMG to same HEAD; macOS execution pending.
+
+## 0.14 — Playback power lifecycle and preview integrity
+- Rust 11eccd2ae6d1bb588d168c6b6e665d7f627a6519 renderer/playback-awake-v1.js, src-tauri/src/power_inhibit.rs and tests/tauri-playback-awake-v23-8-149.test.cjs → PlaybackStallWatchdog.swift + PlayerController.swift. Real readiness/source/intent/end predicate, periodic refresh (1 second), immediate pause/end/source-change release, process stdin and reaping; native AVPlayer mapping. Two new core cases 61–62. Actual macOS idle assertion behavior pending. Launcher requires complete archived CI and matches catalog SHA256 to checksum file before verifying bytes.

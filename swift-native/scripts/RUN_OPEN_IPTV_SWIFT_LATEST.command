@@ -11,7 +11,7 @@ REPO='trisanghy/open-iptv-pro'
 BRANCH='experiment/swift-native-macos'
 DMG='OpenIPTVPro-SwiftLab-mac-arm64.dmg'
 SUM='SHA256SUMS-SWIFT.txt'
-BASE="https://raw.githubusercontent.com/$REPO/$BRANCH/swift-native/releases"
+BASE=""
 
 fail() { printf '\nLỖI: %s\n' "$*" >&2; exit 1; }
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || fail 'Cần Mac Apple Silicon (M1/M2/M3/M4...).'
@@ -47,17 +47,18 @@ JXA
 [[ "$TIP" =~ ^[a-f0-9]{40}$ ]] || fail 'SHA nhánh không hợp lệ.'
 ROOT="https://raw.githubusercontent.com/$REPO/$TIP/docs/swift-changelog"
 /usr/bin/curl -fsSL --retry 3 "$ROOT/catalog.json" -o "$TMP/catalog.json" || fail 'Không tải được danh mục build.'
-RUN=$(/usr/bin/osascript -l JavaScript - "$TMP/catalog.json" <<'JXA'
+SELECTION=$(/usr/bin/osascript -l JavaScript - "$TMP/catalog.json" <<'JXA'
 ObjC.import('Foundation');
 function run(a){
  const rows=JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null)));
- const builds=rows.filter(x=>x.kind==='build' && /^Build success/.test(x.status||'') && /^[a-f0-9]{64}$/.test(x.dmgSha256||'') && /\/artifacts\/[0-9]+-[0-9]+\/OpenIPTVPro-SwiftLab-mac-arm64\.dmg$/.test(x.dmg||'') && x.qa && x.checksum).map(x=>x.dmg.match(/\/artifacts\/([0-9]+-[0-9]+)\//)[1]);
- builds.sort((a,b)=>{const x=a.split('-').map(Number),y=b.split('-').map(Number);return y[0]-x[0]||y[1]-x[1]});
- return builds[0]||'';
+ const builds=rows.filter(x=>x.kind==='build' && /^Build success/.test(x.status||'') && /^[a-f0-9]{64}$/.test(x.dmgSha256||'') && /\/artifacts\/[0-9]+-[0-9]+\/OpenIPTVPro-SwiftLab-mac-arm64\.dmg$/.test(x.dmg||'') && x.complete===true && x.qa && x.checksum).map(x=>({run:x.dmg.match(/\/artifacts\/([0-9]+-[0-9]+)\//)[1],hash:x.dmgSha256}));
+ builds.sort((a,b)=>{const x=a.run.split('-').map(Number),y=b.run.split('-').map(Number);return y[0]-x[0]||y[1]-x[1]});
+ return builds.length?builds[0].run+' '+builds[0].hash:'';
 }
 JXA
 ) || fail 'Không đọc được danh mục CI.'
-[[ "$RUN" =~ ^[0-9]+-[0-9]+$ ]] || fail 'Không có build CI thành công đã lưu đủ DMG và checksum.'
+read -r RUN CATALOG_HASH <<< "$SELECTION"
+[[ "$RUN" =~ ^[0-9]+-[0-9]+$ && "$CATALOG_HASH" =~ ^[a-f0-9]{64}$ ]] || fail 'Không có build CI thành công đã lưu đủ DMG và checksum.'
 BASE="$ROOT/artifacts/$RUN"
 printf 'Đang tải build CI %s (không cần Release)...\n' "$RUN"
 # Cache-bust to avoid reusing an old DMG with a newly updated checksum.
@@ -69,6 +70,7 @@ STAMP="$(date +%s)"
 
 EXPECTED="$(/usr/bin/awk -v f="$DMG" '$2==f {print $1; exit}' "$TMP/$SUM")"
 [[ "$EXPECTED" =~ ^[0-9a-fA-F]{64}$ ]] || fail 'Bản phát hành không có SHA-256 hợp lệ.'
+[[ "$EXPECTED" == "$CATALOG_HASH" ]] || fail 'Checksum không khớp catalog CI.'
 ACTUAL="$(/usr/bin/shasum -a 256 "$TMP/$DMG" | /usr/bin/awk '{print $1}')"
 [[ "$ACTUAL" == "$EXPECTED" ]] || fail 'DMG sai SHA-256; từ chối chạy bản cũ hoặc chưa tải đủ.'
 

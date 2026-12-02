@@ -402,4 +402,15 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertEqual(RustStylePreset.hig.primary(appearance: .dark, custom: true, value: "#123456"), 0x123456)
         XCTAssertEqual(RustStylePreset(saved: "unknown"), .current)
     }
+
+    func test61PlaybackAwakeOnlyReadyPlayingSource() {
+        XCTAssertTrue(PlaybackAwakePolicy.shouldInhibit(hasSource: true, ready: true, playing: true, ended: false, wantsPlayback: true))
+        XCTAssertFalse(PlaybackAwakePolicy.shouldInhibit(hasSource: false, ready: true, playing: true, ended: false, wantsPlayback: true))
+        XCTAssertFalse(PlaybackAwakePolicy.shouldInhibit(hasSource: true, ready: false, playing: true, ended: false, wantsPlayback: true))
+    }
+    func test62PlaybackAwakePauseEndAndIntent() {
+        XCTAssertFalse(PlaybackAwakePolicy.shouldInhibit(hasSource: true, ready: true, playing: false, ended: false, wantsPlayback: true))
+        XCTAssertFalse(PlaybackAwakePolicy.shouldInhibit(hasSource: true, ready: true, playing: true, ended: true, wantsPlayback: true))
+        XCTAssertFalse(PlaybackAwakePolicy.shouldInhibit(hasSource: true, ready: true, playing: true, ended: false, wantsPlayback: false))
+    }
 }
