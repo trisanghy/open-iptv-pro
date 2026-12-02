@@ -55,7 +55,7 @@ private final class RelayHTTPServer {
         send(c,status:"200 OK",mime:file.hasSuffix(".m3u8") ? "application/vnd.apple.mpegurl" : "video/mp2t",body:bytes,head:first[0] == "HEAD")
     }
     private func send(_ c:NWConnection,status:String,mime:String,body:Data,head:Bool=false) {
-        var response = Data("HTTP/1.1 \(status)\r\nContent-Type: \(mime)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n".utf8)
+        var response = Data("HTTP/1.1 \(status)\r\nContent-Type: \(mime)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n".utf8)
         if !head { response.append(body) }
         c.send(content:response,completion:.contentProcessed { _ in c.cancel() })
     }

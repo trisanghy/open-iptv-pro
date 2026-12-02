@@ -5,7 +5,8 @@ import OpenIPTVCore
 
 @main
 struct OpenIPTVSwiftApp: App {
-    @StateObject private var model = LibraryModel()
+    @StateObject private var model = LibraryModel(resumePlayback: false)
+    @AppStorage("swift.useLegacyNativeUI") private var useLegacyNativeUI = false
     // Capture the actual content view of this running application only on disposable CI.
     @MainActor private func captureWindowForCI() async {
         guard ProcessInfo.processInfo.environment["CI"] == "true",
@@ -31,15 +32,25 @@ struct OpenIPTVSwiftApp: App {
     }
     var body: some Scene {
         WindowGroup("Open IPTV Pro · Swift Lab") {
-            ContentView(model: model)
-                .preferredColorScheme(model.appearance == .auto ? nil : (model.appearance == .light ? .light : .dark))
-                .frame(minWidth: 920, minHeight: 600)
-                .task { await captureWindowForCI() }
+            Group {
+                if !useLegacyNativeUI, HybridRendererView.root != nil {
+                    HybridRendererView(model: model)
+                } else {
+                    ContentView(model: model)
+                        .preferredColorScheme(model.appearance == .auto ? nil : (model.appearance == .light ? .light : .dark))
+                        .onAppear { if model.resumeOnLaunch { model.resumeLast() } }
+                        .task { await captureWindowForCI() }
+                }
+            }.frame(minWidth: 720, minHeight: 640)
+                .onChange(of: useLegacyNativeUI) { _ in model.player.stop() }
         }
         .windowStyle(.titleBar)
-        .defaultSize(width: 1380, height: 850)
+        .defaultSize(width: 1360, height: 850)
         .commands {
             CommandMenu("IPTV") {
+                Toggle("Legacy SwiftUI", isOn: $useLegacyNativeUI)
+                Divider()
+                if useLegacyNativeUI || HybridRendererView.root == nil {
                 Button("Kênh tiếp theo") { model.cycleChannel(step: 1) }
                     .keyboardShortcut(.downArrow, modifiers: [.command])
                 Button("Kênh trước đó") { model.cycleChannel(step: -1) }
@@ -48,6 +59,7 @@ struct OpenIPTVSwiftApp: App {
                     .keyboardShortcut(.space, modifiers: [.command])
                 Button("Xuất M3U") { model.exportPlaylist() }
                     .keyboardShortcut("e", modifiers: [.command])
+                }
             }
         }
     }

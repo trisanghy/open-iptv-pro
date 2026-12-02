@@ -38,7 +38,7 @@ exit(1)
 SWIFT
 # Do not use user accounts, sources or credentials; CI runs in a fresh disposable account.
 /usr/bin/xcrun swiftc "$WORK/Window.swift" -o "$WORK/window" || { write_status 'Không biên dịch được công cụ tìm cửa sổ.'; exit 1; }
-CI=true SWIFT_CI_WINDOW_PNG="$OUT/window-content.png" "$APP/Contents/MacOS/OpenIPTVSwift" >"$OUT/app-launch.log" 2>&1 &
+CI=true SWIFT_CI_RENDERER_READY="$OUT/renderer-ready.txt" SWIFT_CI_WINDOW_PNG="$OUT/window-content.png" "$APP/Contents/MacOS/OpenIPTVSwift" >"$OUT/app-launch.log" 2>&1 &
 PID=$!
 ID=""
 for i in $(seq 1 20); do
@@ -47,6 +47,14 @@ for i in $(seq 1 20); do
   ID=""
   sleep 2
 done
+if [[ -d "$APP/Contents/Resources/rust-renderer" ]]; then
+  for i in $(seq 1 45); do
+    [[ -s "$OUT/renderer-ready.txt" ]] && break
+    kill -0 "$PID" 2>/dev/null || break
+    sleep 1
+  done
+  if [[ ! -s "$OUT/renderer-ready.txt" ]]; then write_status 'Renderer Rust chưa phát sự kiện ready; không công nhận ảnh hybrid.'; exit 1; fi
+fi
 # Try WindowServer capture first; if absent or blank, use actual rendered
 # NSWindow content saved by the running binary, never a synthetic UI.
 sleep 2

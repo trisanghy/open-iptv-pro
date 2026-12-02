@@ -41,7 +41,7 @@ final class LibraryModel: ObservableObject {
         return base.appendingPathComponent("OpenIPTVSwiftNative", isDirectory: true)
             .appendingPathComponent("library-v1.json")
     }
-    init() {
+    init(resumePlayback: Bool = true) {
         do {
             let saved = try DurableLibraryStore(target:Self.storageURL).load()
             library = saved.library
@@ -61,7 +61,7 @@ final class LibraryModel: ObservableObject {
             epgDocument = cached; epgIndex = EPGIndex(cached)
         }
         playerUpdates = player.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
-        if resumeOnLaunch { resumeLast() }
+        if resumePlayback && resumeOnLaunch { resumeLast() }
         reminderTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect().sink { [weak self] _ in
             Task { @MainActor [weak self] in self?.checkReminders() }
         }

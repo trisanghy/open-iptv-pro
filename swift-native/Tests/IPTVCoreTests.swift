@@ -485,4 +485,25 @@ final class IPTVCoreTests: XCTestCase {
         library.disabledSourceIDs = [a.id,b.id]
         XCTAssertFalse(library.channelEnabled("shared"))
     }
+    func test71HybridRendererStoreRejectsInvalidPayload() throws {
+        XCTAssertThrowsError(try HybridRendererStore.validated("{\"sources\":[]}"))
+        XCTAssertNoThrow(try HybridRendererStore.validated("{\"sources\":[],\"channels\":[]}"))
+    }
+    func test72HybridMigrationPreservesDisabledSourceAndFavorites() throws {
+        var library = IPTVLibraryData()
+        let channel = IPTVChannel(name:"VTV1",group:"TV",url:"https://example.com/live",alternates:["https://example.com/backup"])
+        let source = IPTVSource(name:"Local",address:"file:///private/list.m3u",channelIDs:[channel.id])
+        library.channels = [channel]; library.sources = [source]; library.disabledSourceIDs = [source.id]
+        library.favoriteIDs = [channel.id]; library.lastChannelID = channel.id; library.resumeOnLaunch = true
+        let raw = try XCTUnwrap(HybridRendererStore.migrate(library))
+        let state = try XCTUnwrap(JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any])
+        XCTAssertEqual((state["sources"] as? [[String:Any]])?.first?["enabled"] as? Bool,false)
+        XCTAssertEqual((state["sources"] as? [[String:Any]])?.first?["origin"] as? String,"Local")
+        XCTAssertEqual(state["current"] as? String,"")
+        XCTAssertEqual(state["favorites"] as? [String],[channel.url])
+        XCTAssertEqual((state["alternates"] as? [String:[String]])?.values.first,channel.alternates)
+    }
+    func test73HybridEmptyNativeLibraryDoesNotOverwriteRenderer() throws {
+        XCTAssertNil(try HybridRendererStore.migrate(IPTVLibraryData()))
+    }
 }
