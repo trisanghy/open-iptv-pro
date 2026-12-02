@@ -1,6 +1,84 @@
 [
   {
     "kind": "build",
+    "version": "CI 46915993327",
+    "date": "2026-12-02T15:46:49.491904+00:00",
+    "sha": "6174f7a721e643a3db35be981a3008f16265eaf3",
+    "title": "Build native và bằng chứng giao diện",
+    "status": "Build success · công bố skipped",
+    "changes": [
+      "Bản ghi bất biến theo workflow run và attempt."
+    ],
+    "tests": [
+      "Native job: success; bước công bố: skipped."
+    ],
+    "gaps": [
+      "Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng."
+    ],
+    "images": [
+      {
+        "path": "screenshots/46915993327-1/home-real.png",
+        "sha256": "5e46d59c5219fc54254b3e7606131523e34ad996572a778f9547f522dd458ea9",
+        "caption": "Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 6174f7a721e6 · 2026-12-02T15:46:22Z"
+      }
+    ],
+    "imageNote": "Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46915993327",
+    "dmg": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46915993327-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg",
+    "dmgSha256": "38085db0c30fde84aeee86c17b359b9a95fa2ebb61911dfd947457e6cadfdeea",
+    "checksum": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46915993327-1/SHA256SUMS-SWIFT.txt",
+    "qa": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46915993327-1/QA20-ROUNDS.tsv",
+    "complete": true
+  },
+  {
+    "kind": "round",
+    "version": "0.17",
+    "date": "2026-12-02T15:42:23Z",
+    "sha": "19da0f5e8f535397e5914c9d84a9593113950c53",
+    "title": "Port nhắc lịch EPG và sửa phát kênh từ nguồn đã tắt",
+    "status": "Commit nguồn · CI chờ nghiệm thu",
+    "changes": [
+      "Port remind/checkReminders từ Rust df0ff54191276143bf55eb0244bd670f6a22b3ac: lưu lịch, nhắc trước 10 phút, chống lặp, kiểm tra 30 giây, hết hạn và nút thêm/bỏ nhắc trên EPG.",
+      "Sửa danh sách EPG và chặn phát qua model nếu mọi nguồn của kênh đã tắt; giữ kênh dùng chung nếu còn nguồn bật.",
+      "Thêm XCTest 68–70, cập nhật bộ kiểm tra native 70 ca và tài liệu parity."
+    ],
+    "tests": [
+      "11/11 assertion Swift thực chạy trên Linux; Git blob policy thử nghiệm khớp 08f77f4546f3e43eeafee66c251c4957b21f9c4c.",
+      "70 XCTest native được cấu hình, chưa có kết quả."
+    ],
+    "gaps": [
+      "CI đang xếp hàng; chưa có DMG/SHA-256, ảnh thật, kiểm chứng notification macOS, E2E.",
+      "Không tự phát hành Stable; chưa đạt 100% parity."
+    ],
+    "images": [],
+    "imageNote": "Chưa có ảnh đúng revision.",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46917798811"
+  },
+  {
+    "kind": "round",
+    "version": "0.16",
+    "date": "2026-12-02T15:30:00Z",
+    "sha": "6174f7a721e643a3db35be981a3008f16265eaf3",
+    "title": "Sửa build 0.15 và port giới hạn tua/LIVE",
+    "status": "Commit nguồn · native QA chưa đạt",
+    "changes": [
+      "Sửa lỗi binding qua player let tại OpenIPTVSwiftApp.swift:798 theo log CI 46895297178.",
+      "Port seekRange và bufferLive từ Rust df0ff54191276143bf55eb0244bd670f6a22b3ac renderer/advanced-core.js, advanced.js và tests/advanced.test.cjs; giới hạn tua, quay về nguồn gốc trong lúc chuẩn bị/đang Timeshift, ngăn tự bật lại.",
+      "Thêm XCTest 66–67 và cập nhật cổng CI 67 ca, build 0.16."
+    ],
+    "tests": [
+      "8/8 assertion Swift standalone trên Linux đã chạy đạt; 67 ca XCTest cấu hình, chưa xác minh chạy native."
+    ],
+    "gaps": [
+      "Chưa có bằng chứng CI xanh, DMG SHA-256, ảnh GUI đúng SHA hoặc 20 vòng E2E.",
+      "Chưa đủ parity AI/cloud/Cast và các mục khác; không phát hành Stable."
+    ],
+    "images": [],
+    "imageNote": "Chưa có ảnh thật 0.16.",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos"
+  },
+  {
+    "kind": "build",
     "version": "CI 46895297178",
     "date": "2026-12-02T13:57:03.368206+00:00",
     "sha": "7ee5124af9a14ddb696fec944fa7ad4376a94929",

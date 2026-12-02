@@ -4,6 +4,75 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46915993327 — Build native và bằng chứng giao diện
+
+2026-12-02T15:46:49.491904+00:00 · **Build success · công bố skipped**
+
+[Commit 6174f7a7](https://github.com/trisanghy/open-iptv-pro/commit/6174f7a721e643a3db35be981a3008f16265eaf3) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46915993327) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46915993327-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 6174f7a721e6 · 2026-12-02T15:46:22Z](screenshots/46915993327-1/home-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
+## 0.17 — Port nhắc lịch EPG và sửa phát kênh từ nguồn đã tắt
+
+2026-12-02T15:42:23Z · **Commit nguồn · CI chờ nghiệm thu**
+
+[Commit 19da0f5e](https://github.com/trisanghy/open-iptv-pro/commit/19da0f5e8f535397e5914c9d84a9593113950c53) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46917798811)
+
+**Thay đổi**
+
+- Port remind/checkReminders từ Rust df0ff54191276143bf55eb0244bd670f6a22b3ac: lưu lịch, nhắc trước 10 phút, chống lặp, kiểm tra 30 giây, hết hạn và nút thêm/bỏ nhắc trên EPG.
+- Sửa danh sách EPG và chặn phát qua model nếu mọi nguồn của kênh đã tắt; giữ kênh dùng chung nếu còn nguồn bật.
+- Thêm XCTest 68–70, cập nhật bộ kiểm tra native 70 ca và tài liệu parity.
+
+**Kiểm thử**
+
+- 11/11 assertion Swift thực chạy trên Linux; Git blob policy thử nghiệm khớp 08f77f4546f3e43eeafee66c251c4957b21f9c4c.
+- 70 XCTest native được cấu hình, chưa có kết quả.
+
+**Còn thiếu**
+
+- CI đang xếp hàng; chưa có DMG/SHA-256, ảnh thật, kiểm chứng notification macOS, E2E.
+- Không tự phát hành Stable; chưa đạt 100% parity.
+
+*Chưa có ảnh đúng revision.*
+
+## 0.16 — Sửa build 0.15 và port giới hạn tua/LIVE
+
+2026-12-02T15:30:00Z · **Commit nguồn · native QA chưa đạt**
+
+[Commit 6174f7a7](https://github.com/trisanghy/open-iptv-pro/commit/6174f7a721e643a3db35be981a3008f16265eaf3) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos)
+
+**Thay đổi**
+
+- Sửa lỗi binding qua player let tại OpenIPTVSwiftApp.swift:798 theo log CI 46895297178.
+- Port seekRange và bufferLive từ Rust df0ff54191276143bf55eb0244bd670f6a22b3ac renderer/advanced-core.js, advanced.js và tests/advanced.test.cjs; giới hạn tua, quay về nguồn gốc trong lúc chuẩn bị/đang Timeshift, ngăn tự bật lại.
+- Thêm XCTest 66–67 và cập nhật cổng CI 67 ca, build 0.16.
+
+**Kiểm thử**
+
+- 8/8 assertion Swift standalone trên Linux đã chạy đạt; 67 ca XCTest cấu hình, chưa xác minh chạy native.
+
+**Còn thiếu**
+
+- Chưa có bằng chứng CI xanh, DMG SHA-256, ảnh GUI đúng SHA hoặc 20 vòng E2E.
+- Chưa đủ parity AI/cloud/Cast và các mục khác; không phát hành Stable.
+
+*Chưa có ảnh thật 0.16.*
+
 ## CI 46895297178 — Build native và bằng chứng giao diện
 
 2026-12-02T13:57:03.368206+00:00 · **Build failure · công bố skipped · thiếu bằng chứng**
