@@ -285,6 +285,71 @@
    const overlay=moreOverlay();
    if(overlay)observer.observe(overlay,{attributes:true,attributeFilter:['hidden']});
   }
+  // Chrome desktop: independent recovery from actual native PiP state.
+  // Do not depend on the mobile menu, route flags or document.hasFocus()
+  // after visibilitychange to visible. Keep explicitly requested PiP intact.
+  const desktopChrome=/\b(?:Chrome|Chromium|Edg)\//.test(String(root.navigator?.userAgent||''))&&!isIOS(root.navigator)&&!/Android/i.test(String(root.navigator?.userAgent||''));
+  if(desktopChrome){
+   const records=[],version='auto-pip-20261202d';
+   const tvShown=()=>doc.getElementById?.('page-tv')?.classList?.contains?.('active-page')===true;
+   const shown=()=>doc.visibilityState!=='hidden';
+   let leftTab=false,manual=false,returnUntil=0,closing=false;
+   function state(){const v=video();return {visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tvShown(),pip:!!doc.pictureInPictureElement,webkit:v?.webkitPresentationMode||null,paused:v?.paused,ready:v?.readyState,manual,leftTab};}
+   function log(event,error){records.push({time:new Date().toISOString(),event,...state(),...(error?{error:String(error)}:{})});if(records.length>100)records.shift();}
+   function restore(reason){
+    if(!shown()||!tvShown()||manual||closing)return;
+    const v=video();
+    if(!doc.pictureInPictureElement&&v?.webkitPresentationMode!=='picture-in-picture')return;
+    closing=true;log('exit:'+reason);
+    const wasPlaying=v&&!v.paused&&!v.ended;
+    Promise.resolve().then(async()=>{
+     if(!shown()||manual||!tvShown())return;
+     if(doc.pictureInPictureElement&&typeof doc.exitPictureInPicture==='function')await doc.exitPictureInPicture();
+     if(v?.webkitPresentationMode==='picture-in-picture'&&typeof v.webkitSetPresentationMode==='function')v.webkitSetPresentationMode('inline');
+     if(wasPlaying&&v.paused&&!v.ended&&shown()&&!root.OpenIPTVBackgroundAudio?.active)await v.play();
+     log('exit-complete');
+    }).catch(e=>log('exit-error',e)).finally(()=>{closing=false;});
+   }
+   function returned(reason){
+    if(!shown())return;
+    if(leftTab){leftTab=false;manual=false;returnUntil=Date.now()+5000;}
+    log(reason);
+    if(!manual)restore(reason);
+   }
+   doc.addEventListener('visibilitychange',()=>{
+    if(!shown()){leftTab=true;manual=false;returnUntil=0;log('hidden');}
+    else returned('visible');
+   });
+   root.addEventListener?.('blur',()=>{log('blur');});
+   root.addEventListener?.('focus',()=>{if(!manual){returnUntil=Date.now()+5000;returned('focus');}});
+   root.addEventListener?.('pageshow',()=>returned('pageshow'));
+   doc.addEventListener('click',event=>{
+    if(event.target?.closest?.('#pipBtn, #fsPipBtn')){
+     manual=!inPiP(video());returnUntil=0;log('manual-button');
+    }else if(shown()&&!manual&&tvShown())restore('page-click');
+   },true);
+   video()?.addEventListener?.('enterpictureinpicture',()=>{
+    log('enter');
+    if(shown()&&!manual&&(Date.now()<returnUntil||doc.hasFocus?.()))restore('late-enter');
+   });
+   video()?.addEventListener?.('leavepictureinpicture',()=>{manual=false;log('leave');});
+   // Foreground polling covers delayed macOS events. Never start PiP from polling.
+   if(typeof root.setInterval==='function')root.setInterval(()=>{
+    if(shown()&&tvShown()&&!manual&&(Date.now()<returnUntil||doc.hasFocus?.()))restore('foreground-check');
+   },400);
+   root.OpenIPTVPiPDebug={version,snapshot:()=>({version,userAgent:root.navigator?.userAgent,...state(),records:records.slice()}),restore:()=>{manual=false;returnUntil=Date.now()+5000;restore('debug');}};
+   log('installed');
+   if(new URLSearchParams(root.location?.search||'').has('pipdiag')){
+    const panel=doc.createElement('button');
+    panel.type='button';panel.textContent='PiP debug · 20261202d · Copy log';
+    panel.style.cssText='position:fixed;bottom:52px;right:12px;z-index:2147483647;background:#18232f;color:white;border:1px solid #758397;padding:10px;border-radius:8px;cursor:pointer';
+    panel.addEventListener('click',async()=>{
+     const report=JSON.stringify(root.OpenIPTVPiPDebug.snapshot(),null,2);
+     try{await root.navigator.clipboard.writeText(report);panel.textContent='PiP log copied';}catch{root.prompt?.('Copy PiP log',report);}
+    });
+    doc.body?.append(panel);
+   }
+  }
   const v=video();
   if(v){
    v.addEventListener?.('enterpictureinpicture',()=>{
