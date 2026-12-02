@@ -52,8 +52,8 @@ test('desktop is synchronous and reduced-motion preference skips animations',()=
  const desktop=fixture({mobile:false});desktop.go('sources');
  assert.equal(desktop.events.includes('sources'),true);assert.equal(desktop.frames.length,0);
  const reduced=fixture({reduced:true});reduced.go('fav');
- assert.equal(reduced.animations.length,0);reduced.nextFrame();
- assert.equal([...reduced.timers.values()][0].ms,0);
+ assert.equal(reduced.animations.length,0);assert.equal(reduced.frames.length,0);
+ assert.equal(reduced.timers.size,0);assert.equal(reduced.events.includes('fav'),true);
 });
 test('WebView build retains small transitions and versioned CSS',()=>{
  const css=read('web-mobile-tab-transitions.css');

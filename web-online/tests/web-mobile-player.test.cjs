@@ -23,7 +23,7 @@ function harness({mobile=true,ios=false,native=false,hasRequest=false,search='',
 test('fullscreen button delegates to the mobile adapter without removing desktop behavior',()=>{
  assert.match(app,/OpenIPTVMobilePlayer\?\.toggle\?\.\(\)/);
  assert.match(html,/id="fullscreenBtn"[^>]+aria-label="Toàn màn hình video"/);
- assert.ok(html.indexOf('src="web-mobile-player.js?')>=0 && html.indexOf('src="web-mobile-player.js?')<html.indexOf('src="app.js?'));
+ const bundle=read('web-start-controls-20261130ad.js');assert.ok(bundle.includes('/* web-mobile-player.js '));assert.ok(html.indexOf('src="web-start-controls-20261130ad.js"')<html.indexOf('src="app.js?'));
 });
 test('iPhone uses native video fullscreen when possible',()=>{
  const h=harness({ios:true,native:true});assert.equal(h.api.toggle(),true);
@@ -119,8 +119,8 @@ test('collapsed desktop sidebar cannot override the mobile bottom navigation',()
  assert.match(css,/height:calc\(69px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
 });
 test('HTML loads versioned assets to invalidate iOS cached broken layout',()=>{
- assert.match(html,/web-mobile-player\.css\?v=apple-more-20261120a/);
- assert.match(html,/web-mobile-player\.js\?v=mobile-tab-motion-20261129b/);
+ assert.match(html,/web-mobile-player\.css\?v=video-fit-20261130k/);
+ assert.match(html,/src="web-start-controls-20261130ad\.js"/);assert.ok(read('web-start-controls-20261130ad.js').includes('/* web-mobile-player.js '));
 });
 
 test('mobile has five focused bottom tabs with advanced functionality in More',()=>{
@@ -221,7 +221,7 @@ test('mobile background tasks remain visible above the fixed bottom tabs',()=>{
 
 test('critical mobile bootstrap runs before desktop CSS and saves layout from blank rail',()=>{
  const themeBoot=fs.readFileSync(path.join(root,'theme-boot.js'),'utf8');
- assert.ok(html.indexOf('src="theme-boot.js?v=responsive-desktop-20261118j"')<html.indexOf('href="styles.css"'));
+ assert.ok(html.indexOf('src="theme-boot.js?v=responsive-desktop-20261118j"')<html.indexOf('href="styles.css?v='));
  assert.match(themeBoot,/iptv-mobile-critical-layout/);
  assert.match(themeBoot,/html\[data-iptv-device="mobile"\] body #appShell>\.main/);
  assert.match(themeBoot,/html\[data-iptv-device="mobile"\] body #appShell>#appSidebar/);

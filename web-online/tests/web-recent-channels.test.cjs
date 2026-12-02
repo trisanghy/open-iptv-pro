@@ -22,14 +22,14 @@ test('recent channels reflect available real channels, never resurrect disabled 
  assert.deepEqual(recent.select(['A'],[]),[]);
 });
 test('recent filter appears in the original list, persists with store and shares normal play handler',()=>{
- assert.match(html,/<button class="filter-tab" data-filter="recent">Vừa xem<\/button>/);
+ assert.match(html,/<button class="filter-tab" data-filter="recent">[^<]*Vừa xem<\/button>/);
  assert.match(app,/recentChannelIds:/);
  assert.match(app,/store\.recentChannelIds=recentCore\.normalize/);
  assert.match(app,/store\.recentChannelIds=recentCore\.push\(store\.recentChannelIds,chId\)/);
  assert.match(app,/if\(filter==='recent'\)a=recentCore\.select/);
  assert.match(app,/filter==='recent'\?a:sortedChannels\(a\)/);
  assert.match(app,/if\(filter==='recent'\)/);
- assert.ok(html.indexOf('web-recent-channels.js?v=recent-controls-20261119a')<html.indexOf('src="app.js?'));
+ assert.ok(html.indexOf('src="web-start-controls-20261130ad.js"')>=0&&html.indexOf('src="web-start-controls-20261130ad.js"')<html.indexOf('src="app.js?'));assert.ok(read('web-start-controls-20261130ad.js').includes('/* web-recent-channels.js '));
  assert.ok(builder.includes('web-recent-channels.js'));
  assert.ok(builder.includes("recentCore.push"));
  assert.ok(builder.includes('data-filter="recent"'));

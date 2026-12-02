@@ -24,7 +24,7 @@ test('website preserves both short and original URLs for Web and TV',()=>{
  }
  assert.match(home,/Link gốc dự phòng/);
  assert.match(home,/web-access-links\.css\?v=dual-links-20261122a/);
- assert.match(home,/web-access-links\.js\?v=dual-links-20261122a/);
+ assert.match(home,/web-access-links\.js\?v=web-audit-20261130f/);
  assert.match(nav,/clipboard\.writeText\(value\)/);
  assert.match(nav,/mountMobile/);
  assert.match(nav,/oipMobileLinkAction/);

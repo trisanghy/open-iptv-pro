@@ -9,6 +9,8 @@ on:
       - 'web-online/web-ios-pip-compat.js'
       - 'web-online/web-ios-pip-compat.css'
       - 'web-online/tests/web-ios-pip-compat.test.cjs'
+      - 'web-online/tests/web-fullscreen-controls.test.cjs'
+      - 'web-online/tests/web-mobile-player.test.cjs'
       - 'web-online/prepare-web.py'
       - 'index.html'
   workflow_dispatch:
@@ -21,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: web/online
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

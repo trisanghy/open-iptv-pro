@@ -8,7 +8,7 @@ test('fullscreen toolbar augments the existing one without duplicate input or pl
   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  }
  assert.ok(html.indexOf('id="fsLinkBtn"')<html.indexOf('id="fsExit"'));
- assert.match(html,/web-fullscreen-controls\.css\?v=epg-player-details-20261120a/);
+ assert.match(html,/web-fullscreen-controls\.css\?v=fullscreen-free-nav-20261130u/);
  assert.match(html,/web-fullscreen-controls\.js\?v=[^" ]+/);
  assert.match(builder,/web-fullscreen-controls\.js/);
 });

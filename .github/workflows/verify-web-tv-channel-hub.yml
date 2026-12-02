@@ -8,7 +8,11 @@ on:
       - 'web-tv-channel-hub.css'
       - 'web-online/web-tv-channel-hub.js'
       - 'web-online/web-tv-channel-hub.css'
-      - 'web-online/tests/web-tv-channel-hub.test.cjs'
+      - 'web-online/tests/web-tv-channel-hub*.cjs'
+      - 'web-channel-intelligence.js'
+      - 'web-online/tests/web-recent-channels.test.cjs'
+      - 'web-online/tests/web-tv-wide.test.cjs'
+      - 'web-online/tests/web-mobile-player.test.cjs'
       - 'web-online/prepare-web.py'
       - 'index.html'
   workflow_dispatch:
@@ -21,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: web/online
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,7 +42,7 @@ jobs:
           node --test web-online/tests/web-tv-wide.test.cjs
           node --test web-online/tests/web-mobile-player.test.cjs
           python3 -m py_compile web-online/prepare-web.py
-          grep -Fq 'src="web-tv-channel-hub.js?v=ai-scroll-20261127c"' index.html
+          grep -Fq 'src="web-tv-channel-hub.js?v=unified-channel-hub-20261130o"' index.html
           grep -Fq 'href="web-tv-channel-hub.css?v=tv-hub-20261119c"' index.html
           cmp web-tv-channel-hub.js web-online/web-tv-channel-hub.js
           cmp web-tv-channel-hub.css web-online/web-tv-channel-hub.css
