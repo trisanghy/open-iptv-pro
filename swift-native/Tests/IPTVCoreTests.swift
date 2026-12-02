@@ -524,4 +524,25 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertEqual(HybridMediaPolicy.classify(url:"https://example.com/live.mpd",contentType:"",data:Data()).format,"dash")
         XCTAssertTrue(HybridMediaPolicy.classify(url:"https://example.com/file.mp4",contentType:"",data:Data()).vod)
     }
+    func test77RustSafeRemoteAddresses() {
+        for ip in ["0.0.0.0","127.0.0.1","10.1.2.3","169.254.169.254","192.168.1.1","172.16.1.2","100.64.1.1","198.18.1.2","192.0.2.1","198.51.100.1","203.0.113.1","224.0.0.1","::1","fe80::1","fc00::1","::ffff:127.0.0.1","2001:db8::1"] {
+            XCTAssertFalse(HybridRemotePolicy.publicIP(ip), ip)
+        }
+        for ip in ["1.1.1.1","8.8.8.8","2606:4700:4700::1111"] { XCTAssertTrue(HybridRemotePolicy.publicIP(ip), ip) }
+    }
+    func test78RustSafeRemoteURLAndRedirect() {
+        for raw in ["http://localhost/x","http://host.local/test","http://192.168.1.1/","http://2130706433/","http://[::1]/","file:///etc/passwd","https://user:pw@example.com/","http://127.000.000.001/","http://example.local./"] {
+            XCTAssertFalse(HybridRemotePolicy.valid(URL(string:raw)!), raw)
+        }
+        let base = URL(string:"https://media.example.com/live")!
+        XCTAssertTrue(HybridRemotePolicy.valid(base))
+        XCTAssertEqual(HybridRemotePolicy.redirect(from:base,location:"/new")?.absoluteString,"https://media.example.com/new")
+        XCTAssertNil(HybridRemotePolicy.redirect(from:base,location:"http://127.0.0.1/admin"))
+        XCTAssertNil(HybridRemotePolicy.redirect(from:base,location:"http://cdn.example.com/new",httpsOnly:true))
+    }
+    func test79RustSafeRemoteRejectsMixedDNS() {
+        XCTAssertTrue(HybridRemotePolicy.approvedDNS(["1.1.1.1","2606:4700:4700::1111"]))
+        XCTAssertFalse(HybridRemotePolicy.approvedDNS(["1.1.1.1","127.0.0.1"]))
+        XCTAssertFalse(HybridRemotePolicy.approvedDNS([]))
+    }
 }

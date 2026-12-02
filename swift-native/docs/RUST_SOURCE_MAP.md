@@ -63,3 +63,6 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.19 — Hybrid bridge EPG, media and settings
 - Rust df0ff54191276143bf55eb0244bd670f6a22b3ac src-tauri/src/bridge.rs `guide_decode`, `epg_import`, `media_kind`, `version_status`, link_checker.rs; renderer/features.js, app.js → HybridGuideFile.swift, HybridMediaPolicy.swift, HybridRendererView.swift, existing NativeMediaProbe and MediaLinkChecker. Local XMLTV/gzip bounded, no external command from JS; media classification and link result fields wired. UI original settings page now receives disabled updater response and CI snapshot. Tests 74–76 configured; 8 standalone assertions executed successfully. Native QA pending.
+
+## 0.20 — Remote source/guide and screenshot selector
+- Rust df0ff54191276143bf55eb0244bd670f6a22b3ac src-tauri/src/safe_network.rs, bridge.rs source:readUrl and epg:fetch, renderer/app.js setPage and renderer/features.js → HybridRemotePolicy.swift, HybridRemoteFetch.swift, HybridRendererView.swift. Public IP/DNS pinning, no automatic redirect/proxy, 25 MiB playlist / 12 MiB HTTPS guide, bounded gzip decode. Fix settings capture active-page class. System resolver does not yet have explicit Rust six-second DNS deadline; remote EPG loopback disallowed. Tests 77–79 configured, policy assertions 36/36 Linux; native and actual HTTP QA pending.

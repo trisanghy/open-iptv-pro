@@ -177,7 +177,7 @@ struct HybridRendererView: NSViewRepresentable {
                         let settings = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("settings-real.png")
                         // Only on the disposable CI runner, navigate with the actual renderer API.
                         do {
-                            let shown = try await view.evaluateJavaScript("window.IPTVState.setPage('settings'); document.getElementById('page-settings').classList.contains('active')")
+                            let shown = try await view.evaluateJavaScript("window.IPTVState.setPage('settings'); document.getElementById('page-settings').classList.contains('active-page')")
                             if shown as? Bool == true {
                                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                                 await snapshot(view, path: settings.path)
@@ -189,7 +189,7 @@ struct HybridRendererView: NSViewRepresentable {
                 }
                 return true
             case "app:capabilities":
-                return ["native": true, "platform": "darwin", "ffmpegExists": LocalHLSRelay.ffmpeg != nil, "snapshotBase": "", "version": "0.19.0", "runtime": "swift-wkwebview"]
+                return ["native": true, "platform": "darwin", "ffmpegExists": LocalHLSRelay.ffmpeg != nil, "snapshotBase": "", "version": "0.20.0", "runtime": "swift-wkwebview"]
             case "storage:read": return try readStore()
             case "storage:write": return try writeStore(text(args,0))
             case "power:playback":
@@ -204,6 +204,14 @@ struct HybridRendererView: NSViewRepresentable {
                 let panel = NSSavePanel(); panel.nameFieldStringValue = URL(fileURLWithPath: name).lastPathComponent
                 guard panel.runModal() == .OK, let file = panel.url else { return NSNull() }
                 try data.write(to: file, options: .atomic); return file.path
+            case "source:readUrl":
+                let raw = try text(args,0)
+                let content = try await Task.detached(priority: .userInitiated) { try HybridRemoteFetch.playlist(raw) }.value
+                return ["content": content]
+            case "epg:fetch":
+                let raw = try text(args,0)
+                let xml = try await Task.detached(priority: .userInitiated) { try HybridRemoteFetch.guide(raw) }.value
+                return ["xml": xml, "bytes": xml.utf8.count, "downloadedAt": ISO8601DateFormatter().string(from: Date())] as [String: Any]
             case "epg:importFile":
                 let panel = NSOpenPanel(); panel.allowedFileTypes = ["xml","xmltv","gz"]; panel.allowsMultipleSelection = false
                 guard panel.runModal() == .OK, let file = panel.url else { return NSNull() }

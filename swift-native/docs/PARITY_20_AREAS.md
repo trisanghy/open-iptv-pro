@@ -111,3 +111,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.19 — Hybrid native bridge increment
 - Keep SwiftUI window and original Rust renderer in WKWebView. Wire local XMLTV/gzip EPG import, link checks using existing real media evidence, HLS/DASH/MP4 mode classification, and disabled Stable updater state. Capture actual TV and settings pages in CI using WKWebView snapshots; validate and archive PNGs. 76 configured XCTest cases; 8 standalone Swift assertions passed on Linux with a minimal error stub. Network EPG, remote M3U DNS pinning, full proxy, AI and other bridge operations remain pending; native build and actual screenshots not verified yet.
+
+## 0.20 — Remote M3U and EPG bridge
+- Port bounded public URL import and HTTPS EPG fetch via pinned DNS and explicit redirect validation, system curl with hostname TLS verification, bounded body and existing gzip validation. EPG HTTP loopback deliberately not enabled. Correct settings capture to test actual renderer active-page class. Three new XCTest cases (79 configured); 36 standalone policy assertions passed on Linux. Real network transport, native build, screenshots and playback pending. Full stream proxy and AI still missing.
