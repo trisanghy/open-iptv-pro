@@ -125,37 +125,44 @@
  // Keep the original video mounted while changing application tabs.
  function installChromeNative(root){
   const doc=root.document,video=()=>doc.getElementById('video');
-  const records=[],version='auto-pip-visibility-20261202g';
+  const records=[],version='auto-pip-media-session-20261202h';
   const tv=()=>doc.getElementById('page-tv')?.classList?.contains('active-page')===true;
   const visible=()=>doc.visibilityState!=='hidden';
   let manual=false,leftTab=false,returnEpoch=0,timer=null,disabledTimer=null,internal=false,exiting=false;
-  let frameVisible=true,awayTimer=null,enterPending=false,returnUntil=0,foregroundFocus=doc.hasFocus?.()!==false;
+  let frameVisible=true,awayTimer=null,enterPending=false,returnUntil=0,foregroundFocus=doc.hasFocus?.()!==false,mediaSessionRegistered=false;
+  let exitGeneration=0;
   const frameShown=()=>visible()&&tv()&&frameVisible&&foregroundFocus;
   function cancelAway(){if(awayTimer!==null)root.clearTimeout(awayTimer);awayTimer=null;}
+  function requestAuto(reason){
+   const v=video();
+   if(manual||enterPending||doc.pictureInPictureElement||!v||v.paused||v.ended||v.readyState<2||root.OpenIPTVBackgroundAudio?.active)return;
+   enterPending=true;log('entry:'+reason);
+   try{Promise.resolve(v.requestPictureInPicture()).then(()=>{log('entry-complete');if(frameShown()&&returnUntil>Date.now())returned('late-entry');},e=>log('entry-error',e)).finally(()=>{enterPending=false;});}catch(e){enterPending=false;log('entry-error',e);}
+  }
   function depart(reason){
    cancel();cancelAway();leftTab=true;returnUntil=0;log(reason);
-   // Prefer Chromium's own automatic PiP for tab and window occlusion.
-   // An ordinary Web request needs a current trusted user activation.
+   // Prefer the Media Session action, which Chrome invokes with permission.
+   // The delayed fallback is allowed only during a genuine user activation.
    awayTimer=root.setTimeout(()=>{
     awayTimer=null;const v=video();
     if(frameShown()||manual||enterPending||doc.pictureInPictureElement||!v||v.paused||v.ended||v.readyState<2||root.OpenIPTVBackgroundAudio?.active)return;
-    if(!root.navigator?.userActivation?.isActive){log('native-pip-required');return;}
-    enterPending=true;log('entry-fallback:'+reason);
-    try{Promise.resolve(v.requestPictureInPicture()).then(()=>{if(frameShown())returned('late-fallback');},e=>log('entry-error',e)).finally(()=>{enterPending=false;});}catch(e){enterPending=false;log('entry-error',e);}
+    if(!root.navigator?.userActivation?.isActive){log('waiting-media-session:'+reason);return;}
+    requestAuto('activated-fallback:'+reason);
    },300);
   }
-  const state=()=>({visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tv(),pip:!!doc.pictureInPictureElement,webkit:video()?.webkitPresentationMode||null,paused:video()?.paused,ready:video()?.readyState,manual,leftTab,frameVisible,foregroundFocus});
+  const state=()=>({visibility:doc.visibilityState,focus:doc.hasFocus?.(),tv:tv(),pip:!!doc.pictureInPictureElement,webkit:video()?.webkitPresentationMode||null,paused:video()?.paused,ready:video()?.readyState,manual,leftTab,frameVisible,foregroundFocus,mediaSessionRegistered,enterPending,exiting});
   function log(event,error){records.push({time:new Date().toISOString(),event,...state(),...(error?{error:String(error)}:{})});if(records.length>100)records.shift();}
   function cancel(){returnEpoch++;if(timer!==null)root.clearTimeout(timer);timer=null;}
   function exitOnce(reason){
    if(exiting||!frameShown()||manual||!doc.pictureInPictureElement)return;
    exiting=true;log('exit:'+reason);
-   const epoch=returnEpoch,v=video();
+   const generation=++exitGeneration,epoch=returnEpoch,v=video();
    let settled=false;
-   function finish(){settled=true;exiting=false;}
+   function finish(){settled=true;if(generation===exitGeneration)exiting=false;}
    try{Promise.resolve(doc.exitPictureInPicture()).then(()=>{finish();log('exit-complete');},e=>{finish();log('exit-error',e);});}
    catch(e){finish();log('exit-error',e);}
    root.setTimeout(()=>{
+    if(generation!==exitGeneration)return;
     if(!settled){finish();log('exit-timeout');}
     if(epoch!==returnEpoch||!frameShown()||manual||!doc.pictureInPictureElement||!v)return;
     // Chromium's disable attribute can invalidate a stuck PiP session.
@@ -214,7 +221,19 @@
    },{threshold:[0,0.05,0.1]}).observe(target);
   }
   v?.addEventListener('leavepictureinpicture',()=>{manual=false;internal=false;exiting=false;log('leave');});
-  // Do not register enterpictureinpicture: Chromium 142+ owns automatic PiP.
+  // Chrome 158 did not enter native automatic PiP on this device without
+  // an explicit Media Session handler. Register exactly one entry action.
+  try{
+   if(typeof root.navigator?.mediaSession?.setActionHandler==='function'){
+    root.navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{
+     log('media-session-enter');
+     if(!frameShown()||leftTab){cancelAway();requestAuto('media-session');}
+     else if(returnUntil>Date.now())log('ignore-late-media-session');
+     else{leftTab=true;requestAuto('media-session-before-blur');}
+    });
+    mediaSessionRegistered=true;log('media-session-registered');
+   }
+  }catch(e){log('media-session-registration-error',e);}
   root.OpenIPTVPiPDebug={version,snapshot:()=>({version,userAgent:root.navigator?.userAgent,...state(),records:records.slice()}),restore:()=>{manual=false;exitOnce('debug');}};
   log('installed-native');
   return true;
