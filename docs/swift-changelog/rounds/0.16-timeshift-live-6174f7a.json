@@ -1,0 +1,23 @@
+{
+  "kind": "round",
+  "version": "0.16",
+  "date": "2026-12-02T15:30:00Z",
+  "sha": "6174f7a721e643a3db35be981a3008f16265eaf3",
+  "title": "Sửa build 0.15 và port giới hạn tua/LIVE",
+  "status": "Commit nguồn · native QA chưa đạt",
+  "changes": [
+    "Sửa lỗi binding qua player let tại OpenIPTVSwiftApp.swift:798 theo log CI 46895297178.",
+    "Port seekRange và bufferLive từ Rust df0ff54191276143bf55eb0244bd670f6a22b3ac renderer/advanced-core.js, advanced.js và tests/advanced.test.cjs; giới hạn tua, quay về nguồn gốc trong lúc chuẩn bị/đang Timeshift, ngăn tự bật lại.",
+    "Thêm XCTest 66–67 và cập nhật cổng CI 67 ca, build 0.16."
+  ],
+  "tests": [
+    "8/8 assertion Swift standalone trên Linux đã chạy đạt; 67 ca XCTest cấu hình, chưa xác minh chạy native."
+  ],
+  "gaps": [
+    "Chưa có bằng chứng CI xanh, DMG SHA-256, ảnh GUI đúng SHA hoặc 20 vòng E2E.",
+    "Chưa đủ parity AI/cloud/Cast và các mục khác; không phát hành Stable."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh thật 0.16.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos"
+}
