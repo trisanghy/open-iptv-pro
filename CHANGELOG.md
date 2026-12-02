@@ -1,5 +1,10 @@
 ## 19/11/2026 — Danh sách kênh vừa xem (mã nguồn)
 
+## 2026-12-02 — Desktop editions
+
+Rust/Tauri Desktop promoted to equal primary product status alongside Electron Desktop; Rust Preview and Electron Stable remain separate release channels. Documentation only. [Desktop editions](docs/DESKTOP_EDITIONS.md).
+
+
 - Đồng bộ bộ lọc ◷ Vừa xem lên main từ Electron `12351a640550`, Rust `87dfb16f1211` và Web `81421ff4a289`.
 - Electron/Rust ghi sau khi xác nhận giải mã thành công; Web ghi khi chuyển kênh. Lịch sử được giới hạn, loại trùng, lưu cùng trạng thái kênh.
 - Không thay thế hoặc ghi đè tag v4.23.70, và không nhận bản cài cũ là bản có tính năng mới.

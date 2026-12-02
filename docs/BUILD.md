@@ -1,8 +1,8 @@
 # Build & Release — Open IPTV Pro
 
-Bản tổng hợp hiện tại: **Electron Desktop v4.23.70 Stable**, **Rust Lab v23.8.30 Beta** và **Web Online**. Bản này có cảnh báo M3U/Smart Discovery và build lại Electron installer.
+Hai phiên bản Desktop chính: **Rust/Tauri Desktop (Preview)** và **Electron Desktop v4.23.76 Stable**. [So sánh phiên bản](DESKTOP_EDITIONS.md). Các workflow/tag v4.23.70 dưới đây là lịch sử.
 
-## Electron (mã chính tại gốc)
+## Electron Desktop (mã tại gốc)
 
 Node.js 22+, npm:
 
@@ -20,9 +20,9 @@ bash -c 'set -o pipefail; curl -fsSL https://raw.githubusercontent.com/trisanghy
 
 Để build DMG từ source: `BUILD_MAC_DMG_ONLY.command` hoặc `npm run dist:mac:arm64` / `npm run dist:mac:x64`. Windows: `BUILD_WINDOWS.bat` hoặc `npm run dist:win`. Chạy trên đúng kiến trúc để FFmpeg/FFprobe tương thích.
 
-## Rust Lab (mã riêng trong rust-lab/)
+## Rust/Tauri Desktop
 
-Mã nguồn có `src-tauri/`, `renderer/`, `tests/`, `scripts/`. Dùng Node 22+, Rust stable và công cụ native của Tauri 2. Tại thư mục `rust-lab/`:
+Mã nguồn có `src-tauri/`, `renderer/`, `tests/`, `scripts/`. Dùng Node 22+, Rust stable và công cụ native của Tauri 2. Clone nhánh `experiment/rust-tauri-v2`, chạy tại thư mục gốc của nhánh (`rust-lab/` trên main là snapshot lịch sử):
 
 ```bash
 npm ci
@@ -30,13 +30,13 @@ npm run test:quick
 npm run build
 ```
 
-Build Mac tự động: [script trên nhánh Rust](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/rust-tauri-v2/scripts/BUILD_RUSTLAB_MAC_ONE_ZIP_FAST.sh). Rust Lab là **Beta**; không thay thế Electron Stable.
+Build Mac tự động: [script trên nhánh Rust](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/rust-tauri-v2/scripts/BUILD_RUSTLAB_MAC_ONE_ZIP_FAST.sh). Rust/Tauri là phiên bản chính ngang hàng Electron; build hiện tại là Preview.
 
 ## Web Online (mã riêng trong web/)
 
 `web/index.html` và các file JS/CSS cùng cấp là site đã đóng gói. `web/web-online/` có scripts, tests, bản dựng nguồn. GitHub Pages triển khai từ nhánh [web/online](https://github.com/trisanghy/open-iptv-pro/tree/web/online). Tại `web/`: `python3 -m http.server 8000` để dùng local.
 
-## GitHub Actions & release
+## GitHub Actions & release (lịch sử v4.23.70)
 
 - `.github/workflows/test.yml`: kiểm thử tự động khi push `main`.
 - `.github/workflows/tao-bo-cai.yml`: build thủ công qua Actions.

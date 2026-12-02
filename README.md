@@ -6,7 +6,16 @@
 
 > README tiếng Việt là tài liệu kỹ thuật đầy đủ. Các bản dịch quốc tế là hướng dẫn tóm lược có liên kết đến mã nguồn, bộ cài, ảnh giao diện và thông báo bản quyền chính thức.
 
-## 1. Bản phát hành ổn định — Open IPTV Pro Electron v4.23.76
+## Hai phiên bản Desktop chính — Rust/Tauri & Electron
+
+| Phiên bản chính | Ưu điểm | Kênh và tải |
+|---|---|---|
+| **Rust/Tauri Desktop** | Rust + Tauri 2, WebView hệ thống, hướng tới bộ cài nhỏ, ít overhead và tích hợp native | Preview · [Mã nguồn](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) |
+| **Electron Desktop** | Chromium tích hợp, môi trường render nhất quán, hệ sinh thái media phong phú | Stable v4.23.76 · [Bộ cài](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76) |
+
+Hai dòng sản phẩm ngang hàng cho Windows/macOS. Tài nguyên và tốc độ thực tế cần benchmark; codec, Cast, DRM và tính năng nâng cao có thể khác. [So sánh, tải và build từng edition](docs/DESKTOP_EDITIONS.md). Rust là phiên bản chính nhưng build hiện tại chưa được chứng nhận Stable. Web, Mobile và các nhánh nghiên cứu tiếp tục phát triển riêng.
+
+## 1. Bộ cài Electron Stable — v4.23.76
 
 **Stable mới nhất:** [Open IPTV Pro Electron v4.23.76](https://github.com/trisanghy/open-iptv-pro/releases/latest), được build từ nhánh `main`. GitHub Actions đã build thành công Windows x64 và macOS Apple Silicon/Intel; trải nghiệm thực tế với từng nguồn IPTV và thiết bị vẫn cần kiểm tra riêng.
 
@@ -20,7 +29,7 @@
 
 **Điểm mới v4.23.76:** icon điều khiển SVG đồng nhất, cải thiện giao diện Light, công cụ đo khả năng GPU encoder (tùy phần cứng và FFmpeg), quản lý cache riêng. **Chưa có pipeline AI upscale 4K hoạt động thực.** Bản DMG chưa ký/notarize có thể bị Gatekeeper cảnh báo; hãy kiểm tra SHA-256 và dùng hướng dẫn bảo mật macOS, không tắt toàn bộ Gatekeeper.
 
-**Quy tắc phát hành:** README trên `main` chỉ quảng bá phiên bản Stable. Các nhánh nghiên cứu, bản thử nghiệm và bộ cài chưa chứng nhận không được thay thế nhãn **Latest**. GitHub Releases là danh mục chung cho cả repository, nên Pre-release vẫn có thể xuất hiện khi duyệt toàn bộ lịch sử Releases; chúng không phải bản Stable.
+**Quy tắc phát hành:** README trên `main` giới thiệu cả hai phiên bản Desktop chính; chỉ bộ cài đã kiểm chứng được gắn Stable. Các nhánh nghiên cứu, bản thử nghiệm và bộ cài chưa chứng nhận không được thay thế nhãn **Latest**. GitHub Releases là danh mục chung cho cả repository, nên Pre-release vẫn có thể xuất hiện khi duyệt toàn bộ lịch sử Releases; chúng không phải bản Stable.
 
 Open IPTV Pro là ứng dụng mã nguồn mở được phát triển như **một dự án cá nhân**, giúp người dùng phát và tự tổ chức các nguồn IPTV/M3U mà **chính họ cung cấp** trên macOS, Windows, Android, iOS hoặc trình duyệt (tùy phiên bản). Trọng tâm là xem kênh nhanh, quản lý danh sách hiệu quả, ưu tiên Yêu thích, sử dụng thuận tiện trên cửa sổ nhỏ hoặc màn hình lớn, và có thêm công cụ EPG, ghi hình, kiểm tra luồng cùng AI phụ đề ngoại tuyến.
 
@@ -30,9 +39,9 @@ Open IPTV Pro là ứng dụng mã nguồn mở được phát triển như **m�
 
 ![Ảnh chụp màn hình Open IPTV Pro Web mới nhất — trình phát có nguồn demo nội bộ](docs/images/web-gallery/desktop-tv.png)
 
-> **Ảnh cập nhật 19/11/2026:** Thư viện 12 ảnh dưới đây được chụp tự động từ **Web Online thực tế** trên nhánh `web/online` bằng Chromium trong GitHub Actions. Video/playlist minh họa tự tạo, không sử dụng nguồn IPTV riêng tư hay bản quyền bên thứ ba. Ảnh iOS và Android sử dụng **giả lập thiết bị trình duyệt**, không phải ảnh chụp Safari trên iPhone thật hoặc APK/IPA. Ảnh ứng dụng Electron/Rust Lab lịch sử được giữ trong `docs/images` và không bị gọi nhầm là giao diện hiện tại.
+> **Ảnh cập nhật 19/11/2026:** Thư viện 12 ảnh dưới đây được chụp tự động từ **Web Online thực tế** trên nhánh `web/online` bằng Chromium trong GitHub Actions. Video/playlist minh họa tự tạo, không sử dụng nguồn IPTV riêng tư hay bản quyền bên thứ ba. Ảnh iOS và Android sử dụng **giả lập thiết bị trình duyệt**, không phải ảnh chụp Safari trên iPhone thật hoặc APK/IPA. Ảnh ứng dụng Electron/Rust/Tauri Desktop lịch sử được giữ trong `docs/images` và không bị gọi nhầm là giao diện hiện tại.
 
-Ứng dụng hỗ trợ nguồn IPTV/M3U do người dùng cung cấp hợp pháp, quản lý kênh, EPG, Yêu thích, lịch sử Vừa xem và các công cụ phát tương thích theo từng nền tảng. Chỉ bộ cài Electron v4.23.76 ở trên được giới thiệu là **Stable** trong README này.
+Ứng dụng hỗ trợ nguồn IPTV/M3U do người dùng cung cấp hợp pháp, quản lý kênh, EPG, Yêu thích, lịch sử Vừa xem và các công cụ phát tương thích theo từng nền tảng. Electron v4.23.76 hiện là bộ cài Stable; Rust/Tauri Desktop là phiên bản chính đang ở kênh Preview.
 
 ## 2. Chức năng chính
 
@@ -109,7 +118,7 @@ Toàn bộ ảnh chụp **từ website Open IPTV Pro Web đang được dựng v
 
 > **Lưu ý:** Đây là ảnh chụp **Chromium với cấu hình viewport và user agent iOS/Android** trong CI, không phải kết quả đo trên Safari iPhone, Chrome Android thực tế hay ứng dụng mobile native. Ảnh không chứng minh AirPlay/Cast, codec, nguồn IPTV hoặc EPG hoạt động trên mọi thiết bị. Bộ ảnh 12 tệp và thông tin phương pháp nằm trong [thư mục ảnh hiện hành](docs/images/web-gallery/). 
 >
-> **Ảnh Electron/Rust Lab phiên bản lịch sử:** vẫn được bảo tồn ở [docs/images](docs/images) và [tag v4.23.68](https://github.com/trisanghy/open-iptv-pro/tree/v4.23.68/docs/images), nhưng không dùng những hình này để giới thiệu bản Web mới. Xem thêm [trang chủ với gallery cập nhật](https://trisanghy.github.io/#anh).
+> **Ảnh Electron/Rust/Tauri Desktop phiên bản lịch sử:** vẫn được bảo tồn ở [docs/images](docs/images) và [tag v4.23.68](https://github.com/trisanghy/open-iptv-pro/tree/v4.23.68/docs/images), nhưng không dùng những hình này để giới thiệu bản Web mới. Xem thêm [trang chủ với gallery cập nhật](https://trisanghy.github.io/#anh).
 
 ## 4. Tải và cài đặt
 
@@ -155,7 +164,11 @@ Nếu DMG không mở được, checksum không khớp, chữ ký sai hoặc mac
 1. Tải **Setup EXE** nếu muốn cài thông thường; tải **Portable EXE** nếu muốn dùng bản không cần cài đặt.
 2. Mở file, thực hiện các bước của bộ cài nếu dùng Setup. Kiểm tra nguồn và mã SHA-256 trước khi vượt qua cảnh báo SmartScreen.
 3. Mở ứng dụng, nhập URL hoặc file M3U của chính bạn, chọn kênh để xem.
-4. Khi cập nhật, nên sao lưu dữ liệu đã lưu trước. Không dùng chung hoặc ghi đè thư mục dữ liệu giữa Electron và Rust Lab.
+4. Khi cập nhật, nên sao lưu dữ liệu đã lưu trước. Không dùng chung hoặc ghi đè thư mục dữ liệu giữa Electron và Rust/Tauri Desktop.
+
+### Rust/Tauri Desktop — tải và build
+
+[Hướng dẫn Rust/Tauri](docs/DESKTOP_EDITIONS.md#rusttauri-desktop) · [CI artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2). Không dùng bộ cài Electron cho Rust.
 
 ### Web Online — không cần cài
 
@@ -210,7 +223,7 @@ Mở `http://localhost:8000/`. Mã Web có nhiều giới hạn trình duyệt k
 - **Website không phát:** trình duyệt có thể chặn CORS, HTTP hỗn hợp, tự phát tiếng hoặc codec.
 - **Không có Live Caption/TTS:** kiểm tra mô hình đã cài, tài nguyên CPU/RAM, ngôn ngữ và quyền hệ điều hành.
 - **PiP không có phụ đề:** một số luồng bị hạn chế bởi CORS/DRM nên không thể ghép phụ đề vào hình.
-- **Dữ liệu mất sau khi cập nhật:** khôi phục từ backup tự tạo nếu có. Không thể bảo đảm tương thích dữ liệu giữa các phiên bản hoặc giữa Electron và Rust Lab.
+- **Dữ liệu mất sau khi cập nhật:** khôi phục từ backup tự tạo nếu có. Không thể bảo đảm tương thích dữ liệu giữa các phiên bản hoặc giữa Electron và Rust/Tauri Desktop.
 
 Tài liệu: [Hướng dẫn cài đặt](docs/INSTALL_V4_23_70.md) · [Build & Release](docs/BUILD.md) · [So sánh tính năng](docs/COMPARE_EDITIONS_V4_23_70.md) · [Release Notes v4.23.70](RELEASE_NOTES_V4_23_70.md) · [Changelog](CHANGELOG.md) · [Thông báo bản quyền](COPYRIGHT_NOTICE_V4_23_70.md) · [Bản đồ mã nguồn](docs/RELEASE_SOURCE_MAP_V4_23_70.md).
 
@@ -218,7 +231,7 @@ Tài liệu: [Hướng dẫn cài đặt](docs/INSTALL_V4_23_70.md) · [Build & 
 
 Mã nguồn ứng dụng được công bố theo [**MIT License**](LICENSE). Các thư viện, công cụ FFmpeg, engine/giọng AI và mô hình do bên thứ ba cung cấp có thể có điều khoản cấp phép riêng; xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nếu sửa đổi hoặc phân phối lại, người sử dụng/phân phối phải tự tuân thủ giấy phép áp dụng và quy định pháp luật liên quan.
 
-Nhánh phát triển: Electron `build-sources/electron-desktop`; Rust Lab `experiment/rust-tauri-v2`; Mobile `experiment/mobile-capacitor-4211`; Web `web/online`. Bản sao Mobile trong `main/mobile` là snapshot của nhánh Mobile tại mốc phát hành nêu trong tài liệu, không tự đồng bộ ngược. Các bản phát hành và tag cũ vẫn được lưu lại để tham khảo; bản `main` đã dọn gọn, không đính kèm lại các ZIP source lỗi thời trong cây mã.
+Nhánh phát triển: Electron `build-sources/electron-desktop`; Rust/Tauri Desktop `experiment/rust-tauri-v2`; Mobile `experiment/mobile-capacitor-4211`; Web `web/online`. Bản sao Mobile trong `main/mobile` là snapshot của nhánh Mobile tại mốc phát hành nêu trong tài liệu, không tự đồng bộ ngược. Các bản phát hành và tag cũ vẫn được lưu lại để tham khảo; bản `main` đã dọn gọn, không đính kèm lại các ZIP source lỗi thời trong cây mã.
 
 ---
 
