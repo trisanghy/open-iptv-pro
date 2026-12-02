@@ -113,6 +113,15 @@ Toàn bộ ảnh chụp **từ website Open IPTV Pro Web đang được dựng v
 
 ## 4. Tải và cài đặt
 
+
+### Cài hoặc cập nhật Stable macOS bằng Terminal
+
+Thoát ứng dụng cũ rồi chạy lệnh dưới đây. Tự chọn Apple Silicon/Intel, tải Stable mới nhất, kiểm tra SHA-256, chữ ký và cài đặt. Nếu chữ ký không hợp lệ, trình cài dừng; quyền riêng tư macOS cần xác nhận thủ công.
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
+```
+
 **Nguồn tải chính thức:** [GitHub Releases — Electron Stable mới nhất](https://github.com/trisanghy/open-iptv-pro/releases/latest). Chỉ tải file theo hệ điều hành và kiến trúc máy.
 
 | Thiết bị | Bản Electron Stable | Tệp cài đặt |
