@@ -4,6 +4,30 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## 0.14 — Port vòng đời chống sleep và sửa lỗi phát luồng / checksum
+
+2026-12-02T13:06:09Z · **Commit nguồn · chờ native CI**
+
+[Commit f27fc2fe](https://github.com/trisanghy/open-iptv-pro/commit/f27fc2febdbc6bf9224b94a8972c1a0a2c982802) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos)
+
+**Thay đổi**
+
+- Đối chiếu Rust 11eccd2ae6d1bb588d168c6b6e665d7f627a6519: kiểm tra nguồn, trạng thái sẵn sàng, ý định phát, kết thúc và trạng thái phát thực; đồng bộ chống idle sleep mỗi giây.
+- Giải phóng caffeinate khi pause, đổi nguồn, kết thúc, dừng, chuyển relay; xử lý callback kết thúc đúng AVPlayerItem.
+- Sửa link không hợp lệ còn phát video cũ; loại bỏ ý định phát bị ghi đè bởi callback đệm; xử lý phát lại video đã kết thúc.
+- Launcher chỉ lấy build CI đủ bằng chứng, kiểm tra checksum catalog khớp file SHA256 trước khi mở DMG.
+
+**Kiểm thử**
+
+- Kiểm tra tĩnh số ca XCTest: 62, gồm 2 ca mới. Chưa chạy native 0.14; CI 0.13 thành công.
+
+**Còn thiếu**
+
+- Chưa xác minh caffeinate bằng pmset và màn hình Mac thật; chưa có ảnh hoặc DMG 0.14.
+- AI, cloud, Cast, GUI và QA end-to-end còn thiếu.
+
+*Chưa có ảnh đúng revision 0.14; không dùng ảnh 0.13 thay thế.*
+
 ## CI 46827047120 — Build native và bằng chứng giao diện
 
 2026-12-02T06:49:03.687728+00:00 · **Build success · công bố skipped**
