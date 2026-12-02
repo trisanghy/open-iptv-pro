@@ -1,0 +1,24 @@
+{
+  "kind": "round",
+  "version": "0.17",
+  "date": "2026-12-02T15:42:23Z",
+  "sha": "19da0f5e8f535397e5914c9d84a9593113950c53",
+  "title": "Port nhắc lịch EPG và sửa phát kênh từ nguồn đã tắt",
+  "status": "Commit nguồn · CI chờ nghiệm thu",
+  "changes": [
+    "Port remind/checkReminders từ Rust df0ff54191276143bf55eb0244bd670f6a22b3ac: lưu lịch, nhắc trước 10 phút, chống lặp, kiểm tra 30 giây, hết hạn và nút thêm/bỏ nhắc trên EPG.",
+    "Sửa danh sách EPG và chặn phát qua model nếu mọi nguồn của kênh đã tắt; giữ kênh dùng chung nếu còn nguồn bật.",
+    "Thêm XCTest 68–70, cập nhật bộ kiểm tra native 70 ca và tài liệu parity."
+  ],
+  "tests": [
+    "11/11 assertion Swift thực chạy trên Linux; Git blob policy thử nghiệm khớp 08f77f4546f3e43eeafee66c251c4957b21f9c4c.",
+    "70 XCTest native được cấu hình, chưa có kết quả."
+  ],
+  "gaps": [
+    "CI đang xếp hàng; chưa có DMG/SHA-256, ảnh thật, kiểm chứng notification macOS, E2E.",
+    "Không tự phát hành Stable; chưa đạt 100% parity."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh đúng revision.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46917798811"
+}
