@@ -59,6 +59,10 @@
     const dict=dictionaries[code]||(dictionaries[code]={});
     collectorUiKeys.forEach((source,index)=>{if(!dict[source])dict[source]=values[index];});
   }
+  // EPG accessibility label: offline translations for every supported locale.
+  for(const [code,label] of Object.entries({"en":"Current programme progress","es":"Progreso del programa actual","pt-BR":"Progresso do programa atual","zh-CN":"当前节目播放进度","th":"ความคืบหน้าของรายการปัจจุบัน","lo":"ຄວາມຄືບໜ້າຂອງລາຍການປັດຈຸບັນ","km":"វឌ្ឍនភាពកម្មវិធីបច្ចុប្បន្ន","fr":"Progression du programme en cours","de":"Fortschritt der laufenden Sendung","it":"Avanzamento del programma in corso","ja":"放送中の番組の進行状況","ko":"현재 방송 프로그램 진행률","ru":"Ход текущей передачи","id":"Kemajuan program saat ini","hi":"वर्तमान कार्यक्रम की प्रगति","ar":"تقدّم البرنامج الحالي"})){
+    (dictionaries[code]||(dictionaries[code]={}))['Tiến trình chương trình đang phát']=label;
+  }
   const key='open-iptv-pro-language';
   let locale='vi';
   // Preserve every saved language; a legacy default is indistinguishable from an explicit choice.
