@@ -4,6 +4,29 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## 0.13 — Port bốn preset giao diện và sửa launcher lấy CI mới nhất
+
+2026-12-02T06:44:02Z · **Commit nguồn · CI native chưa xác minh**
+
+[Commit f7dcfa80](https://github.com/trisanghy/open-iptv-pro/commit/f7dcfa8027131f37ccc14b1a16221be1d6b7a0bf) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos)
+
+**Thay đổi**
+
+- Port token bo góc và màu chính từ renderer/ui-styles.css, thêm Minimalism, Material 3, Apple HIG, Liquid Glass; lưu lựa chọn và reset.
+- Launcher chính trong repo chọn build CI thành công đã lưu đủ DMG/checksum/QA từ catalog cùng SHA nhánh; không đợi Release. Giữ cơ chế dọn file tạm.
+- Giữ nguyên artifact và ảnh 0.12 do CI vừa ghi; tăng bundle 0.13.
+
+**Kiểm thử**
+
+- Kiểm tra tĩnh 60 hàm XCTest, thêm 2 ca; chưa chạy native 0.13. CI 0.12 đã thành công.
+
+**Còn thiếu**
+
+- Chưa kiểm thử preset trên Mac hoặc chạy launcher mới; chỉ port token bán kính và màu, chưa đủ CSS/pixel parity.
+- Sáu preset khác, AI, cloud, Cast và 20 vòng QA E2E còn thiếu.
+
+*Chưa có ảnh đúng revision 0.13.*
+
 ## CI 46826110543 — Build native và bằng chứng giao diện
 
 2026-12-02T06:42:35.909427+00:00 · **Build success · công bố skipped**
