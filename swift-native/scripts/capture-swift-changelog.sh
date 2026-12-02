@@ -93,6 +93,7 @@ if ! "$WORK/verify" "$OUT/home-real.png"; then
   cp "$OUT/window-content.png" "$OUT/home-real.png"
   METHOD="NSWindow content view"
 fi
+if [[ -f "$OUT/settings-real.png" ]] && ! "$WORK/verify" "$OUT/settings-real.png"; then rm -f "$OUT/settings-real.png"; fi
 /usr/bin/sips -g pixelWidth -g pixelHeight "$OUT/home-real.png" > "$OUT/dimensions.txt" 2>&1 || exit 1
 printf '%s\n' "$METHOD" > "$OUT/method.txt"
 write_status "Đã chụp giao diện thật đúng revision bằng $METHOD; chưa kiểm chứng từng chức năng."

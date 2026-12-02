@@ -506,4 +506,22 @@ final class IPTVCoreTests: XCTestCase {
     func test73HybridEmptyNativeLibraryDoesNotOverwriteRenderer() throws {
         XCTAssertNil(try HybridRendererStore.migrate(IPTVLibraryData()))
     }
+    func test74HybridXMLTVContract() throws {
+        let xml = try HybridMediaPolicy.guideXML(Data("\u{feff}<tv><channel id=\"a\"/></tv>".utf8))
+        XCTAssertTrue(xml.hasPrefix("<tv"))
+        XCTAssertThrowsError(try HybridMediaPolicy.guideXML(Data("<html/>".utf8)))
+        XCTAssertThrowsError(try HybridMediaPolicy.guideXML(Data([255])))
+    }
+    func test75HybridLiveAndVODClassification() {
+        let live = HybridMediaPolicy.classify(url:"https://example.com/live",contentType:"application/vnd.apple.mpegurl",data:Data("#EXTM3U\n#EXT-X-TARGETDURATION:5".utf8))
+        XCTAssertEqual(live.mode,"live"); XCTAssertFalse(live.seekable)
+        let vod = HybridMediaPolicy.classify(url:"https://example.com/live.m3u8",contentType:"",data:Data("#EXTM3U\n#EXT-X-ENDLIST".utf8))
+        XCTAssertEqual(vod.mode,"vod"); XCTAssertTrue(vod.seekable)
+    }
+    func test76HybridEventDASHAndMP4Classification() {
+        let event = HybridMediaPolicy.classify(url:"https://example.com/live.m3u8",contentType:"",data:Data("#EXT-X-PLAYLIST-TYPE:EVENT".utf8))
+        XCTAssertEqual(event.mode,"event"); XCTAssertTrue(event.seekable)
+        XCTAssertEqual(HybridMediaPolicy.classify(url:"https://example.com/live.mpd",contentType:"",data:Data()).format,"dash")
+        XCTAssertTrue(HybridMediaPolicy.classify(url:"https://example.com/file.mp4",contentType:"",data:Data()).vod)
+    }
 }

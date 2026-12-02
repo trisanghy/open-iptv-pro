@@ -153,24 +153,43 @@ struct HybridRendererView: NSViewRepresentable {
             }
         }
         func shutdown() { powerWatchdog?.invalidate(); powerWatchdog = nil; setAwake(false); timeshift.stop(); compatibility.stop() }
+        private func snapshot(_ view: WKWebView, path: String) async {
+            let config = WKSnapshotConfiguration(); config.afterScreenUpdates = true
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                view.takeSnapshot(with: config) { image, _ in
+                    if let tiff = image?.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff),
+                       let png = bitmap.representation(using: .png, properties: [:]) {
+                        try? png.write(to: URL(fileURLWithPath: path), options: .atomic)
+                    }
+                    continuation.resume()
+                }
+            }
+        }
         private func invoke(_ op: String, _ args: [Any]) async throws -> Any {
             switch op {
             case "swift:rendererReady":
                 ready = true
                 if ProcessInfo.processInfo.environment["CI"] == "true",
                    let dest = ProcessInfo.processInfo.environment["SWIFT_CI_RENDERER_READY"] {
-                    try Data("ready".utf8).write(to: URL(fileURLWithPath: dest), options: .atomic)
                     if let path = ProcessInfo.processInfo.environment["SWIFT_CI_WINDOW_PNG"], let view {
-                        let config = WKSnapshotConfiguration(); config.afterScreenUpdates = true
-                        view.takeSnapshot(with: config) { image, _ in
-                            if let tiff = image?.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff),
-                               let png = bitmap.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: path), options: .atomic) }
-                        }
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        await snapshot(view, path: path)
+                        let settings = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("settings-real.png")
+                        // Only on the disposable CI runner, navigate with the actual renderer API.
+                        do {
+                            let shown = try await view.evaluateJavaScript("window.IPTVState.setPage('settings'); document.getElementById('page-settings').classList.contains('active')")
+                            if shown as? Bool == true {
+                                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                                await snapshot(view, path: settings.path)
+                            }
+                        } catch {}
+                        _ = try? await view.evaluateJavaScript("window.IPTVState.setPage('tv')")
                     }
+                    try Data("ready".utf8).write(to: URL(fileURLWithPath: dest), options: .atomic)
                 }
                 return true
             case "app:capabilities":
-                return ["native": true, "platform": "darwin", "ffmpegExists": LocalHLSRelay.ffmpeg != nil, "snapshotBase": "", "version": "0.18.0", "runtime": "swift-wkwebview"]
+                return ["native": true, "platform": "darwin", "ffmpegExists": LocalHLSRelay.ffmpeg != nil, "snapshotBase": "", "version": "0.19.0", "runtime": "swift-wkwebview"]
             case "storage:read": return try readStore()
             case "storage:write": return try writeStore(text(args,0))
             case "power:playback":
@@ -185,6 +204,26 @@ struct HybridRendererView: NSViewRepresentable {
                 let panel = NSSavePanel(); panel.nameFieldStringValue = URL(fileURLWithPath: name).lastPathComponent
                 guard panel.runModal() == .OK, let file = panel.url else { return NSNull() }
                 try data.write(to: file, options: .atomic); return file.path
+            case "epg:importFile":
+                let panel = NSOpenPanel(); panel.allowedFileTypes = ["xml","xmltv","gz"]; panel.allowsMultipleSelection = false
+                guard panel.runModal() == .OK, let file = panel.url else { return NSNull() }
+                let xml = try await Task.detached(priority: .userInitiated) { try HybridGuideFile.decode(file) }.value
+                return ["xml": xml, "bytes": xml.utf8.count, "name": file.lastPathComponent, "importedAt": ISO8601DateFormatter().string(from: Date())] as [String: Any]
+            case "media:kind":
+                let url = try http(text(args,0))
+                let probe = try await NativeMediaProbe.fetch(url)
+                guard (200..<300).contains(probe.code) else { throw error("HTTP " + String(probe.code)) }
+                let kind = HybridMediaPolicy.classify(url: probe.url.absoluteString, contentType: probe.kind, data: probe.data)
+                return ["hls": kind.hls, "dash": kind.dash, "vod": kind.vod, "event": kind.event,
+                    "seekable": kind.seekable, "format": kind.format, "mode": kind.mode, "durationSeconds": NSNull()] as [String: Any]
+            case "link:check":
+                let raw = try text(args,0)
+                _ = try http(raw)
+                let result = await MediaLinkChecker.check(raw, fetch: { try await NativeMediaProbe.fetch($0) })
+                return ["status": result.status.rawValue, "positiveEvidence": result.status == .alive,
+                        "confirmedDead": result.status == .dead, "reason": result.reason] as [String: Any]
+            case "update:check", "update:status":
+                return ["phase":"disabled","message":"Swift Lab độc lập; không cập nhật từ Stable.","mode":"manual","progress":0] as [String: Any]
             case "media:proxy":
                 // Direct WebKit playback only. Do not claim Rust's network proxy is ported.
                 return try http(text(args,0)).absoluteString

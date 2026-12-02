@@ -35,6 +35,11 @@ if png.exists() and (evidence/'source-sha.txt').exists() and (evidence/'source-s
         stamp=(evidence/'captured-at.txt').read_text().strip() if (evidence/'captured-at.txt').exists() else when
         method=(evidence/'method.txt').read_text().strip() if (evidence/'method.txt').exists() else 'WindowServer'
         images.append({'path':rel,'sha256':digest(png),'caption':f'Cửa sổ chính · {method} · macOS Apple Silicon CI · {sha[:12]} · {stamp}'})
+settings=evidence/'settings-real.png'
+if settings.exists() and (evidence/'source-sha.txt').exists() and (evidence/'source-sha.txt').read_text().strip()==sha and settings.read_bytes()[:8]==bytes.fromhex('89504e470d0a1a0a'):
+    rel=f'screenshots/{key}/settings-real.png'
+    archive(settings,rel)
+    images.append({'path':rel,'sha256':digest(settings),'caption':f'Cài đặt · WKWebView snapshot · macOS Apple Silicon CI · {sha[:12]}'})
 build=os.environ.get('BUILD_RESULT','unknown');publish=os.environ.get('PUBLISH_RESULT','unknown')
 row={'kind':'build','version':'CI '+run,'date':when,'sha':sha,'title':'Build native và bằng chứng giao diện','status':f'Build {build} · công bố {publish}','changes':['Bản ghi bất biến theo workflow run và attempt.'],'tests':[f'Native job: {build}; bước công bố: {publish}.'],'gaps':['Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.'],'images':images,'imageNote':note,'ci':f'https://github.com/trisanghy/open-iptv-pro/actions/runs/{run}'}
 if build=='success':
