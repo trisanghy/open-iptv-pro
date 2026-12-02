@@ -47,8 +47,33 @@ jobs:
         run: |
           set -Eeuo pipefail
           if [[ '${{ matrix.platform }}' == mac ]]; then
-            # Explicit ad-hoc signing of the complete Electron bundle, including resources.
-            CSC_IDENTITY_AUTO_DISCOVERY=true npx electron-builder --mac --${{ matrix.arch }} --publish never -c.mac.identity=-
+            # Electron Builder 26 treats "-" as a keychain identity and silently skips it.
+            # Sign the finished app explicitly on the build runner before making the DMG.
+            npx electron-builder --mac --${{ matrix.arch }} --dir --publish never -c.mac.identity=null
+            app="$(find dist -maxdepth 3 -type d -name 'Open IPTV Pro.app' -print -quit)"
+            test -n "$app" && test -s "$app/Contents/Info.plist"
+            # Ad-hoc sign nested Mach-O binaries and bundle containers inside-out.
+            while IFS= read -r -d '' f; do
+              if /usr/bin/file -b "$f" | grep -q 'Mach-O'; then
+                codesign --force --sign - "$f"
+              fi
+            done < <(find "$app/Contents" -type f -print0)
+            while IFS= read -r -d '' f; do
+              codesign --force --sign - "$f"
+            done < <(find "$app/Contents" -depth -type d \( -name '*.app' -o -name '*.framework' -o -name '*.xpc' -o -name '*.appex' \) -print0)
+            codesign --force --sign - "$app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            stage="$(mktemp -d)"
+            ditto "$app" "$stage/Open IPTV Pro.app"
+            ln -s /Applications "$stage/Applications"
+            dmg="dist/Open-IPTV-Pro-4.23.77-mac-${{ matrix.arch }}.dmg"
+            for attempt in 1 2 3; do
+              if hdiutil create -volname "Open IPTV Pro" -srcfolder "$stage" -ov -format UDZO "$dmg"; then break; fi
+              rm -f "$dmg"
+              test "$attempt" -lt 3
+              sleep 5
+            done
+            rm -rf "$stage"
           else
             npx electron-builder --win --${{ matrix.arch }} --publish never
           fi
