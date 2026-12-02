@@ -404,7 +404,7 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.14 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.15 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
@@ -795,6 +795,8 @@ struct ContentView: View {
             }
             Text("Màu dạng #RRGGBB; lựa chọn được lưu khi khởi động lại.").font(.caption).foregroundStyle(.secondary)
             Toggle("Tự phát lại kênh gần nhất", isOn: $model.resumeOnLaunch).onChange(of: model.resumeOnLaunch) { _ in model.persist() }
+            Toggle("Tự bật Timeshift khi phát LIVE", isOn: $model.player.automaticTimeshift)
+            Text("Mặc định tắt. Chỉ áp dụng cho kênh chính, không áp dụng MultiView; cần FFmpeg.").font(.caption).foregroundStyle(.secondary)
             HStack { Button("Sao lưu Swift") { model.saveBackup() }; Button("Khôi phục Rust / Swift") { model.restoreBackup() } }
             Text("Ứng dụng dùng AVPlayer trên macOS. HLS/MP4 thông dụng phát native. Codec tương thích và Timeshift sử dụng FFmpeg nếu đã cài. DRM, Cast và AI live chưa hoàn chỉnh.")
                 .font(.callout).foregroundStyle(.secondary)
@@ -808,15 +810,16 @@ struct ContentView: View {
 struct PlaybackToolbar: View {
     @ObservedObject var controller: PlayerController
     let openDVR: () -> Void
-    @AppStorage("swift.timeshiftMinutes") private var minutes = 8
     var body: some View {
         VStack(alignment:.leading,spacing:6) {
         HStack(spacing: 8) {
             RustVectorIcon(name: "rewind", size: 18)
             Text("Tua trực tiếp").font(.system(size: 11, weight: .semibold))
             Spacer(minLength: 0)
+            Button { controller.seekBack(10) } label: { Label("−10s", systemImage: "gobackward.10") }
+                .disabled(controller.seekableDuration < 2)
             Button { controller.seekBack(30) } label: { Label("−30s", systemImage: "gobackward.30") }
-                .disabled(controller.seekableDuration < 30)
+                .disabled(controller.seekableDuration < 2)
             Button { controller.jumpLive() } label: {
                 HStack(spacing: 4) { RustVectorIcon(name: "live", size: 17); Text("LIVE") }
             }.disabled(controller.seekableDuration <= 0)
@@ -826,12 +829,12 @@ struct PlaybackToolbar: View {
         }.buttonStyle(.bordered)
         HStack(spacing:8) {
             Button("Tương thích codec") { controller.startRelay(.compatibility) }
-                .disabled(!controller.hasFFmpeg || controller.activeChannel == nil || controller.relayPreparing)
-            Picker("Timeshift",selection:$minutes) {
-                ForEach([1,4,8,16,32],id:\.self) { Text("\($0) phút").tag($0) }
+                .disabled(!controller.hasFFmpeg || controller.activeChannel == nil || controller.relayPreparing || !controller.relayLabel.isEmpty)
+            Picker("Timeshift",selection:$controller.timeshiftMinutes) {
+                ForEach(1...32,id:\.self) { Text("\($0) phút").tag($0) }
             }.labelsHidden().frame(width:95)
-            Button("Bật Timeshift") { controller.startRelay(.timeshift(minutes)) }
-                .disabled(!controller.hasFFmpeg || controller.activeChannel == nil || controller.relayPreparing)
+            Button("Bật Timeshift") { controller.startRelay(.timeshift(AutoTimeshiftPolicy.minutes(controller.timeshiftMinutes))) }
+                .disabled(!controller.hasFFmpeg || controller.activeChannel == nil || controller.relayPreparing || !controller.relayLabel.isEmpty)
             if controller.relayPreparing || !controller.relayLabel.isEmpty {
                 Button("Về nguồn gốc") { controller.returnOriginal() }
             }

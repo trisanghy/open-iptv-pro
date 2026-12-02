@@ -21,6 +21,14 @@ final class PlayerController: ObservableObject {
     private var relayGeneration = UUID()
     private var clock: Timer?
     private var intentToPlay = false
+    private let supportsAutoTimeshift: Bool
+    private var autoTimeshift = AutoTimeshiftPolicy()
+    @Published var automaticTimeshift = false {
+        didSet { if supportsAutoTimeshift { UserDefaults.standard.set(automaticTimeshift, forKey: "swift.autoTimeshift") } }
+    }
+    @Published var timeshiftMinutes = 10 {
+        didSet { if supportsAutoTimeshift { UserDefaults.standard.set(AutoTimeshiftPolicy.minutes(timeshiftMinutes), forKey: "swift.timeshiftMinutes") } }
+    }
     private var stall = PlaybackStallWatchdog()
     @Published var volume: Double = 0.8 {
         didSet { player.volume = Float(volume) }
@@ -32,7 +40,12 @@ final class PlayerController: ObservableObject {
     private var currentCandidateIndex = 0
     private let awake = PlaybackAwakeAssertion()
 
-    init() {
+    init(supportsAutoTimeshift: Bool = false) {
+        self.supportsAutoTimeshift = supportsAutoTimeshift
+        if supportsAutoTimeshift {
+            automaticTimeshift = UserDefaults.standard.bool(forKey: "swift.autoTimeshift")
+            timeshiftMinutes = AutoTimeshiftPolicy.minutes(UserDefaults.standard.object(forKey: "swift.timeshiftMinutes") as? Int ?? 10)
+        }
         player.allowsExternalPlayback = true
         player.volume = Float(volume)
         player.automaticallyWaitsToMinimizeStalling = true
@@ -72,7 +85,11 @@ final class PlayerController: ObservableObject {
         if abs(seekableDuration - safeDuration) > 0.1 { seekableDuration = safeDuration }
         let waiting = intentToPlay && activeChannel != nil && player.timeControlStatus == .waitingToPlayAtSpecifiedRate
         if !relayPreparing && !relayLabel.isEmpty && !relay.running { relayFailed("FFmpeg đã dừng."); return }
-        if !relayPreparing && stall.observe(waiting: waiting, now: ProcessInfo.processInfo.systemUptime) { nextAlternate() }
+        if !relayPreparing && stall.observe(waiting: waiting, now: ProcessInfo.processInfo.systemUptime) { nextAlternate(); return }
+        let livePlaying = intentToPlay && player.timeControlStatus == .playing && player.currentItem?.status == .readyToPlay && !didReachEnd
+        if supportsAutoTimeshift && autoTimeshift.shouldStart(enabled: automaticTimeshift, available: hasFFmpeg && RelayPolicy.validSource(activeURL), livePlaying: livePlaying, relayBusy: relayPreparing || !relayLabel.isEmpty) {
+            startRelay(.timeshift(AutoTimeshiftPolicy.minutes(timeshiftMinutes)), manual: false)
+        }
     }
 
     func seekBack(_ seconds: Double) {
@@ -89,6 +106,7 @@ final class PlayerController: ObservableObject {
     }
 
     func play(_ channel: IPTVChannel) {
+        autoTimeshift.visit(channel.id)
         activeChannel = channel
         intentToPlay = true; stall.reset()
         currentCandidateIndex = 0
@@ -96,6 +114,7 @@ final class PlayerController: ObservableObject {
     }
     private func openCandidate() {
         endRelay()
+        relayError = ""
         guard let channel = activeChannel else { return }
         stall.reset()
         let candidates = [channel.url] + channel.alternates
@@ -106,6 +125,7 @@ final class PlayerController: ObservableObject {
             activeURL = ""; isPlaying = false; status = "Không có đường dẫn video hợp lệ"; awake.active(false); return
         }
         activeURL = url.absoluteString
+        intentToPlay = true
         status = "Đang tải luồng \(currentCandidateIndex + 1)/\(candidates.count)..."
         openItem(url)
     }
@@ -119,6 +139,7 @@ final class PlayerController: ObservableObject {
             Task { @MainActor [weak self, weak item] in
                 guard let self, let item, self.player.currentItem === item else { return }
                 self.didReachEnd = true; self.intentToPlay = false; self.stall.reset()
+                if self.relayPreparing { self.endRelay(); self.autoTimeshift.suppress() }
                 self.player.pause(); self.isPlaying = false; self.awake.active(false); self.status = "Đã kết thúc"
             }
         }
@@ -158,7 +179,10 @@ final class PlayerController: ObservableObject {
         if intentToPlay {
             if didReachEnd { didReachEnd = false; player.seek(to: .zero) }
             player.play()
-        } else { player.pause(); awake.active(false) }
+        } else {
+            if relayPreparing { endRelay(); autoTimeshift.suppress() }
+            player.pause(); awake.active(false)
+        }
     }
     func stop() {
         endRelay()
@@ -166,16 +190,21 @@ final class PlayerController: ObservableObject {
         player.pause(); player.replaceCurrentItem(with: nil)
         if let token = endObservation { NotificationCenter.default.removeObserver(token); endObservation = nil }
         itemObservation = nil; didReachEnd = false; isPlaying = false
+        autoTimeshift.visit(nil)
         activeChannel = nil; activeURL = ""; status = "Đã dừng"
         awake.active(false)
     }
     var hasFFmpeg: Bool { LocalHLSRelay.ffmpeg != nil }
-    func startRelay(_ mode: RelayPolicy.Mode) {
-        guard activeChannel != nil, RelayPolicy.validSource(activeURL), !relayPreparing else { return }
+    func startRelay(_ mode: RelayPolicy.Mode, manual: Bool = true) {
+        guard activeChannel != nil, RelayPolicy.validSource(activeURL), !relayPreparing, relayLabel.isEmpty else { return }
+        if manual { autoTimeshift.markManualStart() }
         let source = activeURL
+        let preserveLive: Bool
+        if case .timeshift = mode { preserveLive = player.currentItem != nil } else { preserveLive = false }
         endRelay(); relayError = ""; relayPreparing = true
         let generation = relayGeneration
-        stall.reset(); intentToPlay = false; player.pause(); awake.active(false)
+        stall.reset()
+        if !preserveLive { intentToPlay = false; player.pause(); awake.active(false) }
         relayTask = Task { @MainActor [weak self] in
             guard let self else { return }
             do {
@@ -183,15 +212,19 @@ final class PlayerController: ObservableObject {
                 guard self.relayGeneration == generation, !Task.isCancelled else { return }
                 self.relayPreparing = false
                 switch mode { case .compatibility: self.relayLabel = "Tương thích H.264/AAC"; case .timeshift(let minutes): self.relayLabel = "Timeshift \(minutes) phút" }
-                self.intentToPlay = true; self.stall.reset(); self.openItem(url)
+                let resume = preserveLive ? self.intentToPlay : true
+                self.intentToPlay = resume; self.stall.reset(); self.openItem(url)
+                if !resume { self.player.pause(); self.awake.active(false) }
             } catch {
                 guard self.relayGeneration == generation else { return }
-                self.relayFailed(error.localizedDescription)
+                if preserveLive {
+                    self.endRelay(); self.relayError = error.localizedDescription
+                } else { self.relayFailed(error.localizedDescription) }
             }
         }
     }
-    func returnOriginal() { relayError = ""; openCandidate() }
-    private func relayFailed(_ message: String) { openCandidate(); relayError = message }
+    func returnOriginal() { autoTimeshift.suppress(); relayError = ""; openCandidate() }
+    private func relayFailed(_ message: String) { autoTimeshift.suppress(); openCandidate(); relayError = message }
     private func endRelay() {
         relayGeneration = UUID(); relayTask?.cancel(); relayTask = nil
         relay.stop(); relayPreparing = false; relayLabel = ""

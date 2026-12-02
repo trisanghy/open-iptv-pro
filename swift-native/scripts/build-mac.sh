@@ -23,7 +23,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>OpenIPTVSwift</string>
 <key>CFBundleIdentifier</key><string>org.openiptvpro.experiments.swiftlab</string>
 <key>CFBundleVersion</key><string>11</string>
-<key>CFBundleShortVersionString</key><string>0.14.0</string>
+<key>CFBundleShortVersionString</key><string>0.15.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.video</string>

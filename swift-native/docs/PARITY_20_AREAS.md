@@ -96,3 +96,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.14 — native power and playback regression fixes (source)
 - Port actual playing/readiness/source/end predicate and periodic refresh from Rust. End notification and immediate pause/relay/invalid-source cleanup; invalid links no longer leave previous media playing. Retry caffeinate on clock refresh; manual lock/lid policy unchanged. Preview launcher rejects incomplete or inconsistent catalog checksum. 62 distinct core tests configured; actual macOS assertions and GUI QA pending. 0.13 CI succeeded; 20 repeated suites are not 20 E2E QA rounds.
+
+## 0.15 — auto Timeshift (source)
+- Port persistent automatic Timeshift (off by default), exact duration range 1–32, one attempt per channel visit, manual suppression and rewind 10/30 seconds. Main player only. Fix interrupted LIVE during buffer creation and failed preparation; preserve pause intent and resume original on explicit return. 65 configured tests; native CI pending. Actual FFmpeg streaming and 20 E2E QA still unverified.

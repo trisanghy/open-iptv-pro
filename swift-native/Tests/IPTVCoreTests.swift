@@ -413,4 +413,28 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertFalse(PlaybackAwakePolicy.shouldInhibit(hasSource: true, ready: true, playing: true, ended: true, wantsPlayback: true))
         XCTAssertFalse(PlaybackAwakePolicy.shouldInhibit(hasSource: true, ready: true, playing: true, ended: false, wantsPlayback: false))
     }
+
+    func test63RustAutoTimeshiftEligibilityAndSingleAttempt() {
+        var state = AutoTimeshiftPolicy(); state.visit("a")
+        XCTAssertFalse(state.shouldStart(enabled: false, available: true, livePlaying: true, relayBusy: false))
+        XCTAssertFalse(state.shouldStart(enabled: true, available: false, livePlaying: true, relayBusy: false))
+        XCTAssertFalse(state.shouldStart(enabled: true, available: true, livePlaying: false, relayBusy: false))
+        XCTAssertFalse(state.shouldStart(enabled: true, available: true, livePlaying: true, relayBusy: true))
+        XCTAssertTrue(state.shouldStart(enabled: true, available: true, livePlaying: true, relayBusy: false))
+        XCTAssertFalse(state.shouldStart(enabled: true, available: true, livePlaying: true, relayBusy: false))
+    }
+    func test64RustAutoTimeshiftManualSuppressionAndChannelReset() {
+        var state = AutoTimeshiftPolicy(); state.visit("a"); state.suppress(); state.visit("a")
+        XCTAssertFalse(state.shouldStart(enabled: true, available: true, livePlaying: true, relayBusy: false))
+        state.visit("b")
+        XCTAssertTrue(state.shouldStart(enabled: true, available: true, livePlaying: true, relayBusy: false))
+        state.visit(nil); state.visit("a"); state.markManualStart()
+        XCTAssertFalse(state.shouldStart(enabled: true, available: true, livePlaying: true, relayBusy: false))
+    }
+    func test65RustAutoTimeshiftDurationBounds() {
+        XCTAssertEqual(AutoTimeshiftPolicy.minutes(0), 10)
+        XCTAssertEqual(AutoTimeshiftPolicy.minutes(33), 10)
+        XCTAssertEqual(AutoTimeshiftPolicy.minutes(1), 1)
+        XCTAssertEqual(AutoTimeshiftPolicy.minutes(32), 32)
+    }
 }

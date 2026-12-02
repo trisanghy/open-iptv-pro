@@ -48,3 +48,6 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.14 — Playback power lifecycle and preview integrity
 - Rust 11eccd2ae6d1bb588d168c6b6e665d7f627a6519 renderer/playback-awake-v1.js, src-tauri/src/power_inhibit.rs and tests/tauri-playback-awake-v23-8-149.test.cjs → PlaybackStallWatchdog.swift + PlayerController.swift. Real readiness/source/intent/end predicate, periodic refresh (1 second), immediate pause/end/source-change release, process stdin and reaping; native AVPlayer mapping. Two new core cases 61–62. Actual macOS idle assertion behavior pending. Launcher requires complete archived CI and matches catalog SHA256 to checksum file before verifying bytes.
+
+## 0.15 — automatic Timeshift and seamless relay preparation
+- Rust df0ff54191276143bf55eb0244bd670f6a22b3ac renderer/advanced.js (replayMinutes, maybeAutoBuffer, toggleBuffer, onStop) and tests/timeshift.test.cjs → RelayPolicy.swift, PlayerController.swift, LibraryModel.swift, OpenIPTVSwiftApp.swift. Persist opt-in and 1–32 minute duration; auto only main live player after actual readiness; one attempt per channel visit; manual suppression; rewind 10/30 seconds. Preserve original playback during timeshift preparation/failure and restore playback intent on return. Tests 63–65. FFmpeg/AVPlayer integration and actual live GUI not verified; no catch-up feature added.

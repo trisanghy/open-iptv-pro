@@ -30,7 +30,7 @@ final class LibraryModel: ObservableObject {
     @Published private(set) var checkingLinks = false
     @Published private(set) var linkProgress = 0
     private var linkTask: Task<Void,Never>?
-    let player = PlayerController()
+    let player = PlayerController(supportsAutoTimeshift: true)
     private let speech = AVSpeechSynthesizer()
     private var playerUpdates: AnyCancellable?
 

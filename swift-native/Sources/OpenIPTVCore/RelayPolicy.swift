@@ -43,3 +43,23 @@ public enum RelayPolicy {
         return args + ["-hls_segment_filename",folder.appendingPathComponent("segment_%06d.ts").path,folder.appendingPathComponent(mode.manifest).path]
     }
 }
+
+// Rust renderer/advanced.js: auto-start at most once per live channel visit.
+// A manual return to LIVE suppresses auto-start until the next channel visit.
+public struct AutoTimeshiftPolicy: Sendable {
+    public private(set) var channelID: String?
+    public private(set) var attempted = false
+    public private(set) var suppressed = false
+    public init() {}
+    public static func minutes(_ stored: Int) -> Int { (1...32).contains(stored) ? stored : 10 }
+    public mutating func visit(_ id: String?) {
+        if channelID != id { channelID = id; attempted = false; suppressed = false }
+    }
+    public mutating func markManualStart() { attempted = true; suppressed = false }
+    public mutating func suppress() { suppressed = true }
+    public mutating func shouldStart(enabled: Bool, available: Bool, livePlaying: Bool, relayBusy: Bool) -> Bool {
+        guard enabled, available, livePlaying, !relayBusy, channelID != nil, !attempted, !suppressed else { return false }
+        attempted = true
+        return true
+    }
+}
