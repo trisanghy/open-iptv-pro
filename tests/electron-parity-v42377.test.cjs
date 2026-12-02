@@ -22,7 +22,7 @@ test('Active Electron television keeps display awake, releasing assertion after 
 test('Real phrases survive the bounded FIFO even when newer captions arrive',async()=>{
  const {createSpeechQueue}=require('../renderer/tts-utterance-queue-v42359.js');
  const played=[],ends=[];
- const q=createSpeechQueue({synthesize:async p=>({audio:p.text}),play:async(r,p,done)=>{played.push(r.audio);ends.push(done);}});
+ const q=createSpeechQueue({queuePolicy:'fifo',synthesize:async p=>({audio:p.text}),play:async(r,p,done)=>{played.push(r.audio);ends.push(done);}});
  q.enqueue({sequence:1,text:'Một'});await tick();await tick();
  q.enqueue({sequence:2,text:'Hai'});q.enqueue({sequence:3,text:'Ba'});
  assert.deepEqual(played,['Một']);assert.equal(q.status().pendingCount,2);

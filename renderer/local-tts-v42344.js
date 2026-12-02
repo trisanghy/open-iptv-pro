@@ -182,6 +182,7 @@
  // New text never interrupts a sentence that the user is already hearing.
  // Only the most recent NOT-YET-PLAYED subtitle is kept, to avoid old backlogs.
  const speechQueue=window.OpenIPTVSpeechQueue.createSpeechQueue({
+  queuePolicy:'fifo', // preserve complete real phrases, with a bounded queue
   // Prioritize fresh live subtitles to reduce audible speech lag.
   maxPendingAgeMs:60000,
   maxSynthAgeMs:60000,
