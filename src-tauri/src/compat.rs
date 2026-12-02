@@ -9,6 +9,8 @@ use tokio::io::AsyncReadExt;
 use tokio::{process::{Child, Command}, time::{sleep, Duration, Instant}};
 use uuid::Uuid;
 
+const FALLBACK_VIDEO_FILTER: &str = "scale=w=min(720\\,iw):h=min(406\\,ih):force_original_aspect_ratio=decrease:force_divisible_by=2";
+
 pub struct CompatSession {
     pub id: String,
     pub folder: PathBuf,
@@ -75,7 +77,7 @@ async fn start_with_motion(state:&Arc<AppState>,raw:&str,motion:Option<u32>)->Re
     // Requested interpolation is opt-in; this is not an AI super-resolution filter.
     let filter=match motion {
       Some(fps)=>video_enhance::motion_filter(fps),
-      None=>"scale=w=min(720\\,iw):h=min(406\\,ih):force_original_aspect_ratio=decrease:force_divisible_by=2".into()
+      None=>FALLBACK_VIDEO_FILTER.into()
     };
     let filter_threads=if motion.is_some(){"2"}else{"1"};
     // Transcoding remains a fallback unless motion is explicitly enabled.

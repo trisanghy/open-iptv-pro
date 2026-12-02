@@ -6,13 +6,15 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const compat=fs.readFileSync(path.join(__dirname,'..','src-tauri','src','compat.rs'),'utf8');
-const match=compat.match(/"-vf",\s*"([^"\n]+)"/);
+const match=compat.match(/const FALLBACK_VIDEO_FILTER:\s*&str\s*=\s*"([^"\n]+)";/);
 const filter=match?.[1].replace(/\\\\/g,'\\')||'';
 let bin='ffmpeg';
 try { const supplied=require('ffmpeg-static');if(supplied&&fs.existsSync(supplied))bin=supplied; } catch {}
 const available=cp.spawnSync(bin,['-version'],{encoding:'utf8',timeout:3500}).status===0;
 test('bundled FFmpeg fallback encoder produces playable HLS on 16:9 sources (odd-height regression)',{skip:!available},()=>{
   assert.ok(filter.includes('force_divisible_by=2'), 'enforce even dimensions for libx264');
+  assert.match(compat,/None=>FALLBACK_VIDEO_FILTER\.into\(\)/);
+  assert.match(compat,/"-vf",\s*filter\.as_str\(\)/);
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'iptv-compat-'));
   try{
     const args=['-hide_banner','-nostdin','-loglevel','error','-y',
