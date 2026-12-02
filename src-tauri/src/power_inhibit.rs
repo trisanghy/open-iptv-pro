@@ -3,7 +3,7 @@
 use std::sync::Mutex;
 
 #[cfg(target_os="macos")]
-use std::process::{Child,Command};
+use std::process::Child;
 #[cfg(target_os="windows")]
 use std::sync::mpsc;
 
@@ -63,7 +63,7 @@ impl PowerInhibit{
     if child.try_wait().map_err(|e|e.to_string())?.is_some(){guard.take();}
    }
    if active&&guard.is_none(){
-    let child=Command::new("/usr/bin/caffeinate")
+    let child=crate::hidden_process::standard("/usr/bin/caffeinate")
       .args(["-d","-i","-w"])
       .arg(std::process::id().to_string())
       .stdin(std::process::Stdio::null())

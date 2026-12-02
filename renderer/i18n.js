@@ -61,15 +61,9 @@
   }
   const key='open-iptv-pro-language';
   let locale='vi';
-  // Vietnamese is the initial UI language. Correct the legacy saved English default once.
-  // After this migration, any language explicitly selected in Settings is respected.
+  // Preserve every saved language; a legacy default is indistinguishable from an explicit choice.
   try {
-    const migrationKey=key+'-vi-default-v1';
-    let stored=localStorage.getItem(key);
-    if(localStorage.getItem(migrationKey)!=='1'){
-      if(stored==='en'){stored='vi';localStorage.setItem(key,stored);}
-      localStorage.setItem(migrationKey,'1');
-    }
+    const stored=localStorage.getItem(key);
     if(stored && Object.hasOwn(locales,stored))locale=stored;
   }catch{}
   const originalText=new WeakMap(), originalAttrs=new WeakMap();

@@ -24,8 +24,8 @@ test('all Rust Lab child processes on Windows use CREATE_NO_WINDOW',()=>{
 });
 test('no direct shell invocation or visible console from bundled AI, FFmpeg or recording',()=>{
  const required={
-  'local_ai.rs':10,'local_ai/mlx_ai.rs':3,'recordings.rs':2,'video_enhance.rs':3,
-  'compat.rs':1,'bridge.rs':2,'lib.rs':1
+  'local_ai.rs':13,'local_ai/mlx_ai.rs':3,'recordings.rs':2,'video_enhance.rs':3,
+  'compat.rs':1,'bridge.rs':2,'lib.rs':1,'power_inhibit.rs':1
  };
  for(const [name,count] of Object.entries(required)){
    const content=read(name);

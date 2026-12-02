@@ -7,7 +7,7 @@ test('Rust/Tauri playback keeps Mac/Windows awake only for active IPTV media',()
  const shim=read('renderer/tauri-bridge.js');
  const ui=read('renderer/playback-awake-v1.js');
  const loader=read('renderer/app-entry.js');
- assert.ok(rust.includes('Command::new("/usr/bin/caffeinate")'));
+ assert.ok(rust.includes('crate::hidden_process::standard("/usr/bin/caffeinate")'));
  assert.ok(rust.includes('SetThreadExecutionState('));
  assert.ok(rust.includes('fn drop(&mut self)'));
  assert.ok(lib.includes('app.manage(power_inhibit::PowerInhibit::default())'));
