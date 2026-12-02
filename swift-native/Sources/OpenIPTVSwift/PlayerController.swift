@@ -13,6 +13,12 @@ final class PlayerController: ObservableObject {
     @Published var fit = "contain"
     @Published var muted = false { didSet { player.isMuted = muted } }
     @Published private(set) var seekableDuration: Double = 0
+    @Published private(set) var relayLabel = ""
+    @Published private(set) var relayError = ""
+    @Published private(set) var relayPreparing = false
+    private let relay = LocalHLSRelay()
+    private var relayTask: Task<Void,Never>?
+    private var relayGeneration = UUID()
     private var clock: Timer?
     private var intentToPlay = false
     private var stall = PlaybackStallWatchdog()
@@ -25,6 +31,7 @@ final class PlayerController: ObservableObject {
     private let awake = PlaybackAwakeAssertion()
 
     init() {
+        player.allowsExternalPlayback = true
         player.volume = Float(volume)
         player.automaticallyWaitsToMinimizeStalling = true
         observation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] player, _ in
@@ -57,7 +64,8 @@ final class PlayerController: ObservableObject {
         let safeDuration = duration.isFinite ? max(0, duration) : 0
         if abs(seekableDuration - safeDuration) > 0.1 { seekableDuration = safeDuration }
         let waiting = intentToPlay && activeChannel != nil && player.timeControlStatus == .waitingToPlayAtSpecifiedRate
-        if stall.observe(waiting: waiting, now: ProcessInfo.processInfo.systemUptime) { nextAlternate() }
+        if !relayPreparing && !relayLabel.isEmpty && !relay.running { relayFailed("FFmpeg đã dừng."); return }
+        if !relayPreparing && stall.observe(waiting: waiting, now: ProcessInfo.processInfo.systemUptime) { nextAlternate() }
     }
 
     func seekBack(_ seconds: Double) {
@@ -80,6 +88,7 @@ final class PlayerController: ObservableObject {
         openCandidate()
     }
     private func openCandidate() {
+        endRelay()
         guard let channel = activeChannel else { return }
         stall.reset()
         let candidates = [channel.url] + channel.alternates
@@ -90,12 +99,17 @@ final class PlayerController: ObservableObject {
         }
         activeURL = url.absoluteString
         status = "Đang tải luồng \(currentCandidateIndex + 1)/\(candidates.count)..."
+        openItem(url)
+    }
+    private func openItem(_ url: URL) {
         itemObservation = nil
         let item = AVPlayerItem(url: url)
         itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
-                if self.player.currentItem === item && item.status == .failed && self.intentToPlay { self.nextAlternate() }
+                if self.player.currentItem === item && item.status == .failed && self.intentToPlay {
+                    if !self.relayLabel.isEmpty { self.relayFailed("AVPlayer không đọc được HLS cục bộ.") } else { self.nextAlternate() }
+                }
             }
         }
         player.replaceCurrentItem(with: item)
@@ -109,6 +123,7 @@ final class PlayerController: ObservableObject {
         openCandidate()
     }
     func nextAlternate() {
+        if !relayLabel.isEmpty { relayFailed("Luồng HLS cục bộ bị gián đoạn."); return }
         guard let channel = activeChannel else { return }
         if currentCandidateIndex < channel.alternates.count {
             currentCandidateIndex += 1
@@ -125,12 +140,40 @@ final class PlayerController: ObservableObject {
         if intentToPlay { player.play() } else { player.pause() }
     }
     func stop() {
+        endRelay()
         intentToPlay = false; stall.reset()
         player.pause(); player.replaceCurrentItem(with: nil)
         activeChannel = nil; activeURL = ""; status = "Đã dừng"
         awake.active(false)
     }
-    deinit { clock?.invalidate(); awake.active(false) }
+    var hasFFmpeg: Bool { LocalHLSRelay.ffmpeg != nil }
+    func startRelay(_ mode: RelayPolicy.Mode) {
+        guard activeChannel != nil, RelayPolicy.validSource(activeURL), !relayPreparing else { return }
+        let source = activeURL
+        endRelay(); relayError = ""; relayPreparing = true
+        let generation = relayGeneration
+        stall.reset(); intentToPlay = false; player.pause()
+        relayTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let url = try await self.relay.start(source:source,mode:mode)
+                guard self.relayGeneration == generation, !Task.isCancelled else { return }
+                self.relayPreparing = false
+                switch mode { case .compatibility: self.relayLabel = "Tương thích H.264/AAC"; case .timeshift(let minutes): self.relayLabel = "Timeshift \(minutes) phút" }
+                self.intentToPlay = true; self.stall.reset(); self.openItem(url)
+            } catch {
+                guard self.relayGeneration == generation else { return }
+                self.relayFailed(error.localizedDescription)
+            }
+        }
+    }
+    func returnOriginal() { relayError = ""; openCandidate() }
+    private func relayFailed(_ message: String) { openCandidate(); relayError = message }
+    private func endRelay() {
+        relayGeneration = UUID(); relayTask?.cancel(); relayTask = nil
+        relay.stop(); relayPreparing = false; relayLabel = ""
+    }
+    deinit { relayTask?.cancel(); clock?.invalidate(); awake.active(false) }
 }
 
 private final class PlaybackAwakeAssertion {

@@ -34,3 +34,6 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.10 — Smart discovery fixed catalog subset
 - Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc src-tauri/src/smart.rs → SmartCatalog.swift + SmartDiscoveryPanel.swift: catalog choices, code validation, bounded playlist reads, statistics, opt-in import, persisted kind/code; tests 48–51. Fixed HTTPS hosts only, no automatic redirects, no arbitrary GitHub repo traversal. Strict DNS pinning from safe_network.rs remains NOT ported. No automatic sources or playback.
+
+## 0.11 — FFmpeg rolling HLS and compatibility relay
+- Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc: recordings.rs rolling buffer, compat.rs H.264/AAC, stream.rs scoped file service → RelayPolicy.swift, LocalHLSRelay.swift, PlayerController.swift, PlaybackToolbar. Single opt-in session, bounded loopback file reads, random path token, cancellation and source restoration. No generic remote HTTP proxy, no byte-range implementation, no motion interpolation or full codec QA; FFmpeg external. Tests 52–54. Native integration unverified.

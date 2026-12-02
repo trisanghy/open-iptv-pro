@@ -82,3 +82,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.10 — catalog discovery (source only)
 - Country/category/language/global/Free-TV catalog paths and counts ported from smart.rs, bounded native download, explicit rights confirmation and source import. No arbitrary GitHub discovery or full safe_network.rs parity. Four added core checks (51 total). CI runs grouped per immutable SHA to preserve older queued evidence; latest publication gate unchanged. Network, screenshot and GUI QA pending.
+
+## 0.11 — FFmpeg HLS relay source increment
+- Native Network.framework loopback HLS session, bounded rolling 1–32 minute FFmpeg stream copy, low-resource H.264/AAC compatibility fallback, controls and status in existing player. Direct original-source restoration; no second player. AVPlayer external playback enabled, AirPlay hardware unverified. 54 distinct core checks configured. Actual relay playback, cleanup, screenshots and GUI QA pending. AI, Supabase, Google Cast, MultiView, generic proxy and remaining UI parity are not complete.

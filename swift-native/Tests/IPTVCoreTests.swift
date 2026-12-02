@@ -349,4 +349,26 @@ final class IPTVCoreTests: XCTestCase {
         }
     }
 
+    func test52RustRelayPaths() {
+        XCTAssertTrue(RelayPolicy.allowedFile("live.m3u8",mode:.compatibility))
+        XCTAssertTrue(RelayPolicy.allowedFile("segment_000123.ts",mode:.timeshift(8)))
+        XCTAssertFalse(RelayPolicy.allowedFile("../segment_000123.ts",mode:.compatibility))
+        XCTAssertFalse(RelayPolicy.allowedFile("segment_xxxxxx.ts",mode:.compatibility))
+        XCTAssertNil(RelayPolicy.requestedFile("/wrong/live.m3u8",token:"secret",mode:.compatibility))
+        XCTAssertEqual(RelayPolicy.requestedFile("/secret/live.m3u8",token:"secret",mode:.compatibility),"live.m3u8")
+    }
+    func test53RustTimeshiftArguments() throws {
+        let folder = URL(fileURLWithPath:"/tmp/fixture")
+        let args = try RelayPolicy.arguments(mode:.timeshift(32),source:"https://example.com/live",folder:folder)
+        XCTAssertTrue(args.contains("384")); XCTAssertTrue(args.contains("copy"))
+        XCTAssertEqual(args.last,"/tmp/fixture/rolling.m3u8")
+        XCTAssertThrowsError(try RelayPolicy.arguments(mode:.timeshift(33),source:"https://example.com/live",folder:folder))
+    }
+    func test54RustCompatArguments() throws {
+        let args = try RelayPolicy.arguments(mode:.compatibility,source:"https://example.com/live",folder:URL(fileURLWithPath:"/tmp/fixture"))
+        XCTAssertTrue(args.contains("libx264")); XCTAssertTrue(args.contains("aac")); XCTAssertTrue(args.contains("ultrafast"))
+        XCTAssertFalse(RelayPolicy.validSource("https://u:p@example.com/live"))
+        XCTAssertFalse(RelayPolicy.validSource("file:///etc/passwd"))
+    }
+
 }
