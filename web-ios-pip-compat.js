@@ -135,7 +135,25 @@
   const moreClosing=()=>moreOverlay()?.dataset?.motion==='closing';
   const inPiP=v=>!!v&&(doc.pictureInPictureElement===v||v.webkitPresentationMode==='picture-in-picture');
   const onTV=()=>page()==='tv'&&!moreOpen()&&doc.visibilityState!=='hidden';
+  const foreground=()=>doc.visibilityState!=='hidden'&&(typeof doc.hasFocus!=='function'||doc.hasFocus());
   let pending=null,routeIntent=null,resumeWhenBack=false,resumeTimer=null,routeEpoch=0;
+  let browserAway=false,autoBrowserPiP=false,restoreTimers=[];
+  function cancelRestore(){for(const timer of restoreTimers)root.clearTimeout?.(timer);restoreTimers=[];}
+  function restoreForeground(){
+   if(!foreground()||!onTV())return;
+   if(!browserAway&&!autoBrowserPiP&&routeIntent!=='background')return;
+   browserAway=false;
+   setRouteIntent('tv');
+   returnToTV();
+   cancelRestore();
+   // Native PiP entry/exit can finish after focus or visibility changes.
+   for(const delay of [100,350,800]){
+    if(typeof root.setTimeout==='function')restoreTimers.push(root.setTimeout(()=>{
+     if(foreground()&&onTV()&&routeIntent==='tv'&&(autoBrowserPiP||pending||resumeWhenBack))returnToTV();
+    },delay));
+   }
+  }
+  function markAway(){browserAway=true;cancelRestore();setRouteIntent('background');}
   function setRouteIntent(next){
    if(routeIntent===next)return;
    routeIntent=next;routeEpoch++;
@@ -187,7 +205,7 @@
     if(mode==='webkit'){v.webkitSetPresentationMode('picture-in-picture');return inPiP(v);}
     pending=Promise.resolve(v.requestPictureInPicture()).then(()=>{
      // The user may return to TV before an async PiP request completes.
-     if(routeIntent==='tv'||(!browserAction&&onTV()))returnToTV();
+     if(routeIntent==='tv'||(browserAction?foreground()&&onTV():onTV()))returnToTV();
     }).catch(()=>{}).finally(()=>{pending=null;});
     return true;
    }catch{return false;}
@@ -232,22 +250,27 @@
     session.setActionHandler('enterpictureinpicture',()=>{
      const v=video();
      if(!v||v.paused||v.ended||root.OpenIPTVBackgroundAudio?.active)return;
-     setRouteIntent('background');
-     startPiP(true);
+     // Ignore a stale browser action delivered after the user returns.
+     if(foreground())return;
+     markAway();
+     autoBrowserPiP=true;
+     if(!startPiP(true)&&!inPiP(v)&&!pending)autoBrowserPiP=false;
     });
     browserAuto=true;
    }
   }catch{}
   doc.addEventListener('visibilitychange',()=>{
-   if(doc.visibilityState==='hidden'){setRouteIntent('background');if(!browserAuto)startPiP();}
-   else if(onTV())returnToTV();
+   if(doc.visibilityState==='hidden'){markAway();if(!browserAuto){autoBrowserPiP=true;startPiP();}}
+   else restoreForeground();
   });
-  root.addEventListener?.('pageshow',()=>{if(onTV())returnToTV();});
+  root.addEventListener?.('blur',()=>{browserAway=true;cancelRestore();});
+  root.addEventListener?.('focus',restoreForeground);
+  root.addEventListener?.('pageshow',restoreForeground);
   const tv=doc.getElementById?.('page-tv');
   if(tv&&typeof root.MutationObserver==='function'){
    const observer=new root.MutationObserver(()=>{
     if(doc.visibilityState==='hidden')return;
-    if(onTV())returnToTV();
+    if(onTV()){if(!browserAway||foreground())returnToTV();}
     else{setRouteIntent(moreOpen()?'more':page());startPiP();}
    });
    observer.observe(tv,{attributes:true,attributeFilter:['class']});
@@ -256,9 +279,13 @@
   }
   const v=video();
   if(v){
-   v.addEventListener?.('leavepictureinpicture',()=>{if(onTV())resume();});
+   v.addEventListener?.('enterpictureinpicture',()=>{
+    if(autoBrowserPiP&&foreground()&&onTV())restoreForeground();
+   });
+   v.addEventListener?.('leavepictureinpicture',()=>{autoBrowserPiP=false;if(onTV())resume();});
    v.addEventListener?.('webkitpresentationmodechanged',()=>{
-    if(v.webkitPresentationMode==='inline'&&onTV())resume();
+    if(v.webkitPresentationMode==='inline'){autoBrowserPiP=false;if(onTV())resume();}
+    else if(autoBrowserPiP&&foreground()&&onTV())restoreForeground();
    });
    try{v.setAttribute?.('autopictureinpicture','');if('autoPictureInPicture' in v)v.autoPictureInPicture=true;}catch{}
   }
