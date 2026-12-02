@@ -4,6 +4,29 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## 0.12 — Port màu nhấn, mật độ và sửa SVG điều hướng từ Rust
+
+2026-12-02T06:34:00Z · **Đã chuẩn bị commit nguồn · CI native chưa xác minh**
+
+[Commit 351a1282](https://github.com/trisanghy/open-iptv-pro/commit/351a12829e746aa7fc7b94bc7ff483db4e3f38f2) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos)
+
+**Thay đổi**
+
+- Đọc Rust hiện hành 47ac5129: theme-boot.js, ui-style.js; port kiểm tra #RRGGBB, màu tùy chọn và reset mặc định.
+- Mật độ Compact/Comfort lưu qua AppStorage, thay đổi hàng điều hướng, danh sách và lưới kênh thật.
+- Sửa ánh xạ SVG MultiView và Khám phá nguồn; tăng phiên bản bundle 0.12.
+
+**Kiểm thử**
+
+- Kiểm tra tĩnh số hàm XCTest: 58, gồm 4 ca mới. Chưa chạy XCTest native tại thời điểm ghi.
+
+**Còn thiếu**
+
+- Chưa xác minh build ARM64, ảnh đúng revision, trạng thái lưu sau restart hoặc parity hình ảnh.
+- Khoảng cách native là xấp xỉ; các preset khác, AI, cloud, Cast và QA E2E còn thiếu.
+
+*Chưa có ảnh đúng revision 0.12; CI sẽ thử chụp cửa sổ thật.*
+
 ## CI 46803211302 — Build native và bằng chứng giao diện
 
 2026-12-02T03:49:54.646804+00:00 · **Build success · công bố skipped**

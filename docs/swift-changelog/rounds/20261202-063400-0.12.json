@@ -1,0 +1,23 @@
+{
+  "kind": "round",
+  "version": "0.12",
+  "date": "2026-12-02T06:34:00Z",
+  "sha": "351a12829e746aa7fc7b94bc7ff483db4e3f38f2",
+  "title": "Port màu nhấn, mật độ và sửa SVG điều hướng từ Rust",
+  "status": "Đã chuẩn bị commit nguồn · CI native chưa xác minh",
+  "changes": [
+    "Đọc Rust hiện hành 47ac5129: theme-boot.js, ui-style.js; port kiểm tra #RRGGBB, màu tùy chọn và reset mặc định.",
+    "Mật độ Compact/Comfort lưu qua AppStorage, thay đổi hàng điều hướng, danh sách và lưới kênh thật.",
+    "Sửa ánh xạ SVG MultiView và Khám phá nguồn; tăng phiên bản bundle 0.12."
+  ],
+  "tests": [
+    "Kiểm tra tĩnh số hàm XCTest: 58, gồm 4 ca mới. Chưa chạy XCTest native tại thời điểm ghi."
+  ],
+  "gaps": [
+    "Chưa xác minh build ARM64, ảnh đúng revision, trạng thái lưu sau restart hoặc parity hình ảnh.",
+    "Khoảng cách native là xấp xỉ; các preset khác, AI, cloud, Cast và QA E2E còn thiếu."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh đúng revision 0.12; CI sẽ thử chụp cửa sổ thật.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos"
+}
