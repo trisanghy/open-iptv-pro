@@ -4,6 +4,75 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46921654297 — Build native và bằng chứng giao diện
+
+2026-12-02T16:05:47.370026+00:00 · **Build success · công bố skipped**
+
+[Commit 997b5658](https://github.com/trisanghy/open-iptv-pro/commit/997b56580b51b080d4574b996e151bd60f087159) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46921654297) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46921654297-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 997b56580b51 · 2026-12-02T16:05:10Z](screenshots/46921654297-1/home-real.png)
+
+![Cài đặt · WKWebView snapshot · macOS Apple Silicon CI · 997b56580b51](screenshots/46921654297-1/settings-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
+## 0.20 — Port tải M3U/EPG trực tuyến và sửa chụp Settings
+
+2026-12-02T16:01:20Z · **Commit nguồn · native QA chưa đạt**
+
+[Commit 997b5658](https://github.com/trisanghy/open-iptv-pro/commit/997b56580b51b080d4574b996e151bd60f087159) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos)
+
+**Thay đổi**
+
+- Port source:readUrl và epg:fetch từ Rust safe_network.rs/bridge.rs tại df0ff54191276143bf55eb0244bd670f6a22b3ac: pin DNS công khai, chặn IP nội bộ, redirect tối đa 4, giới hạn M3U 25MiB/EPG HTTPS 12MiB, giải nén tối đa 35MiB.
+- Sửa selector chụp Settings từ active sang active-page đúng renderer/app.js setPage.
+- Giữ SwiftUI host và nguyên renderer WKWebView; bổ sung 3 XCTest (79 cấu hình).
+
+**Kiểm thử**
+
+- 36/36 assertion Swift chính sách URL/IP/redirect/DNS chạy trên Linux; blob Git khớp e5ba464cfe54e792b3f1232d222a522f5812a865. Chưa test mạng thật hoặc native macOS.
+
+**Còn thiếu**
+
+- Chưa có CI/DMG/ảnh Hybrid đã xác minh; không có 20 vòng E2E.
+- Resolver chưa có deadline DNS 6 giây như Rust; EPG HTTP loopback bị chặn có chủ đích; full proxy, AI và bridge khác chưa hoàn tất.
+
+*Chưa có ảnh đúng revision Hybrid 0.20.*
+
+## 0.19 — Nối API EPG/media vào Hybrid và chụp màn Cài đặt
+
+2026-12-02T15:56:42.674Z · **Commit nguồn · native QA chưa xác minh**
+
+[Commit 907dc074](https://github.com/trisanghy/open-iptv-pro/commit/907dc0745a5eb430e61e5a962c984fbbf64ec170) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46920742451)
+
+**Thay đổi**
+
+- SwiftUI giữ nguyên khung ứng dụng, WKWebView hiển thị renderer Rust gốc.
+- Port EPG XMLTV/gzip local, nhận diện HLS/DASH/MP4 LIVE/VOD/event, kiểm tra link thực và trạng thái updater tắt.
+- Thêm chụp ảnh TV và Cài đặt thật từ WKWebView trên CI; kiểm tra và lưu ảnh theo SHA.
+
+**Kiểm thử**
+
+- 8/8 assertions Swift standalone trên Linux, 76 XCTest cấu hình, native chưa xác minh.
+
+**Còn thiếu**
+
+- Chưa xác minh native build/DMG/ảnh thật, remote M3U/EPG, proxy đầy đủ, AI và các bridge khác.
+
+*Chưa có ảnh thật đúng revision.*
+
 ## CI 46917798811 — Build native và bằng chứng giao diện
 
 2026-12-02T15:56:11.757626+00:00 · **Build success · công bố skipped**
