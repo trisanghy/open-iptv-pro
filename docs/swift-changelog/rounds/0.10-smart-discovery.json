@@ -1,0 +1,23 @@
+{
+  "kind": "round",
+  "version": "0.10",
+  "date": "2026-12-02T03:38:51Z",
+  "sha": "2a72c2d3b1d8611d483fcd2071528c491b7284f9",
+  "title": "Port Smart Discovery danh mục Rust",
+  "status": "Đã push mã nguồn · CI chưa xác minh",
+  "changes": [
+    "Danh mục quốc gia, thể loại, ngôn ngữ, toàn cầu và Free-TV; kiểm tra mã, thống kê URL, xem trước.",
+    "Tải có giới hạn dung lượng, HTTPS host cố định, không redirect, xác nhận quyền sử dụng trước khi nhập.",
+    "Lưu loại/mã lựa chọn; thêm 4 ca XCTest, tổng 51.",
+    "Tách nhóm concurrency theo SHA, giữ các build đã xếp hàng."
+  ],
+  "tests": [
+    "Chưa có kết quả CI 0.10."
+  ],
+  "gaps": [
+    "Chưa port GitHub repo discovery hoặc DNS pinning đầy đủ; chưa xác minh tải mạng, GUI và ảnh thực tế."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh đúng SHA 0.10.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46804095091"
+}
