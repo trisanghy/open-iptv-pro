@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: dual-desktop-stable-v42377
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   electron:
     name: Electron full test and package (${{ matrix.label }})
@@ -46,7 +46,12 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          npx electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+          if [[ '${{ matrix.platform }}' == mac ]]; then
+            # Explicit ad-hoc signing of the complete Electron bundle, including resources.
+            CSC_IDENTITY_AUTO_DISCOVERY=true npx electron-builder --mac --${{ matrix.arch }} --publish never -c.mac.identity=-
+          else
+            npx electron-builder --win --${{ matrix.arch }} --publish never
+          fi
           if [[ '${{ matrix.platform }}' == mac ]]; then
             dmg="dist/Open-IPTV-Pro-4.23.77-mac-${{ matrix.arch }}.dmg"
             test -s "$dmg"
@@ -56,6 +61,7 @@ jobs:
             hdiutil attach -readonly -nobrowse -quiet -mountpoint "$mount" "$dmg"
             app="$(find "$mount" -maxdepth 1 -type d -name '*.app' -print -quit)"
             test -n "$app" && test -s "$app/Contents/Info.plist"
+            codesign --verify --deep --strict --verbose=2 "$app"
             lipo "$app/Contents/MacOS/Open IPTV Pro" -verify_arch ${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = 4.23.77
           else
@@ -171,9 +177,10 @@ jobs:
         shell: bash
         env:
           IPTV_FFMPEG_UNIVERSAL: '1'
+          APPLE_SIGNING_IDENTITY: '-'
         run: |
           set -euo pipefail
-          npx tauri bundle --target universal-apple-darwin --bundles dmg --ci --no-sign
+          npx tauri bundle --target universal-apple-darwin --bundles dmg --ci
       - name: Verify finished DMG contains Apple Silicon + Intel app and FFmpeg
         shell: bash
         env:
@@ -197,6 +204,8 @@ jobs:
           attached=1
           app="$(find "$mount" -maxdepth 1 -type d -name '*.app' -print -quit)"
           test -n "$app" && test -s "$app/Contents/Info.plist"
+          hdiutil verify "$dmg"
+          codesign --verify --deep --strict --verbose=2 "$app"
           exe="$(find "$app/Contents/MacOS" -maxdepth 1 -type f -print -quit)"
           test -n "$exe" && test -s "$exe"
           lipo "$exe" -verify_arch arm64 x86_64
