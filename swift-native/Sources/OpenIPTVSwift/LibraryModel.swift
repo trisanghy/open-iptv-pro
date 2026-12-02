@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import AVFoundation
 import Combine
+import UserNotifications
 import OpenIPTVCore
 
 @MainActor
@@ -33,6 +34,7 @@ final class LibraryModel: ObservableObject {
     let player = PlayerController(supportsAutoTimeshift: true)
     private let speech = AVSpeechSynthesizer()
     private var playerUpdates: AnyCancellable?
+    private var reminderTimer: AnyCancellable?
 
     private static var storageURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -60,6 +62,10 @@ final class LibraryModel: ObservableObject {
         }
         playerUpdates = player.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         if resumeOnLaunch { resumeLast() }
+        reminderTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect().sink { [weak self] _ in
+            Task { @MainActor [weak self] in self?.checkReminders() }
+        }
+        checkReminders()
     }
 
     var channels: [IPTVChannel] { library.channels }
@@ -117,10 +123,46 @@ final class LibraryModel: ObservableObject {
     }
     func fail(_ value: String) { message = value; showError = true; working = false }
     func select(_ channel: IPTVChannel) {
+        guard library.channelEnabled(channel.id) else { fail("Nguồn của kênh đã tắt hoặc bị xóa."); return }
         player.play(channel)
         library.lastChannelID = channel.id
         library.recentChannelIDs = RecentChannelHistory.recording(channel.id, in: library.recentChannelIDs ?? [])
         persist()
+    }
+    var pendingReminders: [ProgramReminder] { (library.programReminders ?? []).filter { !$0.done } }
+    func hasReminder(_ program: IPTVProgram) -> Bool {
+        let key = ProgramReminder(station: program.channelID, title: program.title, channel: "", start: program.start).id
+        return (library.programReminders ?? []).contains { $0.id == key }
+    }
+    func toggleReminder(_ program: IPTVProgram, channel: IPTVChannel) {
+        let reminder = ProgramReminder(station: program.channelID, title: program.title, channel: channel.name, start: program.start)
+        var items = library.programReminders ?? []
+        if let index = items.firstIndex(where: { $0.id == reminder.id }) {
+            items.remove(at: index)
+            message = "Đã bỏ lịch nhắc: " + program.title
+        } else {
+            guard ProgramReminder.insert(reminder, into: &items, now: Date()) else { return }
+            message = "Đã lưu nhắc trước 10 phút: " + program.title
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        }
+        library.programReminders = items
+        persist()
+        checkReminders()
+    }
+    private func checkReminders() {
+        var items = library.programReminders ?? []
+        let previous = items
+        let due = ProgramReminder.takeDue(&items, now: Date())
+        if items != previous { library.programReminders = items; persist() }
+        guard !due.isEmpty else { return }
+        message = "Sắp chiếu: " + due.map { $0.channel + " · " + $0.title }.joined(separator: " | ")
+        for reminder in due {
+            let content = UNMutableNotificationContent()
+            content.title = "Open IPTV Pro · Sắp chiếu"
+            content.body = reminder.channel + " · " + reminder.title
+            content.sound = .default
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: nil)) { _ in }
+        }
     }
     func resumeLast() {
         guard let id = library.lastChannelID, let channel = library.channels.first(where: { $0.id == id }),

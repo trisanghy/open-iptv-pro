@@ -451,4 +451,38 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertEqual(TimeshiftPlaybackPolicy.liveAction(hasChannel: true, timeshift: false, seekable: 10), .seekEdge)
         XCTAssertEqual(TimeshiftPlaybackPolicy.liveAction(hasChannel: false, timeshift: true, seekable: 10), .unavailable)
     }
+    func test68RustProgramReminderWindowAndExpiry() {
+        let start = Date(timeIntervalSince1970: 1000000)
+        let item = ProgramReminder(station: "vtv1", title: "News", channel: "VTV1", start: start)
+        XCTAssertEqual(item.action(at: start.addingTimeInterval(-601)), .wait)
+        XCTAssertEqual(item.action(at: start.addingTimeInterval(-600)), .deliver)
+        XCTAssertEqual(item.action(at: start.addingTimeInterval(60)), .deliver)
+        XCTAssertEqual(item.action(at: start.addingTimeInterval(61)), .wait)
+        XCTAssertEqual(item.action(at: start.addingTimeInterval(86401)), .expire)
+    }
+    func test69RustProgramReminderDeduplicationAndPersistence() throws {
+        let start = Date(timeIntervalSince1970: 1000000)
+        let item = ProgramReminder(station: "vtv1", title: "News", channel: "VTV1", start: start)
+        var items: [ProgramReminder] = []
+        XCTAssertTrue(ProgramReminder.insert(item, into: &items, now: start.addingTimeInterval(-601)))
+        XCTAssertFalse(ProgramReminder.insert(item, into: &items, now: start.addingTimeInterval(-601)))
+        XCTAssertEqual(ProgramReminder.takeDue(&items, now: start.addingTimeInterval(-600)).count, 1)
+        XCTAssertTrue(ProgramReminder.takeDue(&items, now: start).isEmpty)
+        var library = IPTVLibraryData()
+        library.programReminders = items
+        let decoded = try JSONDecoder().decode(IPTVLibraryData.self, from: JSONEncoder().encode(library))
+        XCTAssertEqual(decoded.programReminders, items)
+    }
+    func test70DisabledSourceCannotPlayThroughGuide() {
+        var library = IPTVLibraryData()
+        let a = IPTVSource(name: "A", address: "https://example.com/a", channelIDs: ["shared", "only-a"])
+        let b = IPTVSource(name: "B", address: "https://example.com/b", channelIDs: ["shared"])
+        library.sources = [a,b]
+        library.disabledSourceIDs = [a.id]
+        XCTAssertFalse(library.channelEnabled("only-a"))
+        XCTAssertTrue(library.channelEnabled("shared"))
+        XCTAssertFalse(library.channelEnabled("unknown"))
+        library.disabledSourceIDs = [a.id,b.id]
+        XCTAssertFalse(library.channelEnabled("shared"))
+    }
 }

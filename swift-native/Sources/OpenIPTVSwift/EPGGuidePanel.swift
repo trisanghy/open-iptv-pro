@@ -9,7 +9,7 @@ struct EPGGuidePanel: View {
     @State private var day = Date()
     @State private var query = ""
     @State private var scheduleMessage = ""
-    private var channel: IPTVChannel? { model.channels.first { $0.id == channelID } }
+    private var channel: IPTVChannel? { model.enabledChannels.first { $0.id == channelID } }
     private var entries: [IPTVProgram] {
         guard let channel else { return [] }
         let list = model.guideSchedule(channel,day:day)
@@ -28,7 +28,7 @@ struct EPGGuidePanel: View {
             HStack {
                 Picker("Kênh",selection:$channelID) {
                     Text("Chọn kênh").tag("")
-                    ForEach(model.channels) { Text($0.name).tag($0.id) }
+                    ForEach(model.enabledChannels) { Text($0.name).tag($0.id) }
                 }.frame(maxWidth:380)
                 Button("Hôm nay") { day = Date() }
                 DatePicker("Ngày",selection:$day,displayedComponents:.date)
@@ -50,7 +50,7 @@ struct EPGGuidePanel: View {
                     .onChange(of:model.epgOffset){_ in model.persist()}
             }
             HStack {
-                Text("\(entries.count) chương trình").font(.caption).foregroundStyle(.secondary)
+                Text("\(entries.count) chương trình · \(model.pendingReminders.count) lịch nhắc").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button("Nhập XMLTV") { model.importEPGFile() }
                 Button("Cập nhật URL") { model.importEPGURL() }.disabled(model.epgURL.isEmpty || model.working)
@@ -87,6 +87,12 @@ struct EPGGuidePanel: View {
                                     recordings.add(channel:channel,start:max(Date(),program.start),end:program.stop,title:program.title)
                                     scheduleMessage = recordings.jobs.count > count ? "Đã thêm lịch ghi: " + program.title : "Chưa thêm được lịch ghi."
                                 }
+                                if program.start > context.date {
+                                    Button(model.hasReminder(program) ? "Bỏ nhắc" : "Nhắc 10 phút") {
+                                        model.toggleReminder(program, channel: channel)
+                                        scheduleMessage = model.message
+                                    }
+                                }
                                 if program.start <= context.date {
                                     Button("Xem") { model.select(channel); dismiss() }
                                 }
@@ -96,6 +102,6 @@ struct EPGGuidePanel: View {
                 }
             }
         }.padding(24).frame(width:850,height:640)
-        .onAppear { channelID = model.selectedChannel?.id ?? model.channels.first?.id ?? "" }
+        .onAppear { channelID = model.selectedChannel.flatMap { model.library.channelEnabled($0.id) ? $0.id : nil } ?? model.enabledChannels.first?.id ?? "" }
     }
 }

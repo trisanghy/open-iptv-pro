@@ -168,5 +168,9 @@ public struct IPTVLibraryData: Codable, Sendable {
     public var epgOffsetMinutes: Int? = nil
     public var epgMappings: [String: String]? = nil
     public var channelSort: String? = nil
+    public var programReminders: [ProgramReminder]? = nil
+    public func channelEnabled(_ id: String) -> Bool {
+        sources.contains { !(disabledSourceIDs ?? []).contains($0.id) && $0.channelIDs.contains(id) }
+    }
     public init() {}
 }

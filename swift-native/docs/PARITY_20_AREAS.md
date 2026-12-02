@@ -102,3 +102,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.16 — source increment and 0.15 compile repair
 - Fix Settings Timeshift Toggle using explicit get/set Binding, avoiding assignment through immutable `player` reference. Port Rust bounded seek and explicit LIVE restoration even during relay preparation; maintain native seek in compatibility mode. Add two XCTest cases (67 configured). Eight isolated Swift policy assertions passed on Linux; native CI, DMG, real GUI and E2E remain pending.
+
+## 0.17 — EPG reminder and disabled-source playback guard (source)
+- Port Rust renderer/advanced.js reminder lifecycle: persistent schedule, 10-minute window, duplicate suppression, 30s polling, expiry, native notification and in-app status fallback. EPG future rows add/remove reminders. Runs while app is open; notification delivery and GUI unverified. Fix disabled-source channels visible/playable in EPG; shared channels remain available when any source is enabled. Three new XCTest cases (70 configured). Eleven standalone Swift reminder assertions executed on Linux and passed; macOS CI, DMG, screenshots and E2E remain pending.
