@@ -1,0 +1,24 @@
+{
+  "kind": "round",
+  "version": "0.9",
+  "date": "2026-12-02T03:00:00Z",
+  "sha": "4fcd037780beca75d0b46d89de0a74bc8da038b6",
+  "title": "Port DVR Rust và sao lưu lịch ghi",
+  "status": "Đã push mã nguồn · chưa xác minh CI",
+  "changes": [
+    "Port quy tắc recordings.rs: giới hạn 1 phút–8 giờ, chặn lịch chồng lấn, lưu lịch tương lai.",
+    "Ghi MP4 stream-copy với file tạm, tên an toàn, tiêu đề EPG, độ trễ và dung lượng.",
+    "Nhập/xuất JSON lịch chờ Rust v1, bỏ qua lịch hết hạn/trùng lặp; giữ lịch cũ.",
+    "Thêm 4 XCTest, tổng 47 ca."
+  ],
+  "tests": [
+    "Chưa có kết quả native CI cho 0.9."
+  ],
+  "gaps": [
+    "FFmpeg cần được cung cấp trên máy; chưa kiểm thử ghi hình thực tế.",
+    "Rolling Timeshift, AI, Cast, Supabase, extended codec và QA GUI chưa hoàn thành."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh đúng SHA 0.9.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46803211302"
+}
