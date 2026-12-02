@@ -19,7 +19,16 @@ Rust/Tauri Desktop และ Electron Desktop เป็นรุ่นเดส�
 - **Web Online — เบราว์เซอร์:** [เปิดเครื่องเล่น](https://trisanghy.github.io/open-iptv-pro/) ไม่ต้องติดตั้ง แต่มีข้อจำกัด CORS โคเดกและ DRM
 - **Electron Desktop — Windows/macOS:** [ตัวติดตั้งอย่างเป็นทางการ](https://github.com/trisanghy/open-iptv-pro/releases/latest)
 - **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
-- **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA ไม่ได้ลงลายเซ็น](https://github.com/trisanghy/open-iptv-pro/releases/tag/mobile/v4.23.17.16), [ซอร์สโค้ด](../../mobile/) และ[คู่มือติดตั้ง](../MOBILE_ANDROID_IOS.md)
+- **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA ไม่ได้ลงลายเซ็น](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [ซอร์สโค้ด](../../mobile/) และ[คู่มือติดตั้ง](../MOBILE_ANDROID_IOS.md)
+
+
+### macOS: ติดตั้งหรืออัปเดต Electron Stable ผ่าน Terminal
+
+[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
+```
 
 ## ฟีเจอร์หลัก
 

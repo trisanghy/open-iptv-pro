@@ -19,7 +19,16 @@ Rust/Tauri Desktop dan Electron Desktop adalah dua edisi desktop utama yang seta
 - **Web Online — Peramban:** [Buka pemutar](https://trisanghy.github.io/open-iptv-pro/), tanpa instalasi; batas CORS, codec, dan DRM tetap berlaku.
 - **Electron Desktop — Windows/macOS:** [Installer resmi](https://github.com/trisanghy/open-iptv-pro/releases/latest).
 - **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
-- **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA belum ditandatangani](https://github.com/trisanghy/open-iptv-pro/releases/tag/mobile/v4.23.17.16), [kode sumber Mobile](../../mobile/) dan [panduan instalasi](../MOBILE_ANDROID_IOS.md).
+- **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA belum ditandatangani](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [kode sumber Mobile](../../mobile/) dan [panduan instalasi](../MOBILE_ANDROID_IOS.md).
+
+
+### macOS: pasang atau perbarui Electron Stable melalui Terminal
+
+[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
+```
 
 ## Fitur utama
 

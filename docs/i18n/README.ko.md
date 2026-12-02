@@ -19,7 +19,16 @@ Rust/Tauri Desktop과 Electron Desktop은 동등한 주요 데스크톱 에디�
 - **Web Online — 브라우저:** [플레이어 열기](https://trisanghy.github.io/open-iptv-pro/). 설치는 필요 없지만 CORS·코덱·DRM 제한이 있습니다.
 - **Electron Desktop — Windows/macOS:** [공식 설치 파일](https://github.com/trisanghy/open-iptv-pro/releases/latest).
 - **Rust/Tauri Desktop — Windows/macOS (Preview):** [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Desktop editions](../DESKTOP_EDITIONS.md).
-- **Mobile Capacitor 베타 — Android/iOS:** [디버그 APK / 미서명 IPA](https://github.com/trisanghy/open-iptv-pro/releases/tag/mobile/v4.23.17.16), [모바일 소스](../../mobile/), [설치 안내](../MOBILE_ANDROID_IOS.md).
+- **Mobile Capacitor 베타 — Android/iOS:** [디버그 APK / 미서명 IPA](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [모바일 소스](../../mobile/), [설치 안내](../MOBILE_ANDROID_IOS.md).
+
+
+### macOS: Terminal에서 Electron Stable 설치 및 업데이트
+
+[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
+```
 
 ## 주요 기능
 
