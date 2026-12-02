@@ -11,10 +11,10 @@ test('Web Bayes classifies channels and recommends from real favorites/history',
  assert.equal(ai.analyse(channels).coldStart,true);
  assert.equal(ai.filterRows(result.classified,{query:'tin tuc',engine:search}).rows[0].channel.id,'2');
 });
-test('desktop mounts native AI tabs and sidebar shortcuts, no nested result scroller',()=>{
+test('desktop mounts unified channel hub after Quick Tools, no nested result scroller',()=>{
  const html=read('renderer/index.html'),source=read('renderer/desktop-channel-intelligence.js'),css=read('renderer/desktop-channel-intelligence.css');
  assert.match(html,/desktop-channel-intelligence\.js/);assert.match(html,/desktop-channel-intelligence\.css/);
- assert.match(source,/Phân loại kênh/);assert.match(source,/Kênh gợi ý/);assert.match(source,/desktopAiShortcut/);
+ assert.match(source,/Phân loại kênh/);assert.match(source,/Kênh gợi ý/);assert.match(source,/quick\.insertAdjacentElement\('afterend',hub\)/);assert.match(source,/hub\.id='webChannelHub'/);assert.match(source,/\['recommended','Kênh gợi ý'\]/);
  assert.match(source,/renderSerial/);assert.match(source,/OpenIPTVRecentChannels/);
  assert.doesNotMatch(css,/\.web-ai-grid\s*\{[^}]*overflow-y:auto/);
  assert.doesNotMatch(html,/video-(?:enhancement|gpu-manager)[^"]+\.(?:js|css)/);

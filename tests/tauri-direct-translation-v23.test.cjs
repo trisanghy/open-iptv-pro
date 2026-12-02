@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const rust=read('src-tauri/src/local_ai.rs'),cap=read('renderer/live-captions-v42343.js'),ui=read('renderer/local-tts-v42344.js'),bridge=read('src-tauri/src/bridge.rs');
 test('Whisper detects source spoken language from JSON before translation',()=>{
  assert.match(rust,/report\["result"\]\["language"\]/);
- assert.match(rust,/args\(\["-l","auto","-nt","-np","-t","4","-oj","-of"\]\)/);
+ assert.match(rust,/args\(\["-l",if is_pho\{"vi"\}else\{"auto"\},"-nt","-np","-t","4","-oj","-of"\]\)/);
  assert.match(rust,/source!=target/);
  assert.match(rust,/route="same"/);
  assert.match(rust,/type":"needs-model"/);
@@ -22,7 +22,10 @@ test('TTS source match bypasses Argos without losing volume or duplicate protect
  assert.match(rust,/let speech=if source_language==lang\{phrase\.clone\(\)\}/);
  assert.match(rust,/source_language=="vi"\{phrase\.clone\(\)\}/);
  assert.match(ui,/if\(visibleLang===to\)/);
- assert.match(ui,/if\(!enabled\|\|video\.paused\|\|video\.ended\|\|!translate\?\.checked\|\|!e\|\|e\.type!==\'segment\'\|\|!e\.text\)return/);
+ assert.match(ui,/if\(!enabled\|\|video\.paused\|\|video\.ended\|\|!\(captions\?\.checked\|\|translate\?\.checked\)\|\|!e\|\|e\.type!==\'segment\'\|\|!e\.text\)return/);
+ assert.match(ui,/if\(!direct&&!e\.translated\)return/);
+ assert.match(ui,/if\(e\.translated\|\|e\.interim\|\|!captions\?\.checked\)return/);
+ assert.match(ui,/rawLanguage!==target\.value/);
  assert.doesNotMatch(ui,/e\.type!==\'segment\'\|\|!e\.translated/);
  assert.match(ui,/sourceLanguage:payload\.sourceLanguage/);
  assert.match(ui,/function acceptSpeech\(/);

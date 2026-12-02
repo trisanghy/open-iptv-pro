@@ -80,10 +80,14 @@ test('channel names, source URLs and group names are never interpolated into HTM
 });
 test('Quick Tools placement, offline locale pack and responsive layout are present',()=>{
  const html=read('renderer/index.html'),css=read('renderer/rust-channel-browser-v23-8-60.css'),entry=read('renderer/app-entry.js');
- const quick=html.indexOf('id="quickTools"'),picker=html.indexOf('id="rustChannelBrowser"'),end=html.indexOf('id="themeGuidePanel"');
+ const quick=html.indexOf('id="quickTools"'),picker=html.indexOf('id="rustChannelBrowser"'),end=html.indexOf('<aside class="theme-guide-panel" id="themeGuidePanel"');
  assert.ok(quick>=0&&picker>quick&&picker<end);
  assert.ok(html.includes('href="rust-channel-browser-v23-8-60.css"'));
- assert.ok(entry.includes("'rust-channel-browser-v23-8-60.js'"));
+ assert.ok(!entry.includes("'rust-channel-browser-v23-8-60.js'"));
+ assert.ok(html.includes('src="desktop-channel-intelligence.js"'));
+ const hub=read('renderer/desktop-channel-intelligence.js');
+ assert.match(hub,/quick\.insertAdjacentElement\('afterend',hub\)/);
+ assert.match(read('renderer/desktop-channel-intelligence.css'),/#rustChannelBrowser\)\{display:none!important\}/);
  assert.match(css,/@container rustBrowser/);
  const pack=read('renderer/locales/rustlab-channel-browser-v23-8-60.js'),win={};
  vm.runInNewContext(pack,{window:win},{timeout:10000});

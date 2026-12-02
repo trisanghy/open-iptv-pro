@@ -44,7 +44,7 @@ test('Both CC and AI controls keep original event listeners and visible button p
   assert.match(js,/row\.append\(trigger, content\)/);
   assert.match(js,/row\.classList\.toggle\('unified-ai-open', open\)/);
   assert.match(html,/unified-ai-inline-v1\.css/);
-  assert.match(html,/video-enhancement-v23-8-70\.css/);
+  assert.doesNotMatch(html,/video-enhancement-v23-8-70\.css/); // Removed video upscale UI must not return.
   assert.ok(html.indexOf('compact-live-ai-controls-v42366.css')<html.indexOf('unified-ai-inline-v1.css'));
   assert.match(html,/id="liveTtsVoice"/);
   assert.match(html,/id="liveCaptionToggle"/);

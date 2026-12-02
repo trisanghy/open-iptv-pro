@@ -253,6 +253,8 @@
   if(e.route==='mlx-error')return;
   updateSession();
   const direct=!translate?.checked;
+  // Translated speech waits for the completed translation, not the interim original.
+  if(!direct&&!e.translated)return;
   const rawLanguage=String(e.sourceLanguage||e.language||'').trim().toLowerCase().split(/[-_]/)[0];
   if(direct){
    if(e.translated||e.interim||!captions?.checked)return;

@@ -47,7 +47,7 @@ test('EPG uses real guide current/next and escapes titles by textContent',()=>{
  assert.match(features,/guideLib\.current\(guide,c\)/);
  assert.match(features,/ipvpNowTitle/);
  assert.match(features,/ipvpNextTitle/);
- assert.match(features,/title\.textContent=item\?\.title/);
+ assert.match(features,/name\.textContent=data\.title\|\|fallback/);assert.match(features,/desc\.textContent=data\.detail/);assert.match(features,/programmeDetail\(item\)/);
  assert.match(features,/ipvpNextProgram/);
 });
 test('responsive CSS has distinct desktop and narrow-window rules',()=>{
