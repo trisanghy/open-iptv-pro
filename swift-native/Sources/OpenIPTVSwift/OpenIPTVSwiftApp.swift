@@ -61,6 +61,7 @@ struct ContentView: View {
     @State private var showEPG = false
     @State private var showGuide = false
     @State private var showSources = false
+    @State private var showDiscovery = false
     @State private var showSettings = false
     @State private var showImportURL = false
     @State private var confirmedRights = false
@@ -199,6 +200,7 @@ struct ContentView: View {
             navItem("Lịch phát sóng EPG", icon: "calendar") { showGuide = true }
             if !navigationCollapsed { Text("CÔNG CỤ").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8).padding(.top, 10) }
             navItem("Quản lý nguồn", icon: "rectangle.stack", count: model.sources.count) { showSources = true }
+            navItem("Khám phá nguồn", icon: "globe") { showDiscovery = true }
             navItem("Kiểm tra luồng", icon: "waveform.path.ecg") { if !model.checkingLinks { model.checkVisibleLinks() } else { model.cancelLinkCheck() } }
             navItem("Ghi hình DVR", icon: "record.circle") { showRecordings = true }
             navItem("Xuất M3U", icon: "square.and.arrow.up") { model.exportPlaylist() }
@@ -388,12 +390,13 @@ struct ContentView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
                 if model.working { ProgressView().controlSize(.small) }
-                Text("Swift Lab 0.9 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
+                Text("Swift Lab 0.10 · Thử nghiệm").font(.caption2).foregroundStyle(.secondary)
             }.padding(.horizontal, 22).padding(.vertical, 12)
         }
         .sheet(isPresented: $showEPG) { epgSheet }
         .sheet(isPresented: $showGuide) { EPGGuidePanel(model:model,recordings:recordings) }
         .sheet(isPresented: $showSources) { sourcesSheet }
+        .sheet(isPresented: $showDiscovery) { SmartDiscoveryPanel(model:model) }
         .sheet(isPresented: $showSettings) { settingsSheet }
         .sheet(isPresented: $showRecordings) { RecordingsPanel(center: recordings, channel: model.selectedChannel) }
     }
@@ -507,6 +510,7 @@ struct ContentView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 7)], spacing: 7) {
                 quickAction("Thêm nguồn", icon: "plus.circle") { showImportRights = true }
                 quickAction("Quản lý nguồn", icon: "rectangle.stack") { showSources = true }
+                quickAction("Khám phá nguồn", icon: "globe") { showDiscovery = true }
                 quickAction("Nguồn XMLTV", icon: "calendar.badge.plus") { showEPG = true }
                 quickAction(model.checkingLinks ? "Hủy kiểm tra" : "Kiểm tra luồng", icon: "waveform.path.ecg") { if model.checkingLinks { model.cancelLinkCheck() } else { model.checkVisibleLinks() } }
                 quickAction("Sao lưu", icon: "externaldrive") { model.saveBackup() }

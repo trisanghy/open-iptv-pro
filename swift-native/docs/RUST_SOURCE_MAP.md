@@ -31,3 +31,6 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.9 — recordings.rs direct DVR increment
 - Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc src-tauri/src/recordings.rs → DVRPolicy.swift, RecordingCenter.swift, EPGGuidePanel.swift: duration/overlap validation, pending backup schema v1, MP4 stream-copy with temporary file/finalization, title/late/bytes metadata. Tests 44–47. External FFmpeg required, no actual recording QA yet; rolling Timeshift remains separate.
+
+## 0.10 — Smart discovery fixed catalog subset
+- Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc src-tauri/src/smart.rs → SmartCatalog.swift + SmartDiscoveryPanel.swift: catalog choices, code validation, bounded playlist reads, statistics, opt-in import, persisted kind/code; tests 48–51. Fixed HTTPS hosts only, no automatic redirects, no arbitrary GitHub repo traversal. Strict DNS pinning from safe_network.rs remains NOT ported. No automatic sources or playback.

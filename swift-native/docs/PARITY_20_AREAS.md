@@ -79,3 +79,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.9 — DVR source migration (native CI pending)
 - Port recordings.rs single-channel schedule constraints, MP4 temporary/final file handling, pending v1 Rust-compatible JSON import/export, EPG title, lateness and byte count. Keep original files and older Codable jobs compatible. FFmpeg is not bundled; end-to-end actual recording unverified. Four new core cases, 47 total. Does not port rolling Timeshift, AI, Cast or cloud.
+
+## 0.10 — catalog discovery (source only)
+- Country/category/language/global/Free-TV catalog paths and counts ported from smart.rs, bounded native download, explicit rights confirmation and source import. No arbitrary GitHub discovery or full safe_network.rs parity. Four added core checks (51 total). CI runs grouped per immutable SHA to preserve older queued evidence; latest publication gate unchanged. Network, screenshot and GUI QA pending.

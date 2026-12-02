@@ -325,4 +325,28 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertThrowsError(try DVRPendingBackup.decode(JSONEncoder().encode(bad)))
     }
 
+    func test48RustCatalogEndpoints() throws {
+        let endpoint = try SmartCatalog.playlistEndpoint(.country,code:" VN ")
+        XCTAssertEqual(endpoint.url.absoluteString,"https://iptv-org.github.io/iptv/countries/vn.m3u")
+        XCTAssertEqual(endpoint.limit,3_000_000)
+        XCTAssertThrowsError(try SmartCatalog.playlistEndpoint(.country,code:"../"))
+        XCTAssertThrowsError(try SmartCatalog.playlistEndpoint(.category,code:"a/b"))
+    }
+    func test49RustCatalogOptions() throws {
+        let data = Data(#"[{"code":"VN","name":"Vietnam","flag":"VN"},{"code":"bad","name":"Invalid"}]"#.utf8)
+        XCTAssertEqual(try SmartCatalog.decodeOptions(data,kind:.country).map(\.code),["VN"])
+    }
+    func test50RustCatalogStats() throws {
+        let bytes = Data("#EXTM3U\n#EXTINF:-1,A\nhttps://example.com/a\n#EXTINF:-1,B\nhttps://example.com/a".utf8)
+        let stats = try SmartCatalog.stats(bytes)
+        XCTAssertEqual(stats.channels,1); XCTAssertEqual(stats.declared,2); XCTAssertEqual(stats.duplicateURLs,1)
+        XCTAssertThrowsError(try SmartCatalog.stats(Data("not m3u".utf8)))
+    }
+    func test51RustCatalogTransportBoundary() {
+        XCTAssertTrue(SmartCatalog.trustedEndpoint(URL(string:"https://iptv-org.github.io/api/countries.json")!))
+        for raw in ["https://iptv-org.github.io.evil.example/a","http://iptv-org.github.io/a","https://127.0.0.1/a","https://u:p@iptv-org.github.io/a"] {
+            XCTAssertFalse(SmartCatalog.trustedEndpoint(URL(string:raw)!))
+        }
+    }
+
 }
