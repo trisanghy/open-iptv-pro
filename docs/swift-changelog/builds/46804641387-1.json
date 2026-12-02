@@ -1,0 +1,31 @@
+{
+  "kind": "build",
+  "version": "CI 46804641387",
+  "date": "2026-12-02T03:46:49.799832+00:00",
+  "sha": "83d2eeba78475bc53dc1bcab231b52e35f6076a6",
+  "title": "Build native và bằng chứng giao diện",
+  "status": "Build success · công bố skipped",
+  "changes": [
+    "Bản ghi bất biến theo workflow run và attempt."
+  ],
+  "tests": [
+    "Native job: success; bước công bố: skipped."
+  ],
+  "gaps": [
+    "Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng."
+  ],
+  "images": [
+    {
+      "path": "screenshots/46804641387-1/home-real.png",
+      "sha256": "ad5c3e2dd541e158335c1722309d8aa5a658225d8e1b7d4970484926dda6516e",
+      "caption": "Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 83d2eeba7847 · 2026-12-02T03:46:26Z"
+    }
+  ],
+  "imageNote": "Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46804641387",
+  "dmg": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46804641387-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg",
+  "dmgSha256": "ef70f088e385de52110dd8f95acc613ba3cfcc191f0464dccd4c529a6eed88df",
+  "checksum": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46804641387-1/SHA256SUMS-SWIFT.txt",
+  "qa": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46804641387-1/QA20-ROUNDS.tsv",
+  "complete": true
+}

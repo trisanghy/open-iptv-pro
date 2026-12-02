@@ -4,6 +4,28 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46804641387 — Build native và bằng chứng giao diện
+
+2026-12-02T03:46:49.799832+00:00 · **Build success · công bố skipped**
+
+[Commit 83d2eeba](https://github.com/trisanghy/open-iptv-pro/commit/83d2eeba78475bc53dc1bcab231b52e35f6076a6) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46804641387) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46804641387-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 83d2eeba7847 · 2026-12-02T03:46:26Z](screenshots/46804641387-1/home-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
 ## CI 46804095091 — Build native và bằng chứng giao diện
 
 2026-12-02T03:46:34.366371+00:00 · **Build success · công bố skipped**
