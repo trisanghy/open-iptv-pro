@@ -87,7 +87,17 @@
   }
   const key='open-iptv-pro-language';
   let locale='vi';
-  try{const stored=localStorage.getItem(key);if(stored && Object.hasOwn(locales,stored))locale=stored;}catch{}
+  // Vietnamese is the initial UI language. Correct the legacy saved English default once.
+  // After this migration, any language explicitly selected in Settings is respected.
+  try {
+    const migrationKey=key+'-vi-default-v1';
+    let stored=localStorage.getItem(key);
+    if(localStorage.getItem(migrationKey)!=='1'){
+      if(stored==='en'){stored='vi';localStorage.setItem(key,stored);}
+      localStorage.setItem(migrationKey,'1');
+    }
+    if(stored && Object.hasOwn(locales,stored))locale=stored;
+  }catch{}
   const originalText=new WeakMap(), originalAttrs=new WeakMap();
   const skipSelector='script,style,code,pre,.channel-text b,.folder-header .folder-name,.folder-card h3,.fav-card h3,.shot-card b,#playingTitle,.epg-program b,.epg-row header b,.source-top h3,.source-url,.source-card h3,.preview-title,.channel-preview b';
   const attributeList=['title','placeholder','aria-label','alt','data-tooltip','data-title','value'];
