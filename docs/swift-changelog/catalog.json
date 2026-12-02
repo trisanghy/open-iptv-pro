@@ -1,6 +1,84 @@
 [
   {
     "kind": "build",
+    "version": "CI 46802669027",
+    "date": "2026-12-02T03:40:59.589089+00:00",
+    "sha": "6f7935e285ebedd7568aff00a258b5cad966a1ba",
+    "title": "Build native và bằng chứng giao diện",
+    "status": "Build success · công bố skipped",
+    "changes": [
+      "Bản ghi bất biến theo workflow run và attempt."
+    ],
+    "tests": [
+      "Native job: success; bước công bố: skipped."
+    ],
+    "gaps": [
+      "Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng."
+    ],
+    "images": [
+      {
+        "path": "screenshots/46802669027-1/home-real.png",
+        "sha256": "8a297ab9f6379892820f081313fa7816508645db943e6d45a45a82822b4cb5a2",
+        "caption": "Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 6f7935e285eb · 2026-12-02T03:40:28Z"
+      }
+    ],
+    "imageNote": "Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46802669027",
+    "dmg": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46802669027-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg",
+    "dmgSha256": "2f4524e339d699d1cd4247732065d33b7a1080f7902382a18fe1b51d3b072d00",
+    "checksum": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46802669027-1/SHA256SUMS-SWIFT.txt",
+    "qa": "https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46802669027-1/QA20-ROUNDS.tsv",
+    "complete": true
+  },
+  {
+    "kind": "round",
+    "version": "0.10",
+    "date": "2026-12-02T03:38:51Z",
+    "sha": "2a72c2d3b1d8611d483fcd2071528c491b7284f9",
+    "title": "Port Smart Discovery danh mục Rust",
+    "status": "Đã push mã nguồn · CI chưa xác minh",
+    "changes": [
+      "Danh mục quốc gia, thể loại, ngôn ngữ, toàn cầu và Free-TV; kiểm tra mã, thống kê URL, xem trước.",
+      "Tải có giới hạn dung lượng, HTTPS host cố định, không redirect, xác nhận quyền sử dụng trước khi nhập.",
+      "Lưu loại/mã lựa chọn; thêm 4 ca XCTest, tổng 51.",
+      "Tách nhóm concurrency theo SHA, giữ các build đã xếp hàng."
+    ],
+    "tests": [
+      "Chưa có kết quả CI 0.10."
+    ],
+    "gaps": [
+      "Chưa port GitHub repo discovery hoặc DNS pinning đầy đủ; chưa xác minh tải mạng, GUI và ảnh thực tế."
+    ],
+    "images": [],
+    "imageNote": "Chưa có ảnh đúng SHA 0.10.",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46804095091"
+  },
+  {
+    "kind": "round",
+    "version": "0.9",
+    "date": "2026-12-02T03:00:00Z",
+    "sha": "4fcd037780beca75d0b46d89de0a74bc8da038b6",
+    "title": "Port DVR Rust và sao lưu lịch ghi",
+    "status": "Đã push mã nguồn · chưa xác minh CI",
+    "changes": [
+      "Port quy tắc recordings.rs: giới hạn 1 phút–8 giờ, chặn lịch chồng lấn, lưu lịch tương lai.",
+      "Ghi MP4 stream-copy với file tạm, tên an toàn, tiêu đề EPG, độ trễ và dung lượng.",
+      "Nhập/xuất JSON lịch chờ Rust v1, bỏ qua lịch hết hạn/trùng lặp; giữ lịch cũ.",
+      "Thêm 4 XCTest, tổng 47 ca."
+    ],
+    "tests": [
+      "Chưa có kết quả native CI cho 0.9."
+    ],
+    "gaps": [
+      "FFmpeg cần được cung cấp trên máy; chưa kiểm thử ghi hình thực tế.",
+      "Rolling Timeshift, AI, Cast, Supabase, extended codec và QA GUI chưa hoàn thành."
+    ],
+    "images": [],
+    "imageNote": "Chưa có ảnh đúng SHA 0.9.",
+    "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46803211302"
+  },
+  {
+    "kind": "build",
     "version": "CI 46797471261",
     "date": "2026-12-02T02:48:15.468330+00:00",
     "sha": "de41396d7d8ef84705c7c3cae23c78e7fa385e52",

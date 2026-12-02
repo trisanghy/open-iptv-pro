@@ -4,6 +4,75 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 46802669027 — Build native và bằng chứng giao diện
+
+2026-12-02T03:40:59.589089+00:00 · **Build success · công bố skipped**
+
+[Commit 6f7935e2](https://github.com/trisanghy/open-iptv-pro/commit/6f7935e285ebedd7568aff00a258b5cad966a1ba) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46802669027) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/46802669027-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 6f7935e285eb · 2026-12-02T03:40:28Z](screenshots/46802669027-1/home-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
+## 0.10 — Port Smart Discovery danh mục Rust
+
+2026-12-02T03:38:51Z · **Đã push mã nguồn · CI chưa xác minh**
+
+[Commit 2a72c2d3](https://github.com/trisanghy/open-iptv-pro/commit/2a72c2d3b1d8611d483fcd2071528c491b7284f9) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46804095091)
+
+**Thay đổi**
+
+- Danh mục quốc gia, thể loại, ngôn ngữ, toàn cầu và Free-TV; kiểm tra mã, thống kê URL, xem trước.
+- Tải có giới hạn dung lượng, HTTPS host cố định, không redirect, xác nhận quyền sử dụng trước khi nhập.
+- Lưu loại/mã lựa chọn; thêm 4 ca XCTest, tổng 51.
+- Tách nhóm concurrency theo SHA, giữ các build đã xếp hàng.
+
+**Kiểm thử**
+
+- Chưa có kết quả CI 0.10.
+
+**Còn thiếu**
+
+- Chưa port GitHub repo discovery hoặc DNS pinning đầy đủ; chưa xác minh tải mạng, GUI và ảnh thực tế.
+
+*Chưa có ảnh đúng SHA 0.10.*
+
+## 0.9 — Port DVR Rust và sao lưu lịch ghi
+
+2026-12-02T03:00:00Z · **Đã push mã nguồn · chưa xác minh CI**
+
+[Commit 4fcd0377](https://github.com/trisanghy/open-iptv-pro/commit/4fcd037780beca75d0b46d89de0a74bc8da038b6) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/46803211302)
+
+**Thay đổi**
+
+- Port quy tắc recordings.rs: giới hạn 1 phút–8 giờ, chặn lịch chồng lấn, lưu lịch tương lai.
+- Ghi MP4 stream-copy với file tạm, tên an toàn, tiêu đề EPG, độ trễ và dung lượng.
+- Nhập/xuất JSON lịch chờ Rust v1, bỏ qua lịch hết hạn/trùng lặp; giữ lịch cũ.
+- Thêm 4 XCTest, tổng 47 ca.
+
+**Kiểm thử**
+
+- Chưa có kết quả native CI cho 0.9.
+
+**Còn thiếu**
+
+- FFmpeg cần được cung cấp trên máy; chưa kiểm thử ghi hình thực tế.
+- Rolling Timeshift, AI, Cast, Supabase, extended codec và QA GUI chưa hoàn thành.
+
+*Chưa có ảnh đúng SHA 0.9.*
+
 ## CI 46797471261 — Build native và bằng chứng giao diện
 
 2026-12-02T02:48:15.468330+00:00 · **Build success · công bố skipped · thiếu bằng chứng**
