@@ -62,14 +62,6 @@ Desktop: Whisper/PhoWhisper dan ONNX Qwen3-ASR, segmentasi suara adaptif, terjem
 - **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA belum ditandatangani](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [kode sumber Mobile](../../mobile/) dan [panduan instalasi](../MOBILE_ANDROID_IOS.md).
 
 
-### macOS: pasang atau perbarui Electron Stable melalui Terminal
-
-[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
-
-```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
-```
-
 ## Fitur utama
 
 - Impor file M3U atau URL yang diizinkan, kelola grup, cari kanal, dan simpan favorit.

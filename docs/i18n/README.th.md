@@ -62,14 +62,6 @@ Rust/Tauri Desktop และ Electron Desktop เป็นรุ่นเดส�
 - **Mobile Capacitor Beta — Android/iOS:** [APK debug / IPA ไม่ได้ลงลายเซ็น](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [ซอร์สโค้ด](../../mobile/) และ[คู่มือติดตั้ง](../MOBILE_ANDROID_IOS.md)
 
 
-### macOS: ติดตั้งหรืออัปเดต Electron Stable ผ่าน Terminal
-
-[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
-
-```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
-```
-
 ## ฟีเจอร์หลัก
 
 - นำเข้าไฟล์ M3U หรือ URL ที่ได้รับอนุญาต จัดกลุ่ม ค้นหาและบันทึกรายการโปรด

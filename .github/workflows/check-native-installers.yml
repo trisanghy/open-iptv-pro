@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'README.md'
+      - 'docs/i18n/README.*.md'
       - 'scripts/install-mac-stable.sh'
       - 'scripts/install-windows-stable.ps1'
       - '.github/workflows/check-native-installers.yml'
@@ -30,6 +32,7 @@ jobs:
           set -euo pipefail
           for doc in README.md docs/i18n/README.*.md; do
             count=$(grep -c '^/bin/bash -c ' "$doc")
+            echo "$doc: $count macOS commands"
             test "$count" = 2
             grep '^/bin/bash -c ' "$doc" | /bin/bash -n
           done

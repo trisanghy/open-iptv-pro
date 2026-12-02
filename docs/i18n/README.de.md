@@ -62,14 +62,6 @@ Desktop: Whisper/PhoWhisper und ONNX Qwen3-ASR, sprachabhängige Segmentierung, 
 - **Mobile Capacitor Beta — Android/iOS:** [Debug-APK / unsignierte IPA](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [Mobile-Quellcode](../../mobile/) und [Installationsanleitung](../MOBILE_ANDROID_IOS.md).
 
 
-### macOS: Electron Stable über Terminal installieren oder aktualisieren
-
-[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
-
-```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
-```
-
 ## Funktionen
 
 - M3U-Dateien und berechtigte URLs importieren, Gruppen ordnen, suchen und Favoriten speichern.

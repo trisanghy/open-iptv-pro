@@ -62,14 +62,6 @@ Rust/Tauri Desktop と Electron Desktop は同格の主要デスクトップ版�
 - **Mobile Capacitor ベータ版 — Android/iOS：** [テスト用 APK / 未署名 IPA](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211)、[ソースコード](../../mobile/)、[インストールガイド](../MOBILE_ANDROID_IOS.md)。
 
 
-### macOS：Terminal から Electron Stable をインストール・更新
-
-[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
-
-```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
-```
-
 ## 主な機能
 
 - M3U ファイルや許可された URL を読み込み、グループ・検索・お気に入りを管理。

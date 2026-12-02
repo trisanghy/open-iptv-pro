@@ -62,14 +62,6 @@ Rust/Tauri Desktop과 Electron Desktop은 동등한 주요 데스크톱 에디�
 - **Mobile Capacitor 베타 — Android/iOS:** [디버그 APK / 미서명 IPA](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fmobile-capacitor-4211), [모바일 소스](../../mobile/), [설치 안내](../MOBILE_ANDROID_IOS.md).
 
 
-### macOS: Terminal에서 Electron Stable 설치 및 업데이트
-
-[Latest Stable / SHA-256](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Desktop editions](../DESKTOP_EDITIONS.md) · [Installation details](../../README.md)
-
-```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; chmod u+x "$p"; /bin/bash "$p"'
-```
-
 ## 주요 기능
 
 - M3U 파일 또는 허가된 URL 가져오기, 그룹·검색·즐겨찾기 관리.
