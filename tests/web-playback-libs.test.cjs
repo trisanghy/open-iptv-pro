@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const source=fs.readFileSync(path.join(__dirname,'../web-playback-libs.js'),'utf8');
 function harness(fail=false){
  const requests=[],w={document:{head:{appendChild(script){requests.push(script);}},createElement(){return {remove(){this.removed=true}};}}};
- const ctx={window:w,module:{exports:{}}};vm.runInNewContext(source,ctx,{filename:'web-playback-libs.js'});
+ const ctx={window:w,module:{exports:{}},setTimeout,clearTimeout};vm.runInNewContext(source,ctx,{filename:'web-playback-libs.js'});
  return {w,requests,api:ctx.module.exports};
 }
 test('two simultaneous HLS requests share one same-origin decoder download',async()=>{
