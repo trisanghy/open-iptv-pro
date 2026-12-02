@@ -1,8 +1,10 @@
-# IPTV Studio 5.2 + IPTV Studio Lite 5.2
+# Open IPTV Pro — IPTV Studio 5.2 + Lite 5.2
+
+**Nhánh chính thức: `iptv-studio`.** [Trang dự án](https://github.com/trisanghy/open-iptv-pro) · [Mã nguồn](https://github.com/trisanghy/open-iptv-pro/tree/iptv-studio). Studio và Lite phát triển độc lập với trình phát Desktop/Web.
 
 ## Cài đặt hiện hành / Installation status
 
-**Chưa có bộ cài Stable độc lập** trên GitHub Releases. IPTV Studio 5.2 và Lite hiện chạy từ mã nguồn Python; chưa đáp ứng yêu cầu cài một lệnh không cần runtime bổ sung. Không dùng script cài Open IPTV Pro cho Studio. Xem [hướng dẫn chạy mã nguồn](https://github.com/trisanghy/iptv-studio/blob/main/README.md#bắt-đầu-nhanh) và [Releases](https://github.com/trisanghy/iptv-studio/releases). Khi có bộ cài tự chứa được kiểm thử, hướng dẫn cài đặt sẽ được cập nhật.
+**Chưa có bộ cài Stable độc lập** trên GitHub Releases. IPTV Studio 5.2 và Lite hiện chạy từ mã nguồn Python; chưa đáp ứng yêu cầu cài một lệnh không cần runtime bổ sung. Không dùng script cài Open IPTV Pro cho Studio. Xem [hướng dẫn chạy mã nguồn](https://github.com/trisanghy/open-iptv-pro/blob/iptv-studio/README.md#bắt-đầu-nhanh) và [Releases](https://github.com/trisanghy/open-iptv-pro/releases). Khi có bộ cài tự chứa được kiểm thử, hướng dẫn cài đặt sẽ được cập nhật.
 
 
 Công cụ **quản lý, hợp nhất và kiểm tra playlist IPTV M3U**, gồm hai phiên bản:

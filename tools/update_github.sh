@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-EXPECTED="https://github.com/trisanghy/iptv-studio"
+EXPECTED="https://github.com/trisanghy/open-iptv-pro"
 # For a custom repository name, pass full 'trisanghy/name' as first argument.
-REPO="${1:-trisanghy/iptv-studio}"
+REPO="trisanghy/open-iptv-pro"
 [[ "$REPO" =~ ^trisanghy/[A-Za-z0-9._-]+$ ]] || { echo 'Tên repo không phù hợp.'; exit 2; }
 unset GH_TOKEN GITHUB_TOKEN GH_HOST || true
 ACCOUNT="$(gh api user --jq '.login')" || exit 2
@@ -15,9 +15,10 @@ case "$REMOTE" in
   *) echo "Origin không đúng: $REMOTE. Không push."; exit 2;;
 esac
 cd "$ROOT"
+[[ "$(git branch --show-current)" == "iptv-studio" ]] || { echo "Switch to iptv-studio first; refusing other branches."; exit 2; }
 git add HUONG_DAN_DANG_GITHUB.md README.md .gitignore .gitattributes docs studio lite tools DANG_LEN_GITHUB_MAC.command DANG_LEN_GITHUB_WINDOWS.bat CAP_NHAT_MA_NGUON_MAC.command
 if ! git diff --cached --quiet; then
  git commit -m "Update source $(date +%Y-%m-%d)"
 fi
-git push origin main
+git push origin HEAD:refs/heads/iptv-studio
 echo "Đã cập nhật https://github.com/$REPO"

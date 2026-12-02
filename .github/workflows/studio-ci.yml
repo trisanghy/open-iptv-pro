@@ -1,0 +1,25 @@
+name: IPTV Studio and Lite tests
+on:
+  push:
+    branches: [iptv-studio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Studio unit tests
+        working-directory: studio
+        run: python -m unittest discover -s tests -v
+      - name: Lite unit tests
+        working-directory: lite
+        run: python -m unittest discover -s tests -v
