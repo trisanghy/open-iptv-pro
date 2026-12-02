@@ -1,0 +1,25 @@
+{
+  "kind": "round",
+  "version": "0.18",
+  "date": "2026-12-02T15:51:25Z",
+  "sha": "b99954cac97b65af15b726c03035867f91289f9d",
+  "title": "Hybrid WKWebView nguyên renderer Rust, đóng gói player và FFmpeg",
+  "status": "Commit nguồn · CI đang chờ native QA",
+  "changes": [
+    "Dùng nguyên renderer Rust df0ff54191276143bf55eb0244bd670f6a22b3ac qua WKWebView mặc định, giữ SwiftUI cũ qua menu dự phòng.",
+    "Đóng gói HLS.js, DASH.js, FFmpeg và các runtime vendor của Rust qua script chuẩn bị pin SHA; bridge Swift cho dữ liệu, local M3U, FFmpeg Timeshift/codec, chống sleep.",
+    "Giữ thư viện native cũ, chuyển nguồn/kênh/yêu thích sang store hybrid riêng và không phát lại nguồn đã tắt; chặn bridge từ frame không tin cậy.",
+    "Đồng nhất kích thước cửa sổ Rust và đợi tín hiệu renderer-ready trước khi công nhận ảnh thật."
+  ],
+  "tests": [
+    "8/8 assertion Swift standalone cho migration/validation (kiểu dữ liệu stub, không phải native app). 73 ca XCTest cấu hình; chưa có kết quả macOS."
+  ],
+  "gaps": [
+    "CI 46919692584 đang queued; chưa xác minh renderer load, đóng gói thực tế, player, DMG/SHA-256 hoặc ảnh hybrid.",
+    "Proxy HTTP thật, nhập URL an toàn, EPG native, AI, cloud, Cast và các bridge chưa port vẫn chưa đạt; API chưa triển khai trả lỗi rõ ràng.",
+    "Chưa có 20 vòng QA end-to-end. Không phát hành Stable."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh thật của ứng dụng Hybrid đúng revision.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions/runs/46919692584"
+}
