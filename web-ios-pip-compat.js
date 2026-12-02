@@ -125,7 +125,7 @@
  // Keep the original video mounted while changing application tabs.
  function installChromeNative(root){
   const doc=root.document,video=()=>doc.getElementById('video');
-  const records=[],version='auto-pip-media-session-20261202h';
+  const records=[],version='auto-pip-media-session-20261202i';
   const tv=()=>doc.getElementById('page-tv')?.classList?.contains('active-page')===true;
   const visible=()=>doc.visibilityState!=='hidden';
   let manual=false,leftTab=false,returnEpoch=0,timer=null,disabledTimer=null,internal=false,exiting=false;
@@ -176,7 +176,10 @@
   function returned(reason){
    if(!frameShown())return;
    cancelAway();
-   if(manual)return;
+   // Keep a manually opened popup until the user actually leaves the player.
+   // After a complete away/return cycle it must behave like automatic PiP.
+   if(manual&&!leftTab)return;
+   if(manual&&leftTab){manual=false;log('manual-to-auto-return');}
    if(!leftTab&&!internal&&!doc.pictureInPictureElement&&!enterPending)return;
    leftTab=false;internal=false;returnUntil=Date.now()+3000;
    if(timer!==null)return;
@@ -193,7 +196,7 @@
   root.addEventListener('blur',()=>{foregroundFocus=false;depart('blur');});
   root.addEventListener('pageshow',()=>log('pageshow'));
   doc.addEventListener('click',event=>{
-   if(event.target?.closest?.('#pipBtn,#fsPipBtn')){cancel();manual=!doc.pictureInPictureElement;log('manual-button');return;}
+   if(event.target?.closest?.('#pipBtn,#fsPipBtn')){cancel();cancelAway();leftTab=false;returnUntil=0;manual=!doc.pictureInPictureElement;log('manual-button');return;}
    const target=event.target?.closest?.('.nav[data-page],[data-mobile-more-page]');
    const destination=target?.dataset?.page||target?.dataset?.mobileMorePage;
    if(!destination)return;
@@ -205,6 +208,15 @@
     try{Promise.resolve(v.requestPictureInPicture()).catch(e=>{internal=false;log('internal-error',e);});}catch(e){internal=false;log('internal-error',e);}
    }
   },true);
+  // If the user interacts with the page after scrolling the player out of view,
+  // use that genuine activation rather than waiting for a browser tab action.
+  function tryOffscreenActivation(event){
+   if(!event.isTrusted||!visible()||!foregroundFocus||!tv()||frameVisible||manual||!root.navigator?.userActivation?.isActive)return;
+   if(event.target?.closest?.('#pipBtn,#fsPipBtn,#oipStartupDiag'))return;
+   requestAuto('offscreen-user-activation');
+  }
+  doc.addEventListener('click',tryOffscreenActivation,true);
+  doc.addEventListener('keydown',tryOffscreenActivation,true);
   const page=doc.getElementById('page-tv');
   if(page&&typeof root.MutationObserver==='function')new root.MutationObserver(()=>{if(tv()&&internal)returned('internal-page-visible');}).observe(page,{attributes:true,attributeFilter:['class']});
   const v=video();
