@@ -20,7 +20,7 @@ test('v4.23.36: scan/replay selectors use accessible native dropdowns',()=>{
 
 test('v4.23.22: sidebar button is accessible and persists state independently of theme',()=>{
  assert.equal((html.match(/id="sidebarToggleBtn"/g)||[]).length,1);
- assert.match(features,/config\.sidebarVisible=!config\.sidebarVisible/);
+ assert.match(features,/const opening=!config\.sidebarVisible/);assert.match(features,/config\.sidebarVisible=opening;updateSidebarVisibility\(\)/);assert.match(features,/if\(persist\)saveConfig\(\)/);
  assert.match(features,/dataset\.sidebarVisible/);
  assert.match(features,/new ResizeObserver\(updateSidebarEdge\)/);
  assert.match(css,/data-sidebar-visible="false"/);

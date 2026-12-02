@@ -28,7 +28,7 @@ test('v4.23.35 audio, snapshot, ffmpeg remain accessible without covering player
 });
 test('v4.23.35 programme slots use current actual EPG info with missing-data fallback',()=>{
  assert.match(features,/guideLib\.current\(guide,c\)/);
- assert.match(features,/nowName\.textContent=now\?\.title\|\|'Chưa có EPG'/);
- assert.match(features,/nextName\.textContent=next\?\.title\|\|'Chưa có lịch tiếp theo'/);
+ assert.match(features,/name\.textContent=data\.title\|\|fallback/);assert.ok(features.includes("update('#epgNowName','#epgNowTime','#epgNowDescription',now,c?'Chưa có EPG':'Chưa chọn kênh')"));
+ assert.ok(features.includes("update('#epgNextName','#epgNextTime','#epgNextDescription',next,'Chưa có lịch tiếp theo')"));assert.match(features,/desc\.textContent=data\.detail/);
  assert.match(html,/player-two-row-v42335\.css/);
 });

@@ -62,37 +62,41 @@ test('v4.23.60: fallback is one overlay over VIDEO, never a transcript below con
   assert.equal(children.length,0);
  }finally{globalThis.VTTCue=previous;}
 });
-test('v4.23.60: event listener hides source/interim, shows ONLY chosen target, blocks stale results',()=>{
+test('v4.23.60: event listener respects independent Caption/Translate switches and rejects stale translated results',()=>{
  const src=read('renderer/live-captions-v42343.js');
  const start=src.indexOf("  if(ev.type==='segment'){");
  const end=src.indexOf("  if(ev.type==='status'",start);
  assert.ok(start>0&&end>start);
  const handled=src.slice(start,end);
  const updates=[];let clears=0,lastShownSequence=0;
- const setup={translate:{checked:true},lang:{value:'vi'},
+ const setup={caption:{checked:false},translate:{checked:true},lang:{value:'vi'},
   LANGUAGE_NAMES:{vi:'Tiếng Việt'},lastShownSequence,
   outputWords:(...args)=>updates.push(args),
   clearOutput:()=>{clears++;},
   message:()=>{}};
  const run=vm.runInNewContext('((ev)=>{'+handled+';return lastShownSequence;})',setup);
- // raw text recognized first; no source text should ever be visible
+ // Translation-only: raw and non-target results cannot overwrite the video cue.
  run({type:'segment',sequence:1,text:'Hello',language:'en',translated:false});
- assert.equal(setup.lastShownSequence,1);
- assert.equal(updates.length,0);assert.equal(clears,1);
+ assert.equal(updates.length,0);
  run({type:'segment',sequence:1,text:'Xin chào',language:'vi',translated:true});
  assert.deepEqual(Array.from(updates[0]),['Xin chào','vi',true,'']);
  run({type:'segment',sequence:2,text:'Goodbye',language:'en',translated:false});
- assert.equal(updates.length,1);assert.equal(clears,2);
- run({type:'segment',sequence:1,text:'Phụ đề cũ',language:'vi',translated:true});
- assert.equal(updates.length,1,'Older translated subtitles must never overwrite newer recognition');
+ assert.equal(updates.length,1);
  run({type:'segment',sequence:2,text:'Tạm biệt',language:'vi',translated:true});
  assert.equal(updates.length,2);
- assert.equal(updates[1][0],'Tạm biệt');
- run({type:'segment',sequence:3,text:'Non-target language',language:'en',translated:true});
- assert.equal(updates.length,2,'Even translated=true must match selected target language');
+ run({type:'segment',sequence:1,text:'Phụ đề cũ',language:'vi',translated:true});
+ assert.equal(updates.length,2);
+ run({type:'segment',sequence:3,text:'Wrong target',language:'en',translated:true});
+ assert.equal(updates.length,2);
+ // Caption + Translate: show early source then its translated line.
+ setup.caption.checked=true;
+ run({type:'segment',sequence:3,text:'Good morning',language:'en',translated:false});
+ assert.deepEqual(Array.from(updates[2]),['Good morning','en',false]);
+ run({type:'segment',sequence:3,text:'Chào buổi sáng',language:'vi',translated:true});
+ assert.equal(updates[3][0],'Chào buổi sáng');
  setup.translate.checked=false;
  run({type:'segment',sequence:4,text:'English captions',language:'en',translated:false});
- assert.deepEqual(Array.from(updates[2]),['English captions','en',false]);
+ assert.deepEqual(Array.from(updates[4]),['English captions','en',false]);
 });
 test('v4.23.60: no bottom transcript, and correct video script load ordering',()=>{
  const html=read('renderer/index.html'),css=read('renderer/video-only-translated-caption-v42358.css');

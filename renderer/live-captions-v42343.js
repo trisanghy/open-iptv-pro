@@ -223,15 +223,14 @@
   }
   if(ev.type==='segment'){
    const order=Number(ev.sequence)||0;
-   if(order&&order<lastShownSequence&&(!translate.checked||ev.translated))return;
+   if(order&&order<lastShownSequence)return;
    if(translate.checked){
     const target=lang.value;
-    // Whisper's raw/interim segments drive audio but are never shown to viewers.
+    // Only display original speech if Caption is explicitly enabled. A
+    // translated segment for a different target must never appear as raw CC.
     if(!ev.translated||ev.language!==target){
-     if(order&&order>lastShownSequence){
-      // Show early original, but do not consume the final translated sequence.
-      outputWords(ev.text,ev.sourceLanguage||'auto',false);
-     }
+     if(!ev.translated&&caption.checked&&(!order||order>lastShownSequence))
+      outputWords(ev.text,ev.sourceLanguage||ev.language||'auto',false);
      return;
     }
     if(order)lastShownSequence=order;

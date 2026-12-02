@@ -5,15 +5,16 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-test('channel chooser mounted under Quick Tools and loads scripts after IPTVState',()=>{
- const html=read('renderer/index.html');
- assert.ok(html.indexOf('id="quickTools"')<html.indexOf('id="webChannelChooser"'));
- assert.ok(html.indexOf('id="webChannelChooser"')<html.indexOf('id="themeGuidePanel"'));
- assert.ok(html.includes('web-channel-chooser-v42371.css'));
- assert.ok(html.includes('web-channel-chooser-v42371.js'));
- assert.ok(html.indexOf('app.js')<html.indexOf('web-channel-chooser-v42371.js'));
- const chooser=read('renderer/web-channel-chooser-v42371.js');
- for(const id of ['webChooserSearch','webChooserGroup','webChooserSort','webChooserGrid','webChooserFavorites','webChooserRecent','webChooserPrev','webChooserNext'])assert.ok(chooser.includes('id=\\"'+id+'\\"'),id);
+test('unified channel hub replaces legacy chooser, mounts after Quick Tools and loads after IPTVState',()=>{
+ const html=read('renderer/index.html'),hub=read('renderer/desktop-channel-intelligence.js');
+ assert.ok(html.indexOf('src="app.js"')>=0);
+ assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="desktop-channel-intelligence.js"'));
+ assert.ok(html.includes('desktop-channel-intelligence.css'));
+ assert.ok(!html.includes('src="web-channel-chooser-v42371.js"'));
+ assert.match(hub,/getElementById\('quickTools'\)/);
+ assert.match(hub,/quick\.insertAdjacentElement\('afterend',hub\)/);
+ for(const tab of ['channels','favorites','recent','recommended'])assert.ok(hub.includes("'"+tab+"'"),tab);
+ assert.match(hub,/OpenIPTVRecentChannels/);
 });
 test('chooser uses enabled channels, existing favorites/recent keys, and real playChannel',()=>{
  const js=read('renderer/web-channel-chooser-v42371.js');
