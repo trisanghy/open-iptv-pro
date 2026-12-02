@@ -1,24 +1,32 @@
-# Open IPTV Pro — Two primary desktop editions
+# Hai phiên bản Desktop chính — Open IPTV Pro
 
-Rust/Tauri Desktop và Electron Desktop là hai phiên bản chính ngang hàng cho Windows/macOS, với kênh phát hành độc lập.
+Rust/Tauri và Electron là hai edition chính ngang hàng cho Windows và macOS. Không cần cài cả hai.
+
+| Tiêu chí | Rust/Tauri Desktop | Electron Desktop |
+|---|---|---|
+| Mã nguồn hiện tại | 23.8.154 (4.23.17-tauri.23.8.154) | 4.23.77 |
+| Runtime | Rust + Tauri 2 + WKWebView/WebView2 | Electron + Chromium/Node |
+| Ưu điểm | Hướng tới nhẹ, dùng WebView hệ thống, native backend | Môi trường Chromium nhất quán, hệ sinh thái Electron |
+| Windows | Setup EXE, Portable ZIP | Setup EXE, Portable EXE |
+| macOS | Universal DMG (ARM64 + Intel) | DMG ARM64 hoặc x64 |
+| Mã nguồn | [Rust](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) | [Electron](https://github.com/trisanghy/open-iptv-pro/tree/build-sources/electron-desktop) |
+
+[**Stable hiện hành và SHA256SUMS**](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [CI phát hành chung](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml) · [Manifest](DUAL_STABLE_V4_23_77.md).
+
+Chỉ dùng asset có thực trên Release Stable. Phiên bản nguồn trong bảng chưa mặc định là Stable. Không có benchmark so sánh tài nguyên thực tế; codec, DRM, Cast, AI và mức tiêu thụ tài nguyên phụ thuộc cấu hình.
 
 ## Rust/Tauri Desktop
 
-Rust + Tauri 2, backend native, WebView hệ thống (WKWebView / WebView2). Không cần đóng gói Chromium riêng; hướng tới bộ cài nhỏ và overhead thấp. Không có số benchmark đối chứng. M3U, EPG, quản lý kênh, FFmpeg, DVR/timeshift, AI caption/translate/TTS và đồng bộ theo khả năng từng build; Cast, codec, DRM cần kiểm thử riêng.
+FFmpeg compatibility playback, EPG, danh sách kênh thống nhất, DVR/timeshift, ASR Whisper/PhoWhisper/Qwen3-ASR, Silero VAD, dịch/TTS theo model, giữ màn hình khi phát. WatchFlow là tính năng riêng đang phát triển. [README Rust](https://github.com/trisanghy/open-iptv-pro/blob/experiment/rust-tauri-v2/README.md) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2).
 
-- Kênh hiện tại: Preview. [Mã nguồn](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [GitHub Actions / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2). Chọn run thành công và đúng kiến trúc; artifact có thể hết hạn.
-- Chọn DMG hoặc Windows setup/portable đúng kiến trúc nếu artifact đã xác minh. Kiểm tra SHA-256 và chữ ký; không tắt Gatekeeper toàn hệ thống. Không dùng bộ cài Electron cho Rust.
-- Build: clone nhánh Rust, đọc README và package.json; cần Node, Rust stable, Tauri 2 và toolchain hệ điều hành. [Script build Mac](https://github.com/trisanghy/open-iptv-pro/blob/experiment/rust-tauri-v2/scripts/BUILD_RUSTLAB_MAC_ONE_ZIP_FAST.sh).
+Build: Node 22+, Rust stable, Tauri 2 và toolchain hệ điều hành; clone đúng nhánh, `npm install`, `npm test`, `npm run test:quick`, `npm run build`.
 
 ## Electron Desktop
 
-Chromium tích hợp và Node/Electron IPC; môi trường render nhất quán và hệ sinh thái media phong phú. Chi phí tài nguyên có thể cao hơn tùy tác vụ. Stable v4.23.76: [Windows/macOS installers, SHA256](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76) · [mã nguồn](https://github.com/trisanghy/open-iptv-pro/tree/build-sources/electron-desktop). [Build](BUILD.md) · [README](../README.md).
+FFmpeg bundled, HLS/DASH theo môi trường, DVR/timeshift, kênh gợi ý, EPG, adaptive speech segmentation, Qwen3-ASR/Whisper/PhoWhisper, TTS FIFO, giữ màn hình khi phát. [README Electron](https://github.com/trisanghy/open-iptv-pro/blob/build-sources/electron-desktop/README.md) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Abuild-sources%2Felectron-desktop).
 
-| Tiêu chí | Rust/Tauri | Electron |
-|---|---|---|
-| Vai trò | Desktop chính | Desktop chính |
-| Runtime | Rust + system WebView | Electron + Chromium |
-| Ưu tiên | Gọn nhẹ, native | Tương thích, render nhất quán |
-| Kênh hiện tại | Preview | Stable |
+Build: Node 22+, npm; clone đúng nhánh, `npm install`, `npm test`, `npm run dist:mac:arm64` / `npm run dist:mac:x64` / `npm run dist:win`.
 
-Sao lưu trước khi chuyển edition; dữ liệu tách biệt, không ghi đè. Stable chỉ công bố sau build/kiểm thử theo [chính sách](../AGENTS.md). Giữ nguyên tag, snapshot và ghi chú lịch sử. Web, Mobile, Swift và Positron có tiến trình riêng. Chỉ sử dụng nguồn IPTV hợp pháp.
+## Cài đặt an toàn
+
+Chọn đúng architecture. Xác minh SHA256SUMS và chữ ký; không vượt cảnh báo malware hoặc tắt Gatekeeper toàn hệ thống. Sao lưu trước khi cập nhật/chuyển edition, không dùng chung thư mục dữ liệu. Chỉ dùng nguồn IPTV hợp pháp. [README chính](../README.md).
