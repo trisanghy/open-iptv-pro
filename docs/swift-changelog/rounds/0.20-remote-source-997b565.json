@@ -1,0 +1,23 @@
+{
+  "kind": "round",
+  "version": "0.20",
+  "date": "2026-12-02T16:01:20Z",
+  "sha": "997b56580b51b080d4574b996e151bd60f087159",
+  "title": "Port tải M3U/EPG trực tuyến và sửa chụp Settings",
+  "status": "Commit nguồn · native QA chưa đạt",
+  "changes": [
+    "Port source:readUrl và epg:fetch từ Rust safe_network.rs/bridge.rs tại df0ff54191276143bf55eb0244bd670f6a22b3ac: pin DNS công khai, chặn IP nội bộ, redirect tối đa 4, giới hạn M3U 25MiB/EPG HTTPS 12MiB, giải nén tối đa 35MiB.",
+    "Sửa selector chụp Settings từ active sang active-page đúng renderer/app.js setPage.",
+    "Giữ SwiftUI host và nguyên renderer WKWebView; bổ sung 3 XCTest (79 cấu hình)."
+  ],
+  "tests": [
+    "36/36 assertion Swift chính sách URL/IP/redirect/DNS chạy trên Linux; blob Git khớp e5ba464cfe54e792b3f1232d222a522f5812a865. Chưa test mạng thật hoặc native macOS."
+  ],
+  "gaps": [
+    "Chưa có CI/DMG/ảnh Hybrid đã xác minh; không có 20 vòng E2E.",
+    "Resolver chưa có deadline DNS 6 giây như Rust; EPG HTTP loopback bị chặn có chủ đích; full proxy, AI và bridge khác chưa hoàn tất."
+  ],
+  "images": [],
+  "imageNote": "Chưa có ảnh đúng revision Hybrid 0.20.",
+  "ci": "https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Fswift-native-macos"
+}
