@@ -2,8 +2,12 @@
 # Install only the latest verified semantic Stable release, without admin.
 set -Eeuo pipefail
 REPO=trisanghy/open-iptv-pro
-NAME="Open IPTV Pro.app"
-ID=org.openiptvpro.desktop
+edition="${1:-electron}"
+case "$edition" in
+ electron) NAME="Open IPTV Pro.app"; ID=org.openiptvpro.desktop ;;
+ rust) NAME="Open IPTV Pro Rust Lab.app"; ID=org.openiptvpro.experiments.rustlab ;;
+ *) echo "Usage: install-mac-stable.sh [electron|rust]" >&2; exit 2 ;;
+esac
 die(){ echo "$*" >&2; exit 1; }
 [[ "$(uname -s)" == Darwin ]] || die "macOS required."
 arch=x64
@@ -27,15 +31,17 @@ cleanup(){
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-if pgrep -x "Open IPTV Pro" >/dev/null; then die "Quit Open IPTV Pro before updating."; fi
+if pgrep -x "${NAME%.app}" >/dev/null 2>&1; then die "Quit ${NAME%.app} before updating."; fi
+if [[ "$edition" == rust ]] && pgrep -x open-iptv-pro-tauri >/dev/null 2>&1; then die "Quit Rust/Tauri before updating."; fi
 curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "https://api.github.com/repos/$REPO/releases/latest?fresh=$(date +%s)" -o "$tmp/release.json"
-info=$(/usr/bin/osascript -l JavaScript - "$tmp/release.json" "$arch" <<'JXA'
+info=$(/usr/bin/osascript -l JavaScript - "$tmp/release.json" "$arch" "$edition" <<'JXA'
 ObjC.import('Foundation');
 function run(a){
  const r=JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null)));
  if(r.draft||r.prerelease||!/^v\d+\.\d+\.\d+$/.test(r.tag_name))throw Error('No Stable release');
- const name='Open-IPTV-Pro-'+r.tag_name.slice(1)+'-mac-'+a[1]+'.dmg';
- const x=r.assets.find(x=>x.name===name && x.size>0);
+ const matches=r.assets.filter(x=>x.size>0&&(a[2]==='rust'?/^OpenIPTVPro-RustLab-v\d+(\.\d+)+-mac-universal\.dmg$/.test(x.name):x.name==='Open-IPTV-Pro-'+r.tag_name.slice(1)+'-mac-'+a[1]+'.dmg'));
+ if(matches.length!==1)throw Error('No unique verified Stable installer for this edition. See Releases Latest.');
+ const x=matches[0];
  if(!x||!/^sha256:[a-f0-9]{64}$/.test(x.digest||''))throw Error('Verified asset missing');
  return [r.tag_name,x.browser_download_url,x.digest.slice(7)].join('|');
 }
@@ -54,7 +60,13 @@ app="$tmp/mount/$NAME"
 plist="$app/Contents/Info.plist"
 [[ -f "$plist" ]] || die "Missing application bundle."
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == "$ID" ]] || die "Bundle identifier mismatch."
-[[ "v$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$tag" ]] || die "Version mismatch."
+if [[ "$edition" == electron ]]; then
+ [[ "v$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$tag" ]] || die "Version mismatch."
+else
+ exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+ info=$(/usr/bin/file -b "$app/Contents/MacOS/$exe")
+ [[ "$info" == *arm64* && "$info" == *x86_64* ]] || die "Universal architecture mismatch."
+fi
 codesign --verify --deep --strict "$app" || die "Signature validation failed; installation stopped."
 if [[ -e "/Applications/$NAME" || -L "/Applications/$NAME" ]]; then dest=/Applications
 elif [[ -e "$HOME/Applications/$NAME" || -L "$HOME/Applications/$NAME" ]]; then dest="$HOME/Applications"
@@ -74,4 +86,18 @@ if [[ -e "$target" ]]; then mv "$target" "$stage/previous.app"; fi
 mv "$stage/new.app" "$target"
 installed=1
 echo "Installed $tag: $target"
+# Create an app shortcut, never replace an unrelated file or folder.
+shortcut="$HOME/Desktop/$NAME"
+if [[ -d "$HOME/Desktop" ]]; then
+ if [[ -L "$shortcut" && "$(readlink "$shortcut")" == "$target" ]]; then
+  echo "Desktop shortcut already exists."
+ elif [[ ! -e "$shortcut" && ! -L "$shortcut" ]]; then
+  ln -s "$target" "$shortcut" || echo "Desktop shortcut not created."
+ else echo "Desktop item exists; left unchanged: $shortcut"; fi
+fi
 open "$target" || echo "Open the installed app from Finder."
+echo "Review required permissions in System Settings > Privacy & Security."
+echo "Allow Local Network for Cast and file/folder access when requested."
+echo "Full Disk Access, Accessibility and Screen Recording require your approval; grant only if needed."
+open 'x-apple.systempreferences:com.apple.preference.security?Privacy' 2>/dev/null || true
+
