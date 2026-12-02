@@ -1,3 +1,15 @@
+# Open IPTV Pro — Rust/Tauri Desktop
+
+**Primary desktop edition / Phiên bản Desktop chính** · Source version `4.23.17-tauri.23.8.149` · Current release channel: **Preview**
+
+Rust/Tauri Desktop và Electron Desktop là hai dòng sản phẩm chính ngang hàng của Open IPTV Pro cho Windows/macOS. Rust + Tauri 2 dùng backend Rust và WebView hệ thống, hướng tới bộ cài nhỏ, giảm overhead, tích hợp native. Hiệu năng thực tế cần benchmark; codec, Cast và tính năng có thể khác Electron.
+
+[So sánh hai phiên bản](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md) · [CI / artifacts](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) · [Electron Stable](https://github.com/trisanghy/open-iptv-pro/releases/latest)
+
+Giữ nguyên nhánh `experiment/rust-tauri-v2`, ID app và tag lịch sử. Không ghi đè dữ liệu Electron. Chỉ chứng nhận Stable sau build và kiểm thử theo chính sách dự án. Những mục và tên Rust Lab dưới đây là tài liệu lịch sử theo từng phiên bản, không phải định vị hiện tại. Quy định hiện hành: chỉ phát hành Stable từ main; các build Preview dùng CI artifacts.
+
+---
+
 ## Rust Lab v23.8.89 — Ẩn toàn bộ CMD/PowerShell khi chạy công cụ nội bộ
 
 Khắc phục hàng loạt cửa sổ CMD xuất hiện khi xử lý Whisper, Python, Piper, FFmpeg, ghi hình, kiểm tra kênh và benchmark trên Windows. Tất cả các tiến trình nội bộ dùng `CREATE_NO_WINDOW` qua module Rust chung, vẫn giữ tiến độ cài đặt và stderr trong ứng dụng. Thêm kiểm thử quét toàn bộ Rust Lab để ngăn mở cửa sổ console trong bản mới. [Ghi chú phát hành](RELEASE_NOTES_RUST_LAB_V23_8_89.md).
