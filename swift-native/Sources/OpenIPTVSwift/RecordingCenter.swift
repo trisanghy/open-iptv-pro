@@ -12,6 +12,10 @@ struct RecordingJob: Codable, Identifiable {
     var status = "Chờ"
     var file: String? = nil
     var error: String? = nil
+    var channelID: String? = nil
+    var title: String? = nil
+    var bytes: Int64? = nil
+    var lateMs: Int64? = nil
 }
 
 /// Native Swift process orchestration, same FFmpeg stream-copy approach as Rust DVR.
@@ -38,7 +42,7 @@ final class RecordingCenter: ObservableObject {
         folder = FileManager.default.urls(for:.moviesDirectory,in:.userDomainMask)[0].appendingPathComponent("Open IPTV Pro",isDirectory:true)
         if let saved = UserDefaults.standard.string(forKey: "swiftDVRFolder") { folder = URL(fileURLWithPath:saved,isDirectory:true) }
         if let bytes = try? Data(contentsOf:storage), let restored = try? JSONDecoder().decode([RecordingJob].self,from:bytes) { jobs = restored }
-        for index in jobs.indices where jobs[index].status == "Đang ghi" {
+        for index in jobs.indices where ["Đang ghi","Hoàn thiện"].contains(jobs[index].status) {
             jobs[index].status = "Gián đoạn"; jobs[index].error = "Ứng dụng đã thoát khi đang ghi."
         }
         persist()
@@ -52,17 +56,56 @@ final class RecordingCenter: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         folder = url; UserDefaults.standard.set(url.path,forKey:"swiftDVRFolder")
     }
-    func add(channel: IPTVChannel, start: Date, end: Date) {
-        guard ffmpeg != nil else { error = "Chưa có FFmpeg. Cần FFmpeg đã cài hoặc được đóng gói cùng app."; return }
-        guard IPTVParser.allowedStream(channel.url), end > max(start,Date()), end.timeIntervalSince(start) <= 86400 else {
-            error = "Thời gian ghi hình không hợp lệ (tối đa 24 giờ)."; return
+    func add(channel: IPTVChannel, start: Date, end: Date, title: String = "Chương trình IPTV") {
+        error = ""
+        guard IPTVParser.allowedStream(channel.url), DVRPolicy.valid(start:start,end:end,now:Date()) else {
+            error = "Lịch ghi phải kéo dài 1 phút đến 8 giờ và chưa hết hạn."; return
         }
-        jobs.append(RecordingJob(channel:channel.name,url:channel.url,start:start,end:end))
+        guard !hasConflict(start:start,end:end) else { error = "Lịch ghi trùng thời gian một lịch đã đặt."; return }
+        jobs.append(RecordingJob(channel:String(channel.name.prefix(120)),url:channel.url,start:start,end:end,
+                                 channelID:channel.id,title:String(title.prefix(220))))
         persist(); tick()
     }
+    private func hasConflict(start: Date, end: Date) -> Bool {
+        jobs.contains { ["Chờ","Đang ghi","Hoàn thiện"].contains($0.status) &&
+            DVRPolicy.overlaps(start:start,end:end,otherStart:$0.start,otherEnd:$0.end) }
+    }
+    func exportPending() {
+        let pending = jobs.filter { $0.status == "Chờ" && $0.end > Date() }.map {
+            DVRPendingBackup.Entry(channelId:$0.channelID ?? "",channelName:$0.channel,title:$0.title ?? "IPTV",
+                url:$0.url,startAt:Int64($0.start.timeIntervalSince1970*1000),endAt:Int64($0.end.timeIntervalSince1970*1000))
+        }
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "recordings-pending.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try JSONEncoder().encode(DVRPendingBackup(pending:pending)).write(to:url,options:.atomic); error = "" }
+        catch { self.error = error.localizedDescription }
+    }
+    func importPending() {
+        let panel = NSOpenPanel(); panel.allowedFileTypes = ["json"]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let backup = try DVRPendingBackup.decode(Data(contentsOf:url))
+            let now = Date()
+            let alert = NSAlert(); alert.messageText = "Nhập lịch ghi từ bản sao lưu?"
+            alert.informativeText = "Chỉ thêm lịch tương lai hợp lệ và không trùng. Hãy đảm bảo bạn có quyền sử dụng các nguồn."
+            alert.addButton(withTitle:"Nhập"); alert.addButton(withTitle:"Hủy")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            var added = 0
+            for entry in backup.pending {
+                let start = Date(timeIntervalSince1970:Double(entry.startAt)/1000)
+                let end = Date(timeIntervalSince1970:Double(entry.endAt)/1000)
+                guard start > now,DVRPolicy.valid(start:start,end:end,now:now),!hasConflict(start:start,end:end) else { continue }
+                jobs.append(RecordingJob(channel:String(entry.channelName.prefix(120)),url:entry.url,start:start,end:end,
+                    channelID:entry.channelId,title:String(entry.title.prefix(220))))
+                added += 1
+            }
+            persist(); error = "Đã nhập \(added)/\(backup.pending.count) lịch."
+        } catch { self.error = "Không nhập được lịch: " + error.localizedDescription }
+    }
     func stop() {
-        guard let process, process.isRunning else { return }
+        guard let process, process.isRunning, !stopping else { return }
         stopping = true
+        if let id = activeID, let i = jobs.firstIndex(where: { $0.id == id }) { jobs[i].status = "Hoàn thiện"; persist() }
         process.interrupt()
     }
     func cancel(_ id: UUID) {
@@ -87,7 +130,7 @@ final class RecordingCenter: ObservableObject {
             jobs[index].status = "Đã lỡ"; dirty = true
         }
         if dirty { persist() }
-        guard activeID == nil, let next = jobs.filter({$0.status == "Chờ" && $0.start <= now && $0.end > now}).min(by:{$0.start < $1.start}) else { return }
+        guard ffmpeg != nil, activeID == nil, let next = jobs.filter({$0.status == "Chờ" && $0.start <= now && $0.end > now}).min(by:{$0.start < $1.start}) else { return }
         begin(next)
     }
     private func begin(_ job: RecordingJob) {
@@ -95,26 +138,34 @@ final class RecordingCenter: ObservableObject {
         guard let ffmpeg else { jobs[i].status = "Lỗi"; jobs[i].error = "Thiếu FFmpeg"; persist(); return }
         do {
             try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
-            let filename = String(job.channel.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.prefix(40).map(String.init).joined())
-            let dest = folder.appendingPathComponent((filename.isEmpty ? "IPTV" : filename) + "-" + job.id.uuidString + ".ts")
+            let filename = DVRPolicy.safeFile(job.channel) + "-" + DVRPolicy.safeFile(job.title ?? "IPTV") + "-" + job.id.uuidString
+            let dest = folder.appendingPathComponent(filename + ".mp4")
+            let temp = folder.appendingPathComponent(filename + ".partial.mp4")
             let p = Process()
             p.executableURL = ffmpeg
-            p.arguments = ["-hide_banner","-nostdin","-loglevel","error","-n","-rw_timeout","10000000","-i",job.url,
-                "-map","0:v:0?","-map","0:a:0?","-c","copy","-f","mpegts",dest.path]
+            p.arguments = DVRPolicy.arguments(url:job.url,seconds:max(1,Int(job.end.timeIntervalSinceNow)),destination:temp.path)
             p.standardInput = FileHandle.nullDevice; p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
             p.terminationHandler = { [weak self] ended in
                 let result = ended.terminationStatus
-                Task { @MainActor in self?.finished(job.id,status:result,path:dest.path) }
+                Task { @MainActor in self?.finished(job.id,status:result,temp:temp,final:dest) }
             }
             try p.run(); process = p; activeID = job.id; stopping = false
-            jobs[i].status = "Đang ghi"; jobs[i].file = dest.path; persist()
+            jobs[i].status = "Đang ghi"; jobs[i].file = temp.path; jobs[i].lateMs = Int64(max(0,Date().timeIntervalSince(job.start))*1000); persist()
         } catch { jobs[i].status = "Lỗi"; jobs[i].error = error.localizedDescription; persist() }
     }
-    private func finished(_ id: UUID,status: Int32,path: String) {
+    private func finished(_ id: UUID,status: Int32,temp: URL,final: URL) {
         guard activeID == id, let i = jobs.firstIndex(where:{$0.id == id}) else { return }
-        let size = (try? FileManager.default.attributesOfItem(atPath:path)[.size] as? NSNumber)?.intValue ?? 0
-        jobs[i].status = (status == 0 || stopping) && size > 0 ? "Đã ghi" : "Lỗi"
-        if jobs[i].status == "Lỗi" { jobs[i].error = "FFmpeg exit \(status) · \(size) bytes" }
+        let size = (try? FileManager.default.attributesOfItem(atPath:temp.path)[.size] as? NSNumber)?.int64Value ?? 0
+        jobs[i].bytes = size
+        if status == 0 && size > 0 {
+            do {
+                try FileManager.default.moveItem(at:temp,to:final)
+                jobs[i].status = "Đã ghi"; jobs[i].file = final.path
+            } catch { jobs[i].status = "Lỗi"; jobs[i].error = "Không hoàn thiện MP4: " + error.localizedDescription }
+        } else {
+            jobs[i].status = stopping ? "Đã dừng" : "Lỗi"
+            jobs[i].error = "FFmpeg exit \(status) · \(size) bytes. File tạm chưa xác minh."
+        }
         process = nil; activeID = nil; stopping = false; persist(); tick()
     }
     deinit { timer?.invalidate(); if process?.isRunning == true { process?.terminate() } }
@@ -134,19 +185,22 @@ struct RecordingsPanel: View {
                 Text(channel.name).font(.headline)
                 HStack {
                     DatePicker("Bắt đầu",selection:$start)
-                    Stepper("\(duration) phút",value:$duration,in:1...240)
+                    Stepper("\(duration) phút",value:$duration,in:1...480)
                 }
                 HStack {
                     Button("Ghi ngay") { let now = Date(); center.add(channel:channel,start:now,end:now.addingTimeInterval(Double(duration*60))) }.disabled(center.ffmpeg == nil)
-                    Button("Hẹn giờ") { center.add(channel:channel,start:start,end:start.addingTimeInterval(Double(duration*60))) }.disabled(center.ffmpeg == nil)
+                    Button("Hẹn giờ") { center.add(channel:channel,start:start,end:start.addingTimeInterval(Double(duration*60))) }
                     Button("Dừng ghi",role:.destructive) { center.stop() }.disabled(center.activeID == nil)
                 }
             } else { Text("Chọn kênh để ghi hình hoặc đặt lịch.").foregroundStyle(.secondary) }
-            if !center.error.isEmpty { Text(center.error).foregroundStyle(.red) }
+            HStack { Button("Xuất lịch chờ") { center.exportPending() }; Button("Nhập lịch chờ Rust / Swift") { center.importPending() } }
+            if !center.error.isEmpty { Text(center.error).foregroundStyle(.secondary) }
             List(center.jobs.reversed()) { job in
                 VStack(alignment:.leading,spacing:6) {
                     HStack { Text(job.channel).bold(); Spacer(); Text(job.status) }
+                    if let title = job.title { Text(title).font(.subheadline) }
                     Text(job.start.formatted() + " – " + job.end.formatted()).font(.caption)
+                    if let bytes = job.bytes { Text(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file)).font(.caption) }
                     if let error = job.error { Text(error).font(.caption).foregroundStyle(.red) }
                     HStack {
                         if job.status == "Chờ" { Button("Hủy lịch") { center.cancel(job.id) } }

@@ -76,3 +76,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 - Four appearance modes (light, dark, AMOLED, system); semantic tokens directly from pinned Rust CSS. Other style presets and custom accents pending.
 - Channel browser tabs/group chips/paging/independent filters and recent channel history with durable JSON, favorite/recent cards. Not pixel-verified; native row and responsive layout differ.
 - 43 distinct core test cases configured, including three new cases. Repeating XCTest does not count as real end-to-end QA. Automatic latest DMG promotion disabled until explicit real QA approval and actual screenshot capture. No verified 0.8 DMG or screenshot yet.
+
+## 0.9 — DVR source migration (native CI pending)
+- Port recordings.rs single-channel schedule constraints, MP4 temporary/final file handling, pending v1 Rust-compatible JSON import/export, EPG title, lateness and byte count. Keep original files and older Codable jobs compatible. FFmpeg is not bundled; end-to-end actual recording unverified. Four new core cases, 47 total. Does not port rolling Timeshift, AI, Cast or cloud.

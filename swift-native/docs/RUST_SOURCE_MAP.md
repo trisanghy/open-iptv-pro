@@ -28,3 +28,6 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 - renderer/theme-boot.js, renderer/styles.css, renderer/rust-dark-amoled-coherence-v23-8-98.css → RustAppearance.swift, LibraryModel.swift, OpenIPTVSwiftApp.swift: four appearance modes and semantic surface tokens, persisted preference. Style presets/custom accents not complete.
 - renderer/rust-channel-browser-v23-8-60.js and .css → native browser tabs, chips, 10-item paging, sort, grid/list, recent and favorite summaries, persisted browser mode/tab/sort. Native responsive layout and search deliberately retain Swift behavior; visual match not verified.
 - Three new core tests for appearance and recent history. Screenshot retry/runner metadata changes do not establish successful GUI capture.
+
+## 0.9 — recordings.rs direct DVR increment
+- Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc src-tauri/src/recordings.rs → DVRPolicy.swift, RecordingCenter.swift, EPGGuidePanel.swift: duration/overlap validation, pending backup schema v1, MP4 stream-copy with temporary file/finalization, title/late/bytes metadata. Tests 44–47. External FFmpeg required, no actual recording QA yet; rolling Timeshift remains separate.

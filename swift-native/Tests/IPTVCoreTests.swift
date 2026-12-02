@@ -298,4 +298,31 @@ final class IPTVCoreTests: XCTestCase {
         XCTAssertEqual(loaded.preferredTheme, "amoled")
         XCTAssertEqual(RecentChannelHistory.visible(loaded.recentChannelIDs ?? [], channels: [channels[0], channels[1]]).map(\.id), [channels[0].id])
     }
+    func test44RustDVRTimeBounds() {
+        let now = Date(timeIntervalSince1970: 1000)
+        XCTAssertTrue(DVRPolicy.valid(start:now,end:now.addingTimeInterval(60),now:now))
+        XCTAssertFalse(DVRPolicy.valid(start:now,end:now.addingTimeInterval(59),now:now))
+        XCTAssertFalse(DVRPolicy.valid(start:now,end:now.addingTimeInterval(28801),now:now))
+        XCTAssertFalse(DVRPolicy.valid(start:now.addingTimeInterval(-31),end:now.addingTimeInterval(120),now:now))
+    }
+    func test45RustDVROverlap() {
+        let now = Date(timeIntervalSince1970: 1000)
+        let end = now.addingTimeInterval(60)
+        XCTAssertTrue(DVRPolicy.overlaps(start:now,end:end,otherStart:now.addingTimeInterval(30),otherEnd:end.addingTimeInterval(60)))
+        XCTAssertFalse(DVRPolicy.overlaps(start:now,end:end,otherStart:end,otherEnd:end.addingTimeInterval(60)))
+    }
+    func test46RustDVRArgumentsAndName() {
+        XCTAssertEqual(DVRPolicy.safeFile("../../hello\\evil"),"helloevil")
+        let args = DVRPolicy.arguments(url:"https://example.com/live",seconds:60,destination:"clip.partial.mp4")
+        XCTAssertTrue(args.contains("+faststart")); XCTAssertTrue(args.contains("mp4")); XCTAssertEqual(args.last,"clip.partial.mp4")
+    }
+    func test47RustDVRPendingBackup() throws {
+        let row = DVRPendingBackup.Entry(channelId:"1",channelName:"TV",title:"News",url:"https://example.com/live",startAt:100000,endAt:160000)
+        let source = DVRPendingBackup(pending:[row])
+        let decoded = try DVRPendingBackup.decode(JSONEncoder().encode(source))
+        XCTAssertEqual(decoded.version,1); XCTAssertEqual(decoded.pending.first?.title,"News")
+        var bad = source; bad.version = 2
+        XCTAssertThrowsError(try DVRPendingBackup.decode(JSONEncoder().encode(bad)))
+    }
+
 }

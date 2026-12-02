@@ -84,9 +84,9 @@ struct EPGGuidePanel: View {
                                 Button(program.start <= context.date ? "Ghi ngay" : "Hẹn ghi") {
                                     let count = recordings.jobs.count
                                     recordings.error = ""
-                                    recordings.add(channel:channel,start:max(Date(),program.start),end:program.stop)
+                                    recordings.add(channel:channel,start:max(Date(),program.start),end:program.stop,title:program.title)
                                     scheduleMessage = recordings.jobs.count > count ? "Đã thêm lịch ghi: " + program.title : "Chưa thêm được lịch ghi."
-                                }.disabled(recordings.ffmpeg == nil)
+                                }
                                 if program.start <= context.date {
                                     Button("Xem") { model.select(channel); dismiss() }
                                 }
