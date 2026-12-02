@@ -37,3 +37,5 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.11 — FFmpeg rolling HLS and compatibility relay
 - Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc: recordings.rs rolling buffer, compat.rs H.264/AAC, stream.rs scoped file service → RelayPolicy.swift, LocalHLSRelay.swift, PlayerController.swift, PlaybackToolbar. Single opt-in session, bounded loopback file reads, random path token, cancellation and source restoration. No generic remote HTTP proxy, no byte-range implementation, no motion interpolation or full codec QA; FFmpeg external. Tests 52–54. Native integration unverified.
+
+- renderer/advanced.js lines 58–88, 274 and renderer/index.html MultiView → MultiViewPanel.swift: four native AVPlayers, hover sound exclusivity, mute/restore main player, stop on close/inactive. Native codec limitations apply; no proxy integration per tile. GUI testing pending.

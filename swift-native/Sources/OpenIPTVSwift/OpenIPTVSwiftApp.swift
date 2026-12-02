@@ -62,6 +62,7 @@ struct ContentView: View {
     @State private var showGuide = false
     @State private var showSources = false
     @State private var showDiscovery = false
+    @State private var showMultiView = false
     @State private var showSettings = false
     @State private var showImportURL = false
     @State private var confirmedRights = false
@@ -198,6 +199,7 @@ struct ContentView: View {
             navItem("Xem truyền hình", icon: "tv", count: model.channels.count, active: !model.favoritesOnly) { model.favoritesOnly = false; channelsCollapsed = false }
             navItem("Kênh yêu thích", icon: "star", count: model.favoritesCount, active: model.favoritesOnly) { model.favoritesOnly = true; channelsCollapsed = false }
             navItem("Lịch phát sóng EPG", icon: "calendar") { showGuide = true }
+            navItem("MultiView · 4 kênh", icon: "square.grid.2x2") { showMultiView = true }
             if !navigationCollapsed { Text("CÔNG CỤ").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8).padding(.top, 10) }
             navItem("Quản lý nguồn", icon: "rectangle.stack", count: model.sources.count) { showSources = true }
             navItem("Khám phá nguồn", icon: "globe") { showDiscovery = true }
@@ -397,6 +399,7 @@ struct ContentView: View {
         .sheet(isPresented: $showGuide) { EPGGuidePanel(model:model,recordings:recordings) }
         .sheet(isPresented: $showSources) { sourcesSheet }
         .sheet(isPresented: $showDiscovery) { SmartDiscoveryPanel(model:model) }
+        .sheet(isPresented: $showMultiView) { MultiViewPanel(model:model) }
         .sheet(isPresented: $showSettings) { settingsSheet }
         .sheet(isPresented: $showRecordings) { RecordingsPanel(center: recordings, channel: model.selectedChannel) }
     }
@@ -511,6 +514,7 @@ struct ContentView: View {
                 quickAction("Thêm nguồn", icon: "plus.circle") { showImportRights = true }
                 quickAction("Quản lý nguồn", icon: "rectangle.stack") { showSources = true }
                 quickAction("Khám phá nguồn", icon: "globe") { showDiscovery = true }
+                quickAction("MultiView", icon: "square.grid.2x2") { showMultiView = true }
                 quickAction("Nguồn XMLTV", icon: "calendar.badge.plus") { showEPG = true }
                 quickAction(model.checkingLinks ? "Hủy kiểm tra" : "Kiểm tra luồng", icon: "waveform.path.ecg") { if model.checkingLinks { model.cancelLinkCheck() } else { model.checkVisibleLinks() } }
                 quickAction("Sao lưu", icon: "externaldrive") { model.saveBackup() }
