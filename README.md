@@ -34,6 +34,15 @@ Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý cá
 
 Bảng là định dạng bộ cài mục tiêu của đợt phát hành chung; chỉ tải những asset thực sự có trên Release. Không dùng bộ cài của edition này cho edition kia.
 
+## Các phiên bản chuyên biệt trong cùng repository
+
+| Nhánh | Chức năng | Trạng thái |
+|---|---|---|
+| [Samsung TV / Tizen](https://github.com/trisanghy/open-iptv-pro/tree/tizen-wgt-installer) | WGT native, AVPlay, HLS/DASH/MPEG-TS, EPG, remote, QR | Source 0.1.52; chưa có WGT Stable đã ký |
+| [IPTV Studio + Lite](https://github.com/trisanghy/open-iptv-pro/tree/iptv-studio) | Quản lý, gộp, kiểm tra M3U nhiều vòng, lịch chạy nền, xuất playlist | Source 5.2; chưa có bộ cài Stable độc lập |
+
+Hai dự án đã tập trung phát triển trong Open IPTV Pro. Repo cũ chỉ lưu lịch sử/điều hướng; không đưa bản thử nghiệm vào Desktop Stable. [Bản đồ nhánh](docs/PROJECT_BRANCHES.md).
+
 ## Chức năng hiện tại
 
 | Nhóm chức năng | Nội dung |
