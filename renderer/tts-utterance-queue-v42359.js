@@ -8,12 +8,12 @@
  function createSpeechQueue({synthesize,play,cancelAudio=()=>{},cancelSynthesis=()=>{},
   notify=()=>{},now=()=>Date.now(),maxPendingAgeMs=60000,maxSynthAgeMs=60000,maxSynthesisMs=45000}={}){
   if(typeof synthesize!=='function'||typeof play!=='function')throw Error('Speech queue requires synthesis and playback');
-  let pending=[],active=false,playing=false,paused=false,epoch=0,serial=0,enabled=true,lastSeq=0;
-  const status=()=>({pending:pending.length>0,pendingCount:pending.length,busy:active,playing,paused,epoch,lastSeq});
+  let pending=null,active=false,playing=false,paused=false,epoch=0,serial=0,enabled=true,lastSeq=0;
+  const status=()=>({pending:!!pending,pendingCount:pending?1:0,busy:active,playing,paused,epoch,lastSeq});
   const fresh=(job,limit)=>now()-job.createdAt<=limit;
   function pump(){
-   if(!enabled||paused||active||playing||!pending.length)return;
-   const job=pending.shift();
+   if(!enabled||paused||active||playing||!pending)return;
+   const job=pending;pending=null;
    if(!fresh(job,maxPendingAgeMs)){notify('Bỏ qua câu chờ quá lâu để theo kịp phụ đề');pump();return;}
    active=true;
    const generation=epoch;
@@ -42,8 +42,8 @@
     if(generation!==epoch||!enabled)return;
     // When synthesis was slower than the next subtitle, use that next line;
     // do not start playing an obsolete sentence.
-    // Complete the oldest synthesized utterance before moving to the next.
-    if(!fresh(job,maxSynthAgeMs)){
+    // Never interrupt audio already playing; discard superseded work before audio starts.
+    if(paused||!fresh(job,maxSynthAgeMs)||(pending&&pending.serial>job.serial)){
      notify('Câu tổng hợp quá trễ; bỏ qua để đồng bộ video');return;
     }
     playing=true;
@@ -74,13 +74,12 @@
    if(seq&&seq<lastSeq)return false;
    if(seq)lastSeq=Math.max(seq,lastSeq);
    // Latest pending line replaces only WAITING work, never audible speech.
-   if(pending.length>=12){pending.shift();notify('TTS quá tải: bỏ câu chờ cũ nhất');}
-   pending.push({payload,createdAt:now(),serial:++serial});
+   pending={payload,createdAt:now(),serial:++serial};
    pump();
    return true;
   }
   function reset({stopSynthesis=true}={}){
-   epoch++;pending=[];active=false;playing=false;lastSeq=0;
+   epoch++;pending=null;active=false;playing=false;lastSeq=0;
    try{cancelAudio();}catch{}
    if(stopSynthesis)try{cancelSynthesis();}catch{}
   }
