@@ -24,7 +24,7 @@ Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý cá
 | **Web Online** | Cập nhật liên tục, không đồng bộ số phiên bản Desktop | Không cần cài; dùng trên máy tính, điện thoại và trình duyệt TV tương thích | [Mở Web](https://trisanghy.github.io/open-iptv-pro/) · [Source](https://github.com/trisanghy/open-iptv-pro/tree/web/online) |
 | Mobile Capacitor | Beta riêng | Android/iOS; không mặc định đầy đủ chức năng Desktop | [Hướng dẫn](docs/MOBILE_ANDROID_IOS.md) |
 
-**Stable:** lấy trạng thái và file cài thực tế từ [GitHub Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest). Đợt phát hành chung v4.23.77 chỉ được công bố khi Electron 4.23.77 và Rust/Tauri 23.8.154 đều đạt điều kiện kiểm thử và build; mã nguồn mới hơn không tự động có nghĩa là Stable. [Manifest phát hành](docs/DUAL_STABLE_V4_23_77.md) · [Tiến trình CI](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml).
+**Stable đang phát hành:** [v4.23.76 — Electron Desktop](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76), gồm Windows x64 Setup/Portable, macOS Apple Silicon/Intel, ZIP mã nguồn và SHA256SUMS. Release này không có bộ cài Rust/Tauri Stable. Đợt v4.23.77 chỉ là ứng viên phát hành; CI xanh không cấp quyền phát hành. Chỉ công bố Stable mới khi chủ repository yêu cầu trực tiếp cho đúng phiên bản. Xem [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) để xác nhận trạng thái hiện hành. [Manifest phát hành](docs/DUAL_STABLE_V4_23_77.md) · [Tiến trình CI](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml).
 
 | Nền tảng | Electron | Rust/Tauri |
 |---|---|---|
