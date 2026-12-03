@@ -19,18 +19,22 @@ try{
  await p.goto(target+'?view='+mode,{waitUntil:'domcontentloaded',timeout:45000});
  await p.waitForFunction(()=>!!window.IPTVState?.importSource&&!!window.OpenIPTVUIStyle?.set,{timeout:30000});
  await p.waitForTimeout(400);
- if(label==='desktop'&&theme==='dark'){
+ if((label==='desktop'||label==='mobile')&&theme==='dark'){
   const styles=await p.evaluate(()=>Object.keys(window.OpenIPTVUIStyle.names));
   for(const style of styles){
    await p.evaluate(s=>window.OpenIPTVUIStyle.set(s),style);
    await p.waitForTimeout(150);
    const identity=await p.evaluate(()=>{
     const root=document.documentElement,probe=document.createElement('span');probe.style.color='var(--oip-brand-accent)';document.body.append(probe);const expected=getComputedStyle(probe).color;probe.remove();
-    const icons=[...document.querySelectorAll('#appSidebar .nav>span:first-child')];
+    const icons=[...document.querySelectorAll('#appSidebar .nav>span:first-child')].filter(el=>el.getBoundingClientRect().width>0);
     return {style:root.dataset.uiStyle,expected,icons:icons.map(el=>getComputedStyle(el).color),logo:getComputedStyle(document.querySelector('#appSidebar .brand-icon img')).filter,tint:root.dataset.oipBrandTint};
    });
-   if(identity.style!==style||!identity.icons.length||identity.icons.some(c=>c!==identity.expected)||identity.tint!=='ready'||!identity.logo.includes('oip-brand-tint'))throw Error('Theme identity mismatch: '+JSON.stringify(identity));
-   await p.screenshot({path:path.join(out,'theme-identity-'+style+'.png')});
+   if(identity.style!==style||!identity.icons.length)throw Error('Theme identity unavailable: '+JSON.stringify(identity));
+   if(style==='current'){
+    if(identity.tint==='ready'||identity.logo.includes('oip-brand-tint'))throw Error('Original logo recolored');
+    if(label==='desktop'&&new Set(identity.icons).size<2)throw Error('Original multicolor icons lost');
+   }else if(identity.icons.some(c=>c!==identity.expected)||identity.tint!=='ready'||!identity.logo.includes('oip-brand-tint'))throw Error('Theme identity mismatch: '+JSON.stringify(identity));
+   await p.screenshot({path:path.join(out,'theme-identity-'+label+'-'+style+'.png')});
   }
   await p.evaluate(()=>window.OpenIPTVUIStyle.set('current'));
   await p.waitForTimeout(150);
@@ -45,6 +49,8 @@ try{
   await p.waitForTimeout(300);
   await p.locator('#uiStyleSettings').scrollIntoViewIfNeeded();await p.screenshot({path:path.join(out,prefix+'-'+style+'-settings.png')});
   await p.evaluate(()=>window.IPTVState.setPage('tv'));await p.waitForTimeout(300);
+  // On phones the player is above the channel list. Bring the actual scrollport into view before asserting its paint-only indicator.
+  if(mode==='mobile'){await p.locator('#channelList').scrollIntoViewIfNeeded();await p.waitForTimeout(300);}
   const data=await p.evaluate(()=>{const list=document.getElementById('channelList'),side=document.getElementById('appSidebar');if(list)list.scrollTop=3500;return {style:document.documentElement.dataset.uiStyle,channels:window.IPTVState.getChannels().length,sidebarScrollbar:getComputedStyle(side).scrollbarWidth,listHeight:list.clientHeight,listScrollHeight:list.scrollHeight,bodyBackground:getComputedStyle(document.body).backgroundColor,playerBackground:getComputedStyle(document.getElementById('playerBox')).backgroundColor}});
   await p.waitForTimeout(250);
   data.bars=await p.evaluate(()=>[...document.querySelectorAll('.oip-soft-scroll-indicator')].map(b=>({name:b.dataset.softScroll,hidden:b.hidden,width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})));

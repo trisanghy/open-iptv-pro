@@ -44,7 +44,12 @@ test('both quick actions run in browser without native FFmpeg',()=>{
  assert.match(app,/bind\(\['quickShots','shotsAllBtn'\],snapshotAll\)/);
  assert.match(app,/OpenIPTVWebSnapshot\.capture\(c,/);
  assert.doesNotMatch(app,/Chụp hàng loạt chỉ hỗ trợ trong ứng dụng đã đóng gói/);
- assert.match(html,/web-channel-snapshot\.js\?v=websnapshot-20261118b/);
+ const src=fs.readFileSync(path.resolve(__dirname,'../../web-channel-snapshot.js'),'utf8').trim();
+ const bundleName=html.match(/<script\b[^>]*src="(web-start-policy-[^"?]+\.js)(?:\?[^"]*)?"/)?.[1];
+ assert.ok(bundleName,'Snapshot policy startup bundle must be loaded');
+ const bundle=fs.readFileSync(path.resolve(__dirname,'../../'+bundleName),'utf8');
+ assert.match(bundle,/\/\* web-channel-snapshot\.js [0-9a-f]{40} \*\//);
+ assert.ok(bundle.includes(src),'Startup bundle must contain the current snapshot implementation');
 });
 
 test('current-channel Quick Tool is removed while Snapshot page keeps storage checks',()=>{

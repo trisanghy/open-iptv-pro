@@ -47,35 +47,47 @@ html[data-ui-style="softgray"][data-theme] body #page-tv .empty-player{color:#e9
 html[data-ui-style="softgray"][data-theme] body #page-tv .empty-player p{color:#b0b1bd!important}
 html[data-ui-style="softgray"][data-theme] body #page-tv :is(.btn-primary,.control-main){background:linear-gradient(145deg,#a5abc9,#858aa3)!important;color:#171923!important;border-color:#a5abc9!important}
 
-/* Theme identity: retain the original logo artwork and navigation glyph geometry.
-   Only interface identity is tinted; channel logos and status colors are untouched. */
-html[data-ui-style]{--oip-brand-accent:var(--ui-primary,var(--accent,#bc7cff))}
-html[data-ui-style="current"],html[data-custom-accent="true"]{--oip-brand-accent:var(--accent,#bc7cff)}
-html[data-ui-style][data-theme] body #appSidebar .nav>span:first-child{
+/* Theme identity: the original preset keeps its original multicolor icon artwork.
+   Scope the theme accent to body so presets using var(--accent) on :root never cycle. */
+html[data-ui-style]:not([data-ui-style="current"]){--oip-brand-accent:var(--ui-primary,var(--accent,#bc7cff))}
+html[data-ui-style]:not([data-ui-style="current"])[data-custom-accent="true"]{--oip-brand-accent:var(--accent,#bc7cff)}
+html[data-ui-style]:not([data-ui-style="current"]) body{--accent:var(--oip-brand-accent);--primary:var(--oip-brand-accent);--blue:var(--oip-brand-accent)}
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .nav>span:first-child,
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .nav .macos-nav-symbol svg,
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body .mobile-more-panel .mobile-more-action>span,
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body .mobile-more-panel .mobile-more-action svg{
  color:var(--oip-brand-accent)!important;
- background:color-mix(in srgb,var(--oip-brand-accent) 13%,transparent)!important;
  --icon-dot-fill:var(--ui-navigation,var(--surface));
 }
-html[data-ui-style][data-theme] body #appSidebar .nav:hover>span:first-child{
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .nav>span:first-child{
+ background:color-mix(in srgb,var(--oip-brand-accent) 13%,transparent)!important;
+}
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .nav:hover>span:first-child{
  background:color-mix(in srgb,var(--oip-brand-accent) 20%,transparent)!important;
 }
-html[data-ui-style][data-theme] body #appSidebar .nav.active>span:first-child{
- color:var(--oip-brand-accent)!important;
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .nav.active>span:first-child{
  background:color-mix(in srgb,var(--oip-brand-accent) 25%,transparent)!important;
 }
-html[data-ui-style][data-theme] body #appSidebar .nav.active{
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .nav.active{
  color:var(--oip-brand-accent)!important;
  border-color:color-mix(in srgb,var(--oip-brand-accent) 35%,transparent)!important;
  background:color-mix(in srgb,var(--oip-brand-accent) 15%,var(--ui-navigation,var(--surface)))!important;
 }
-html[data-ui-style][data-theme] body #appSidebar .brand-icon{
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .brand-icon{
  border-color:color-mix(in srgb,var(--oip-brand-accent) 35%,transparent)!important;
 }
-html[data-ui-style][data-theme] body #appSidebar .brand .version,
-html[data-ui-style][data-theme] body #appSidebar #sidebarToggleBtn,
-html[data-ui-style][data-theme] body .macos-button-icon{
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar .brand .version,
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #appShell #appSidebar #sidebarToggleBtn,
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body .macos-button-icon{
  color:var(--oip-brand-accent)!important;
 }
-html[data-oip-brand-tint="ready"] body #appSidebar .brand-icon img{
+html[data-ui-style]:not([data-ui-style="current"])[data-oip-brand-tint="ready"] body #appSidebar .brand-icon img{
  filter:url(#oip-brand-tint)!important;
 }
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #page-tv :is(#playBtn,#fsPlay){
+ color:var(--ui-on-primary,#fff)!important;
+ background:linear-gradient(145deg,var(--oip-brand-accent),color-mix(in srgb,var(--oip-brand-accent) 80%,var(--surface)))!important;
+ border-color:var(--oip-brand-accent)!important;
+ box-shadow:none!important;
+}
+html[data-ui-style]:not([data-ui-style="current"])[data-theme] body #page-tv :is(input[type="range"],progress){accent-color:var(--oip-brand-accent)!important}
