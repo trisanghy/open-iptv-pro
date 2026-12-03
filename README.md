@@ -4,7 +4,7 @@
 
 [README dự án](https://github.com/trisanghy/open-iptv-pro) · [Tizen Native WGT](tizen-native/README.md) · [TizenBrew](tizenbrew/README.md) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Atizen-wgt-installer)
 
-Ứng dụng TV độc lập sử dụng remote, EPG và chi tiết chương trình, HLS/DASH/MPEG-TS, Samsung AVPlay dự phòng, quản lý nguồn qua QR và các giao diện TV. TizenBrew và WGT native là hai hình thức khác nhau; dữ liệu riêng.
+Phiên bản dành riêng cho Samsung TV cho phép bạn dùng điều khiển từ xa để chọn kênh, xem lịch phát sóng và thông tin chương trình. Ứng dụng hỗ trợ HLS/DASH/MPEG-TS, dùng Samsung AVPlay làm phương án phát dự phòng và cho phép quản lý nguồn qua mã QR. Bản TizenBrew và ứng dụng WGT native sử dụng dữ liệu riêng.
 
 ## Trạng thái cài đặt
 
@@ -20,4 +20,4 @@ python3 tizen-native/build.py
 
 Cần các thư viện media theo workflow, Python 3 cho build, Tizen Studio và chứng chỉ Samsung TV có DUID của TV khi ký. Không gửi chứng chỉ, khóa riêng, token hay playlist riêng lên GitHub. [Hướng dẫn ký/cài qua Wi-Fi](tizen-native/README.md).
 
-Mã nguồn cũ và lịch sử không bị xóa. Repo Tizen độc lập chỉ còn là đường dẫn di trú. [Chính sách release](AGENTS.md).
+Bạn vẫn có thể tra cứu mã nguồn và lịch sử trước đây. Repository Tizen cũ được giữ lại để dẫn người dùng tới nhánh phát triển hiện tại. [Chính sách release](AGENTS.md).
