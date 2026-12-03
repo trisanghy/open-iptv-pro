@@ -2,7 +2,7 @@
 
 ## Cài hoặc cập nhật bằng một lệnh
 
-Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chỉ cài được khi có asset Stable tương ứng. Chữ ký macOS không hợp lệ sẽ dừng cài.
+Trước khi cập nhật, hãy thoát ứng dụng. Bạn không cần cài thêm Homebrew, Node.js, Git, Python hay công cụ nào khác. Lệnh bên dưới sẽ tải bản Stable mới nhất, kiểm tra SHA-256, cài đặt, tạo lối tắt trên Desktop và mở ứng dụng. Trên Windows, bạn có thể cần xác nhận trình cài đặt hoặc hộp thoại UAC. Trên macOS, hãy xác nhận các quyền cần thiết trong Privacy & Security. Lệnh cài Rust/Tauri chỉ hoạt động khi bộ cài Stable tương ứng đã được phát hành; quá trình cài trên macOS sẽ dừng nếu chữ ký không hợp lệ.
 
 **Electron · macOS Terminal**
 
@@ -33,7 +33,7 @@ powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest 
 
 **4.23.77 · IPTV mã nguồn mở**
 
-Electron + Chromium + Node/Electron IPC. Phiên bản Desktop chính ngang hàng Rust/Tauri; ưu tiên môi trường phát và giao diện nhất quán.
+Phiên bản Electron tích hợp Chromium và Node.js để mang đến giao diện và môi trường phát video nhất quán trên Windows và macOS. Đây là một trong hai phiên bản Desktop chính của Open IPTV Pro, bên cạnh Rust/Tauri.
 
 [README dự án](https://github.com/trisanghy/open-iptv-pro/blob/main/README.md) · [Tải Stable](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Web Online](https://trisanghy.github.io/open-iptv-pro/) · [So sánh Desktop](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md)
 
@@ -51,7 +51,7 @@ Mã nguồn trên nhánh này không đồng nghĩa bộ cài đã được phá
 
 ## Bắt đầu
 
-Mở ứng dụng hoặc [Web](https://trisanghy.github.io/open-iptv-pro/), xác nhận quyền sử dụng, nhập nguồn M3U hợp pháp, chọn kênh. Thêm XMLTV, chỉnh giao diện và ngôn ngữ; sao lưu cấu hình trước khi chuyển nền tảng. Khả năng codec, Cast, đồng bộ, AI và chạy nền khác nhau tùy môi trường.
+Mở ứng dụng, xác nhận quyền sử dụng nguồn rồi nhập danh sách M3U mà bạn được phép truy cập. Chọn kênh muốn xem, thêm nguồn XMLTV nếu cần lịch phát sóng và tùy chỉnh giao diện, ngôn ngữ theo sở thích. Bạn nên sao lưu cấu hình trước khi chuyển sang nền tảng khác. Khả năng hỗ trợ codec, Cast, đồng bộ, AI và chạy nền tùy thuộc thiết bị và phiên bản. Nếu muốn dùng ngay mà không cài đặt, hãy mở [Web Online](https://trisanghy.github.io/open-iptv-pro/).
 
 ## Phát triển và kiểm thử
 
