@@ -1,6 +1,6 @@
 # Open IPTV Pro — Web Online
 
-**Web không cần cài.** Các lệnh sau dành cho Desktop.
+**Bạn có thể dùng bản Web ngay trong trình duyệt, không cần cài đặt.** Các lệnh dưới đây chỉ dành cho phiên bản Desktop.
 
 ## Cài hoặc cập nhật bằng một lệnh
 
@@ -35,7 +35,7 @@ powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest 
 
 **Web Online (cập nhật liên tục) · IPTV mã nguồn mở**
 
-Phiên bản trình duyệt, không cần cài Desktop; không dùng số phiên bản Electron cũ làm version Web.
+Web Online là phiên bản chạy trực tiếp trong trình duyệt và được cập nhật độc lập với Electron. Bạn không cần tải ứng dụng Desktop để sử dụng.
 
 [README dự án](https://github.com/trisanghy/open-iptv-pro/blob/main/README.md) · [Tải Stable](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [Web Online](https://trisanghy.github.io/open-iptv-pro/) · [So sánh Desktop](https://github.com/trisanghy/open-iptv-pro/blob/main/docs/DESKTOP_EDITIONS.md)
 
@@ -53,7 +53,7 @@ Mã nguồn trên nhánh này không đồng nghĩa bộ cài đã được phá
 
 ## Bắt đầu
 
-Mở ứng dụng hoặc [Web](https://trisanghy.github.io/open-iptv-pro/), xác nhận quyền sử dụng, nhập nguồn M3U hợp pháp, chọn kênh. Thêm XMLTV, chỉnh giao diện và ngôn ngữ; sao lưu cấu hình trước khi chuyển nền tảng. Khả năng codec, Cast, đồng bộ, AI và chạy nền khác nhau tùy môi trường.
+Mở [Web Online](https://trisanghy.github.io/open-iptv-pro/), xác nhận quyền sử dụng nguồn, thêm danh sách M3U hợp pháp rồi chọn kênh bạn muốn xem. Nếu cần, hãy thêm nguồn XMLTV để xem lịch phát sóng, chọn giao diện và ngôn ngữ yêu thích. Bạn nên sao lưu cấu hình trước khi chuyển thiết bị. Khả năng hỗ trợ codec, Cast, đồng bộ, AI và chạy nền phụ thuộc vào môi trường sử dụng.
 
 ## Phát triển và kiểm thử
 
