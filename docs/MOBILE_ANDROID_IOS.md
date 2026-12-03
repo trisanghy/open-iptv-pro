@@ -11,7 +11,7 @@
 
 **Native Mobile Capacitor:** chạy trong ứng dụng Android/iOS có tích hợp native player tùy môi trường. Không đồng nhất với trang Web trên trình duyệt hoặc chế độ trình duyệt giả lập.
 
-**Web Mobile:** dùng ngay tại https://trisanghy.github.io/open-iptv-pro/?view=mobile, không cần APK/IPA. Những ảnh Web được chụp bằng Chromium giả lập không chứng minh APK/iOS native hoạt động trên thiết bị thật.
+**Web Mobile:** nếu chỉ muốn xem IPTV trên điện thoại, bạn có thể mở https://trisanghy.github.io/open-iptv-pro/?view=mobile mà không cần cài APK hoặc IPA. Ảnh giao diện Web được chụp bằng Chromium giả lập, không phải kết quả kiểm thử ứng dụng Android/iOS trên thiết bị thật.
 
 ## Cài đặt Mobile Beta
 
@@ -30,7 +30,7 @@
 
 Mã nguồn có các thành phần quản lý M3U, nhóm và yêu thích, danh sách gần đây, hiển thị EPG, kiểm tra luồng, chọn link phát, giao diện mobile, tùy chọn PiP và các xác nhận quyền nội dung.
 
-**Đừng hiểu tên chức năng là bảo đảm đã hoạt động trên thiết bị thực.** Một số thành phần PiP tự động trên iOS, điều khiển màn hình khóa, phát nền, Cast/AirPlay, DRM/codec, CORS và quyền hệ thống cần kiểm chứng trên từng thiết bị. Mobile chưa có bộ FFmpeg native tương đương desktop, không có đầy đủ ghi hình/DVR/Timeshift hay tất cả tính năng AI.
+**Một tính năng có trong mã nguồn không có nghĩa là đã được kiểm thử thành công trên thiết bị thật.** Một số thành phần PiP tự động trên iOS, điều khiển màn hình khóa, phát nền, Cast/AirPlay, DRM/codec, CORS và quyền hệ thống cần kiểm chứng trên từng thiết bị. Mobile chưa có bộ FFmpeg native tương đương desktop, không có đầy đủ ghi hình/DVR/Timeshift hay tất cả tính năng AI.
 
 ## Tải xuống chính thức
 
