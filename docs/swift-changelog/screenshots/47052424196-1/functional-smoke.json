@@ -1,0 +1,60 @@
+{
+  "passed" : true,
+  "schema" : 1,
+  "tests" : [
+    {
+      "detail" : {
+        "categories" : 31,
+        "channels" : 105,
+        "countries" : 250,
+        "pass" : true,
+        "provider" : "iptv-org · quốc gia",
+        "sourcePage" : true
+      },
+      "pass" : true,
+      "test" : "Smart Discovery: native catalog and preview"
+    },
+    {
+      "detail" : {
+        "active" : false,
+        "error" : "Chỉ cho phép địa chỉ http\/https.",
+        "pass" : true,
+        "rejected" : true
+      },
+      "pass" : true,
+      "test" : "Timeshift: failed start clears state"
+    },
+    {
+      "detail" : {
+        "active" : true,
+        "bytes" : 403824,
+        "minutes" : 1,
+        "pass" : true
+      },
+      "pass" : true,
+      "test" : "Timeshift: real FFmpeg relay and HLS segments"
+    },
+    {
+      "detail" : {
+        "active" : true,
+        "bufferedReady" : true,
+        "entered" : true,
+        "mode" : "timeshift",
+        "originalReady" : true,
+        "pass" : true
+      },
+      "pass" : true,
+      "test" : "Timeshift: original renderer button and LIVE return"
+    },
+    {
+      "detail" : {
+        "active" : false,
+        "mode" : "live",
+        "pass" : true
+      },
+      "pass" : true,
+      "test" : "Timeshift: LIVE button stops relay"
+    }
+  ],
+  "timeshiftUIReady" : true
+}

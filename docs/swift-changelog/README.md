@@ -4,6 +4,39 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 47052424196 — Build native và bằng chứng giao diện
+
+2026-12-03T06:49:37.868900+00:00 · **Build success · công bố skipped**
+
+[Commit 93cda01e](https://github.com/trisanghy/open-iptv-pro/commit/93cda01ea4a0daf3af309566ba88acd2f1cdc215) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/47052424196) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/47052424196-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+- Smart Discovery: native catalog and preview: PASS
+- Timeshift: failed start clears state: PASS
+- Timeshift: real FFmpeg relay and HLS segments: PASS
+- Timeshift: original renderer button and LIVE return: PASS
+- Timeshift: LIVE button stops relay: PASS
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · 93cda01ea4a0 · 2026-12-03T06:48:58Z](screenshots/47052424196-1/home-real.png)
+
+![Cài đặt · WKWebView snapshot · macOS Apple Silicon CI · 93cda01ea4a0](screenshots/47052424196-1/settings-real.png)
+
+![Smart Discovery · WKWebView snapshot · macOS CI · 93cda01ea4a0 (kết quả trong smoke log)](screenshots/47052424196-1/discovery-real.png)
+
+![Timeshift · WKWebView snapshot · macOS CI · 93cda01ea4a0 (kết quả trong smoke log)](screenshots/47052424196-1/timeshift-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
 ## CI 47051606050 — Build native và bằng chứng giao diện
 
 2026-12-03T06:43:37.059360+00:00 · **Build success · công bố skipped**
