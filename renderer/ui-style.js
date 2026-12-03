@@ -2,7 +2,7 @@
 // UI-only style switching. Does not touch playback state or settings belonging to features.js.
 (() => {
  const KEY='open-iptv-pro-ui-style-v1';
- const STYLES=Object.freeze({current:'Hiện tại',minimal:'Minimalism',material3:'Material Design 3',hig:'Apple HIG',liquid:'Liquid Glass',cinema:'Cinema TV',fluent:'Fluent 2',glass:'Glassmorphism',broadcast:'Broadcast Studio',bento:'Bento Dashboard',swiss:'Swiss Editorial'});
+ const STYLES=Object.freeze({current:'Hiện tại',minimal:'Minimalism',material3:'Material Design 3',hig:'Apple HIG',liquid:'Liquid Glass',cinema:'Cinema TV',fluent:'Fluent 2',glass:'Glassmorphism',broadcast:'Broadcast Studio',bento:'Bento Dashboard',swiss:'Swiss Editorial',softgray:'Soft Gray'});
  const root=document.documentElement;
  // Keep hand-picked custom accent usable across every visual preset; with the stock
  // default color, each preset retains its own distinctive brand accent.

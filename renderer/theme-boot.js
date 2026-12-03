@@ -10,7 +10,7 @@
  try { const cfg=JSON.parse(localStorage.getItem(key)||'{}'); document.documentElement.dataset.customAccent=cfg.accentCustom===true?'true':'false'; if(cfg.accentCustom && /^#[0-9a-f]{6}$/i.test(cfg.accent||''))document.documentElement.style.setProperty('--accent',cfg.accent); } catch {}
  try {
   const saved=localStorage.getItem('open-iptv-pro-ui-style-v1');
-  const allowed=['current','minimal','material3','hig','liquid','cinema','fluent','glass','broadcast','bento','swiss'];
+  const allowed=['current','minimal','material3','hig','liquid','cinema','fluent','glass','broadcast','bento','swiss','softgray'];
   document.documentElement.dataset.uiStyle=allowed.includes(saved)?saved:'current';
  } catch { document.documentElement.dataset.uiStyle='current'; }
  try { const d=localStorage.getItem('open-iptv-pro-ui-density-v1'); document.documentElement.dataset.uiDensity=d==='compact'?'compact':'comfort'; } catch { document.documentElement.dataset.uiDensity='comfort'; }
