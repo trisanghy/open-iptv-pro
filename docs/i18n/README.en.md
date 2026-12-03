@@ -1,4 +1,4 @@
-# Open IPTV Pro — International guide
+# Open IPTV Pro
 
 ## 🌐 Choose language
 
@@ -13,7 +13,7 @@
 
 ## Install or update with one command
 
-Quit the app first. No extra tools required. Downloads and verifies the latest Stable, installs, creates a desktop shortcut and launches. Windows setup/UAC and macOS privacy permissions require manual approval. Rust requires a published Stable asset; invalid macOS signatures stop installation.
+Close the app before updating. You do not need to install any additional tools. The command downloads and verifies the latest Stable release, installs the app, creates a desktop shortcut and opens it. Windows setup/UAC and macOS privacy permissions require manual approval. Rust requires a published Stable asset; invalid macOS signatures stop installation.
 
 **Electron · macOS Terminal**
 
@@ -44,13 +44,11 @@ powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest 
 
 ## Overview
 
-Open IPTV Pro is a personal, open-source IPTV player and playlist manager for Web, Windows, and macOS. You provide your own lawfully accessible M3U playlists and EPG sources; the app does not bundle channels or subscriptions.
-
-Open IPTV Pro offers separate Web, Windows/macOS and Android/iOS editions. The project does not bundle television channels or subscriptions.
+Bring your own M3U playlists and EPG sources, organize your favorite channels, and watch them on the device that suits you. Open IPTV Pro is an independent, open-source project with Web, Windows/macOS and Android/iOS editions. It does not include TV channels or subscriptions; please use only sources you have permission to access.
 
 ## Editions and supported platforms
 
-Rust/Tauri Desktop and Electron Desktop are equal primary editions. Rust uses the system WebView; Electron bundles Chromium. Current source: Rust/Tauri 23.8.154 and Electron 4.23.77. For published Stable installers, check Releases Latest; a source version is not automatically Stable.
+Choose either Rust/Tauri or Electron for your desktop. Both are primary editions of Open IPTV Pro, rather than Lite and Full versions. Rust/Tauri uses your operating system’s WebView, while Electron includes Chromium. Current source: Rust/Tauri 23.8.154 and Electron 4.23.77. For published Stable installers, check Releases Latest; a source version is not automatically Stable.
 
 Desktop updates: Whisper/PhoWhisper and ONNX Qwen3-ASR, adaptive speech segmentation, offline translation, separate original/translated TTS, playback awake, unified channel recommendations and search, detailed EPG progress, 17 UI languages. Web supports background logo loading, TV pairing by six-digit code and browser-dependent PiP/Cast/AirPlay.
 
