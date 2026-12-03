@@ -2,7 +2,7 @@
 
 ## Cài hoặc cập nhật bằng một lệnh
 
-Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chỉ cài được khi có asset Stable tương ứng. Chữ ký macOS không hợp lệ sẽ dừng cài.
+Trước khi cập nhật, hãy thoát ứng dụng. Bạn không cần cài thêm Homebrew, Node.js, Git, Python hay công cụ nào khác. Lệnh bên dưới sẽ tải bản Stable mới nhất, kiểm tra SHA-256, cài đặt, tạo lối tắt trên Desktop và mở ứng dụng. Trên Windows, bạn có thể cần xác nhận trình cài đặt hoặc hộp thoại UAC. Trên macOS, hãy xác nhận các quyền cần thiết trong Privacy & Security. Lệnh cài Rust/Tauri chỉ hoạt động khi bộ cài Stable tương ứng đã được phát hành; quá trình cài trên macOS sẽ dừng nếu chữ ký không hợp lệ.
 
 **Electron · macOS Terminal**
 
@@ -37,7 +37,7 @@ Open IPTV Pro có hai phiên bản chính dành cho Windows và macOS: Rust/Taur
 |---|---|---|
 | Mã nguồn hiện tại | 23.8.154 (4.23.17-tauri.23.8.154) | 4.23.77 |
 | Runtime | Rust + Tauri 2 + WKWebView/WebView2 | Electron + Chromium/Node |
-| Ưu điểm | Hướng tới nhẹ, dùng WebView hệ thống, native backend | Môi trường Chromium nhất quán, hệ sinh thái Electron |
+| Ưu điểm | Hướng tới bộ cài nhẹ, sử dụng WebView hệ thống và phần xử lý native | Môi trường Chromium nhất quán, hệ sinh thái Electron |
 | Windows | Setup EXE, Portable ZIP | Setup EXE, Portable EXE |
 | macOS | Universal DMG (ARM64 + Intel) | DMG ARM64 hoặc x64 |
 | Mã nguồn | [Rust](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) | [Electron](https://github.com/trisanghy/open-iptv-pro/tree/build-sources/electron-desktop) |
@@ -60,4 +60,4 @@ Build: Node 22+, npm; clone đúng nhánh, `npm install`, `npm test`, `npm run d
 
 ## Cài đặt an toàn
 
-Chọn đúng architecture. Xác minh SHA256SUMS và chữ ký; không vượt cảnh báo malware hoặc tắt Gatekeeper toàn hệ thống. Sao lưu trước khi cập nhật/chuyển edition, không dùng chung thư mục dữ liệu. Chỉ dùng nguồn IPTV hợp pháp. [README chính](../README.md).
+Hãy chọn bộ cài phù hợp với kiến trúc máy tính và kiểm tra SHA256SUMS cùng chữ ký trước khi mở. Không bỏ qua cảnh báo mã độc hoặc tắt Gatekeeper trên toàn hệ thống. Sao lưu dữ liệu trước khi cập nhật hoặc chuyển phiên bản; hai bản Desktop không nên dùng chung thư mục dữ liệu. Chỉ thêm những nguồn IPTV mà bạn có quyền sử dụng. [README chính](../README.md).
