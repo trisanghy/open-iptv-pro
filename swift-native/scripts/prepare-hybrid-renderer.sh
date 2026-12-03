@@ -2,6 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DEST="${1:?renderer destination required}"
+VERSION="${2:?Swift bundle version required}"
 SHA=df0ff54191276143bf55eb0244bd670f6a22b3ac
 TEMP="$(mktemp -d)"
 trap 'rm -rf "$TEMP"' EXIT
@@ -17,6 +18,19 @@ test -s renderer/vendor/dash.all.min.js
 test -x src-tauri/resources/ffmpeg
 mkdir -p "$DEST"
 cp -R renderer/. "$DEST/"
+# Change only product identity in the Swift bundle, not the pinned Rust renderer source.
+python3 - "$DEST/index.html" "$VERSION" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+version = sys.argv[2]
+assert re.fullmatch(r"\d+\.\d+\.\d+", version), "Invalid Swift version"
+html = path.read_text(encoding="utf-8")
+html, n = re.subn(r"<title>Open IPTV Pro · Rust Lab[^<]*</title>", "<title>Open IPTV Pro · Swift Lab " + version + "</title>", html)
+assert n == 1, "Rust renderer title contract changed"
+html, n = re.subn(r'<small>RUST LAB <span class="version">[^<]*</span></small>', '<small>SWIFT LAB <span class="version">' + version + '</span></small>', html)
+assert n == 1, "Rust renderer sidebar identity contract changed"
+path.write_text(html, encoding="utf-8")
+PY
 printf '%s\n' "$SHA" > "$DEST/source-sha.txt"
 cp src-tauri/resources/ffmpeg "$(dirname "$DEST")/ffmpeg"
 chmod +x "$(dirname "$DEST")/ffmpeg"

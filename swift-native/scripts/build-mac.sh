@@ -12,10 +12,11 @@ test -x "$BIN"
 APP="$ROOT/dist/Open IPTV Pro Swift Lab.app"
 DMG="$ROOT/dist/OpenIPTVPro-SwiftLab-mac-arm64.dmg"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-bash "$ROOT/scripts/prepare-hybrid-renderer.sh" "$APP/Contents/Resources/rust-renderer"
+VERSION=0.20.1
+bash "$ROOT/scripts/prepare-hybrid-renderer.sh" "$APP/Contents/Resources/rust-renderer" "$VERSION"
 cp "$BIN" "$APP/Contents/MacOS/OpenIPTVSwift"
 chmod +x "$APP/Contents/MacOS/OpenIPTVSwift"
-cat > "$APP/Contents/Info.plist" <<'PLIST'
+cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -23,8 +24,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Open IPTV Pro Swift Lab</string>
 <key>CFBundleExecutable</key><string>OpenIPTVSwift</string>
 <key>CFBundleIdentifier</key><string>org.openiptvpro.experiments.swiftlab</string>
-<key>CFBundleVersion</key><string>16</string>
-<key>CFBundleShortVersionString</key><string>0.20.0</string>
+<key>CFBundleVersion</key><string>17</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.video</string>

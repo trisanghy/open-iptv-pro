@@ -188,6 +188,13 @@ struct HybridRendererView: NSViewRepresentable {
                     return false
                 }
             }
+            _ = await check("Swift bundle identity: sidebar and title", """
+                const info=await window.streamleaf.capabilities();
+                const label=document.querySelector('.brand-text small')?.textContent?.trim()||'';
+                const version=document.querySelector('.brand-text .version')?.textContent?.trim()||'';
+                return {pass:label.startsWith('SWIFT LAB ')&&version===info.version&&document.title.includes('Swift Lab '+info.version),
+                  label,version,title:document.title,runtime:info.runtime};
+                """)
             _ = await check("Smart Discovery: native catalog and preview", """
                 window.IPTVState.setPage('sources');
                 const api=window.streamleaf;
@@ -247,7 +254,7 @@ struct HybridRendererView: NSViewRepresentable {
                 """)
             _ = try? await view.evaluateJavaScript("window.IPTVState.stopPlayer();")
             _ = try? await invoke("timeshift:stop",[])
-            let report: [String:Any] = ["schema":1,"tests":rows,"passed":rows.count == 5 && rows.allSatisfy { $0["pass"] as? Bool == true },"timeshiftUIReady":uiOK]
+            let report: [String:Any] = ["schema":1,"tests":rows,"passed":rows.count == 6 && rows.allSatisfy { $0["pass"] as? Bool == true },"timeshiftUIReady":uiOK]
             if let data = try? JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys]) {
                 try? data.write(to:folder.appendingPathComponent("functional-smoke.json"),options:.atomic)
             }
@@ -280,7 +287,7 @@ struct HybridRendererView: NSViewRepresentable {
                 }
                 return true
             case "app:capabilities":
-                return ["native": true, "platform": "darwin", "ffmpegExists": LocalHLSRelay.ffmpeg != nil, "snapshotBase": "", "version": "0.20.0", "runtime": "swift-wkwebview"]
+                return ["native": true, "platform": "darwin", "ffmpegExists": LocalHLSRelay.ffmpeg != nil, "snapshotBase": "", "version": Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "unknown", "runtime": "swift-wkwebview"]
             case "storage:read": return try readStore()
             case "storage:write": return try writeStore(text(args,0))
             case "power:playback":

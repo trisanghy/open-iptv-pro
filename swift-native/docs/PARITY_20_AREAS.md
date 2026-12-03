@@ -120,3 +120,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## Native feature smoke gate (QA increment)
 - CI now invokes real renderer IPC for catalog/preview, rejected Timeshift startup, FFmpeg relay HLS manifest/segment bytes, renderer Timeshift toggle and LIVE return on a generated loopback video. Archives independent pass/fail JSON plus Discovery and Timeshift screenshots; does not count core test repeats as E2E. Actual runner results pending. Catalog verification does not exercise every Discovery button or import third-party channels.
+
+## 0.20.1 — Swift bundle identity correction
+- Fix visible stale Rust Lab title and sidebar version from pinned renderer/index.html using a narrowly scoped build-time identity adapter on the Swift copy only. Bundle plist, sidebar and native capabilities now use the same Swift version. Add native smoke assertion for visible label, title and reported version; CI pending. No changes to the Rust branch or renderer behavior.
