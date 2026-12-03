@@ -1,0 +1,24 @@
+/* Soft UI: approved v7/v8 visual treatment. No playback or library changes. */
+html :is(#appSidebar,#appSidebar *,#page-tv,#page-tv *,body,.content){scrollbar-width:none!important;-ms-overflow-style:none!important;scrollbar-gutter:auto!important}
+html :is(#appSidebar,#appSidebar *,#page-tv,#page-tv *,body,.content)::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html[data-ui-style="current"] #page-tv :is(.channel-panel,.player-box,.player-control-card,.epg-current-card,.web-hub-main,.web-hub-side-card){border-radius:15px!important}
+html[data-ui-style="current"] #page-tv :is(.channel-item,.chan-logo,.filter-box,.filter-tab,.folder-actions button,.icon-btn,.web-hub-tile,.quick-btn){border-radius:10px!important}
+html[data-ui-style="current"] #appSidebar .nav{border-radius:10px!important}
+html[data-ui-style="current"] #page-tv .control-main{border-radius:50%!important}
+html[data-ui-style="current"] #page-tv :is(.channel-panel,.player-box,.player-control-card,.web-hub-main,.web-hub-side-card){border-width:1px!important;border-color:color-mix(in srgb,var(--edge) 85%,var(--text) 15%)!important}
+.oip-soft-scroll-indicator{position:fixed!important;pointer-events:none!important;z-index:80!important;width:1px!important;min-width:1px!important;max-width:1px!important;border-radius:1px!important;background:color-mix(in srgb,var(--text,#eaf2f7) 35%,transparent)!important;box-shadow:none!important;margin:0!important;padding:0!important;border:0!important}
+.oip-soft-scroll-indicator[hidden]{display:none!important}
+html[data-ui-style="softgray"]{color-scheme:dark;--bg:#18191e;--surface:#24252d;--surface2:#2e303a;--surface3:#333541;--edge:#383943;--text:#e9e9ee;--muted:#9b9ca9;--accent:#a5abc9;--primary:var(--accent);--blue:var(--accent);--ui-card:var(--surface);--ui-navigation:#202127;--ui-stroke:var(--edge);--ui-control:var(--surface2);--ui-selection:#3c3e4c;--ui-primary:#a5abc9;--ui-on-primary:#171923;--ui-radius:15px;--ui-control-radius:10px;--ui-shadow:none;--web-coherent-card:var(--surface);--web-coherent-control:var(--surface2);--web-coherent-border:var(--edge);--web-coherent-ink:var(--text);--web-coherent-muted:var(--muted);--web-coherent-selected:var(--ui-selection)}
+html[data-ui-style="softgray"] :is(body,.app-shell,.main,.content){background:var(--bg)!important;color:var(--text)!important}
+html[data-ui-style="softgray"] :is(.sidebar,.topbar,.footer){background:var(--ui-navigation)!important;border-color:var(--edge)!important;color:var(--text)!important}
+html[data-ui-style="softgray"] :is(.channel-panel,.player-control-card,.epg-current-card,.web-hub-main,.web-hub-side-card,.settings-card,.source-card,.fav-card){background:var(--surface)!important;border-color:var(--edge)!important;border-radius:15px!important;color:var(--text)!important;box-shadow:none!important}
+html[data-ui-style="softgray"] :is(.btn-subtle,.icon-btn,.folder-actions button,.filter-tab,.quick-btn,.chan-logo,.small-lcd,.web-hub-tile){background:var(--surface2)!important;border-color:var(--edge)!important;border-radius:10px!important;color:var(--text)!important}
+html[data-ui-style="softgray"] :is(.nav.active,.filter-tab.active,.channel-item.current){background:var(--ui-selection)!important;border-color:#686b7e!important;color:var(--text)!important}
+html[data-ui-style="softgray"] :is(.btn-primary,.control-main){background:linear-gradient(145deg,#a5abc9,#858aa3)!important;border-color:#a5abc9!important;color:#171923!important}
+html[data-ui-style="softgray"] .control-main{border-radius:50%!important}
+html[data-ui-style="softgray"] .player-box{background:#101115!important;border-color:var(--edge)!important;border-radius:15px!important}
+html[data-ui-style="softgray"] :is(.filter-box,.empty-icon){background:#18191e!important;border-color:var(--edge)!important;color:var(--text)!important;border-radius:10px!important}
+html[data-ui-style="softgray"] :is(.folder-header,.nav.active span,.quick-btn>span){color:#a5abc9!important}
+html[data-ui-style="softgray"] :is(.channel-text small,.playing-info small,.panel-header p){color:var(--muted)!important}
+.ui-style-option[data-style-card="softgray"] .ui-style-mock{background:#18191e!important;border-color:#383943!important;color:#a5abc9!important}
+.ui-style-option[data-style-card="softgray"] .ui-style-mock :is(i,b,em){background:#3c3e4c!important;border-color:#a5abc9!important}
