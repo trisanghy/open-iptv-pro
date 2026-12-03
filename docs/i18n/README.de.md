@@ -7,7 +7,7 @@
 [**🇧🇷 Português**](README.pt.md)　·　[**🇹🇭 ไทย**](README.th.md)　·　[**🇮🇩 Bahasa Indonesia**](README.id.md)　·　[**🇷🇺 Русский**](README.ru.md)
 
 
-> International quick-start summary. The Vietnamese README is the complete technical reference; check current GitHub Releases for exact versions and capabilities.
+> Diese Anleitung hilft Ihnen beim Einstieg. Ausführliche technische Informationen finden Sie in der vietnamesischen README; aktuelle Versionen und verfügbare Funktionen stehen unter GitHub Releases.
 
 > **Mobile-Beta (Android/iOS):** Die Capacitor-Ausgabe wird unabhängig von Electron und Rust/Tauri Desktop entwickelt und bietet nicht denselben Funktionsumfang. Die Android-APK ist zum Testen mit einem Debug-Schlüssel signiert. Die iOS-IPA ist unsigniert und benötigt gültige Apple-Zertifikate und Provisioning.
 
@@ -44,7 +44,7 @@ powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest 
 
 ## Überblick
 
-Open IPTV Pro ist ein privat entwickelter Open-Source-IPTV-Player und Playlist-Manager für Web, Windows und macOS. M3U-Listen und EPG-Daten müssen Benutzer selbst mit entsprechenden Nutzungsrechten bereitstellen. Sender oder Abonnements sind nicht enthalten.
+Mit Open IPTV Pro können Sie Ihre M3U-Wiedergabelisten organisieren und Ihre Sender im Browser, unter Windows oder macOS ansehen. Der IPTV-Player ist ein persönliches Open-Source-Projekt. Fügen Sie nur M3U- und EPG-Quellen hinzu, die Sie nutzen dürfen. Sender und Abonnements sind nicht enthalten.
 
 Open IPTV Pro bietet getrennte Ausgaben für Web, Windows/macOS und Android/iOS. Sender oder Abonnements sind nicht enthalten.
 
