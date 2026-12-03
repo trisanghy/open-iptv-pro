@@ -42,6 +42,23 @@ if settings.exists() and (evidence/'source-sha.txt').exists() and (evidence/'sou
     images.append({'path':rel,'sha256':digest(settings),'caption':f'Cài đặt · WKWebView snapshot · macOS Apple Silicon CI · {sha[:12]}'})
 build=os.environ.get('BUILD_RESULT','unknown');publish=os.environ.get('PUBLISH_RESULT','unknown')
 row={'kind':'build','version':'CI '+run,'date':when,'sha':sha,'title':'Build native và bằng chứng giao diện','status':f'Build {build} · công bố {publish}','changes':['Bản ghi bất biến theo workflow run và attempt.'],'tests':[f'Native job: {build}; bước công bố: {publish}.'],'gaps':['Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.'],'images':images,'imageNote':note,'ci':f'https://github.com/trisanghy/open-iptv-pro/actions/runs/{run}'}
+# Preserve actual feature smoke results and screenshots even when tests fail.
+if (evidence/'source-sha.txt').exists() and (evidence/'source-sha.txt').read_text().strip()==sha:
+    smoke=evidence/'functional-smoke.json'
+    if smoke.is_file():
+        report=json.loads(smoke.read_text())
+        rel=f'screenshots/{key}/functional-smoke.json'
+        archive(smoke,rel)
+        row['functionalSmoke']=base+rel
+        row['tests'].extend(f"{t.get('test','unknown')}: {'PASS' if t.get('pass') is True else 'FAIL'}" for t in report.get('tests',[]))
+        if report.get('passed') is not True:
+            row['gaps'].append('Kiểm thử Discovery/Timeshift native chưa đạt; xem functional-smoke.json.')
+        for filename,caption in [('discovery-real.png','Smart Discovery'),('timeshift-real.png','Timeshift')]:
+            extra=evidence/filename
+            if extra.is_file() and extra.read_bytes()[:8]==bytes.fromhex('89504e470d0a1a0a'):
+                rel=f'screenshots/{key}/{filename}'
+                archive(extra,rel)
+                images.append({'path':rel,'sha256':digest(extra),'caption':f'{caption} · WKWebView snapshot · macOS CI · {sha[:12]} (kết quả trong smoke log)'})
 if build=='success':
     files=Path('swift-versioned-dmg')
     def one(name):

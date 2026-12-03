@@ -167,6 +167,91 @@ struct HybridRendererView: NSViewRepresentable {
                 }
             }
         }
+        // Disposable native CI only. Exercise the original renderer's actual IPC, not a mock.
+        private func runCIFunctionalSmoke(_ view: WKWebView, folder: URL, fixture: String) async {
+            let start = folder.appendingPathComponent("smoke-start")
+            for _ in 0..<45 {
+                if FileManager.default.fileExists(atPath:start.path) { break }
+                try? await Task.sleep(nanoseconds:1_000_000_000)
+            }
+            guard FileManager.default.fileExists(atPath:start.path) else { return }
+            var rows: [[String:Any]] = []
+            func check(_ name: String, _ script: String, arguments: [String:Any] = [:]) async -> Bool {
+                do {
+                    let result = try await view.callAsyncJavaScript(script, arguments:arguments, in:nil, contentWorld:.page)
+                    guard let value = result as? [String:Any] else { throw error("Invalid smoke result") }
+                    let ok = value["pass"] as? Bool == true
+                    rows.append(["test":name,"pass":ok,"detail":value])
+                    return ok
+                } catch {
+                    rows.append(["test":name,"pass":false,"error":error.localizedDescription])
+                    return false
+                }
+            }
+            _ = await check("Smart Discovery: native catalog and preview", """
+                window.IPTVState.setPage('sources');
+                const api=window.streamleaf;
+                const countries=await api.smartCountries();
+                const categories=await api.smartCatalogOptions('category');
+                const p=await api.smartLoad({kind:'country',code:'VN'});
+                const valid=Array.isArray(countries)&&countries.some(x=>x.code.toLowerCase()==='vn')
+                  &&Array.isArray(categories)&&categories.length>0&&p.code==='VN'&&p.channels>0
+                  &&p.content.trimStart().startsWith('#EXTM3U');
+                document.getElementById('smartDiscoverySection')?.scrollIntoView({block:'start'});
+                return {pass:valid,countries:countries.length,categories:categories.length,channels:p.channels,
+                  provider:p.provider,sourcePage:document.getElementById('page-sources').classList.contains('active-page')};
+                """)
+            await snapshot(view,path:folder.appendingPathComponent("discovery-real.png").path)
+            _ = await check("Timeshift: failed start clears state", """
+                const api=window.streamleaf; await api.stopTimeshift();
+                let rejected=false;try{await api.startTimeshift('file:///invalid-ci-source',1);}catch(e){rejected=true;}
+                const s=await api.timeshiftStatus();
+                return {pass:rejected&&!s.active&&!s.id&&typeof s.error==='string'&&s.error.length>0,
+                  rejected,active:s.active,error:s.error||''};
+                """)
+            _ = await check("Timeshift: real FFmpeg relay and HLS segments", """
+                const api=window.streamleaf;
+                try {
+                  const out=await api.startTimeshift(fixture,1);
+                  const status=await api.timeshiftStatus();
+                  const response=await fetch(out.url,{cache:'no-store'});
+                  const manifest=await response.text();
+                  const segment=manifest.split(/\\r?\\n/).find(x=>x&&!x.startsWith('#'));
+                  let bytes=0;
+                  if(segment){const r=await fetch(new URL(segment,out.url),{cache:'no-store'});if(r.ok)bytes=(await r.arrayBuffer()).byteLength;}
+                  return {pass:status.active&&status.id===out.id&&status.minutes===1&&response.ok&&manifest.includes('#EXTINF:')&&bytes>0,
+                    active:status.active,minutes:status.minutes,bytes};
+                } finally {await api.stopTimeshift();}
+                """,arguments:["fixture":fixture])
+            let uiOK = await check("Timeshift: original renderer button and LIVE return", """
+                const ctx=window.IPTVState,api=window.streamleaf;
+                const until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end){if(await fn())return true;await new Promise(r=>setTimeout(r,250));}return false;};
+                ctx.importSource('CI synthetic video','CI fixture','#EXTM3U\\n#EXTINF:-1,CI synthetic video\\n'+fixture,'url');
+                const channel=ctx.getChannels().find(x=>x.url===fixture);
+                if(!channel)return {pass:false,stage:'import'};
+                ctx.setPage('tv');await ctx.playChannel(channel.id);
+                const v=document.getElementById('video');
+                const originalReady=await until(()=>v.readyState>=2&&!v.paused,12000);
+                const toggle=document.getElementById('bufferToggle');toggle.scrollIntoView({block:'center'});toggle.click();
+                const entered=await until(()=>ctx.getPlayMode()==='timeshift'&&!toggle.disabled,35000);
+                const bufferedReady=entered&&await until(()=>v.readyState>=2&&!v.paused,12000);
+                const s=await api.timeshiftStatus();
+                return {pass:originalReady&&entered&&bufferedReady&&s.active,originalReady,entered,bufferedReady,active:s.active,mode:ctx.getPlayMode()};
+                """,arguments:["fixture":fixture])
+            await snapshot(view,path:folder.appendingPathComponent("timeshift-real.png").path)
+            _ = await check("Timeshift: LIVE button stops relay", """
+                const ctx=window.IPTVState,api=window.streamleaf;
+                document.getElementById('bufferLive').click();
+                for(let i=0;i<40;i++){const s=await api.timeshiftStatus();if(!s.active&&ctx.getPlayMode()==='live')return {pass:true,active:false,mode:'live'};await new Promise(r=>setTimeout(r,250));}
+                const s=await api.timeshiftStatus();return {pass:false,active:s.active,mode:ctx.getPlayMode()};
+                """)
+            _ = try? await view.evaluateJavaScript("window.IPTVState.stopPlayer();")
+            _ = try? await invoke("timeshift:stop",[])
+            let report: [String:Any] = ["schema":1,"tests":rows,"passed":rows.count == 5 && rows.allSatisfy { $0["pass"] as? Bool == true },"timeshiftUIReady":uiOK]
+            if let data = try? JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys]) {
+                try? data.write(to:folder.appendingPathComponent("functional-smoke.json"),options:.atomic)
+            }
+        }
         private func invoke(_ op: String, _ args: [Any]) async throws -> Any {
             switch op {
             case "swift:rendererReady":
@@ -188,6 +273,10 @@ struct HybridRendererView: NSViewRepresentable {
                         _ = try? await view.evaluateJavaScript("window.IPTVState.setPage('tv')")
                     }
                     try Data("ready".utf8).write(to: URL(fileURLWithPath: dest), options: .atomic)
+                    if let folder = ProcessInfo.processInfo.environment["SWIFT_CI_SMOKE_DIR"],
+                       let fixture = ProcessInfo.processInfo.environment["SWIFT_CI_HLS_FIXTURE"], let view {
+                        await runCIFunctionalSmoke(view,folder:URL(fileURLWithPath:folder),fixture:fixture)
+                    }
                 }
                 return true
             case "app:capabilities":

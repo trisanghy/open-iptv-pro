@@ -117,3 +117,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## Hybrid catalog bridge and Timeshift state correction (source; native QA pending)
 - Connect existing Smart Discovery catalog selection and playlist preview to the bundled renderer via `smart:countries`, `smart:catalog-options`, `smart:country`, `smart:load`. Bounded HTTPS transport; no automatic source import. Extend two existing core tests (79 cases total). Fix stale Timeshift ID after failed startup and report elapsed time/error. Full proxy, discovery link checks, repository discovery, AI, native CI, actual screenshots and E2E verification remain pending.
+
+## Native feature smoke gate (QA increment)
+- CI now invokes real renderer IPC for catalog/preview, rejected Timeshift startup, FFmpeg relay HLS manifest/segment bytes, renderer Timeshift toggle and LIVE return on a generated loopback video. Archives independent pass/fail JSON plus Discovery and Timeshift screenshots; does not count core test repeats as E2E. Actual runner results pending. Catalog verification does not exercise every Discovery button or import third-party channels.
