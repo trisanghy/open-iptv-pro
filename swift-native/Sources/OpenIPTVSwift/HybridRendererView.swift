@@ -252,9 +252,19 @@ struct HybridRendererView: NSViewRepresentable {
                 for(let i=0;i<40;i++){const s=await api.timeshiftStatus();if(!s.active&&ctx.getPlayMode()==='live')return {pass:true,active:false,mode:'live'};await new Promise(r=>setTimeout(r,250));}
                 const s=await api.timeshiftStatus();return {pass:false,active:s.active,mode:ctx.getPlayMode()};
                 """)
+            _ = await check("PiP: actual WebKit mode on playing video", """
+                const video=document.getElementById('video'),control=window.OpenIPTVAutoPiP;
+                for(let i=0;i<40&&video.readyState<2;i++)await new Promise(r=>setTimeout(r,250));
+                const ready=video.readyState>=2&&!video.paused;
+                const supported=typeof video.webkitSupportsPresentationMode==='function'&&video.webkitSupportsPresentationMode('picture-in-picture');
+                const entered=ready&&await control.manual();
+                const inPiP=control.inPiP();
+                if(inPiP)await control.manual();
+                return {pass:entered&&inPiP&&!control.inPiP(),ready,supported,standardEnabled:!!document.pictureInPictureEnabled,entered,inPiP};
+                """)
             _ = try? await view.evaluateJavaScript("window.IPTVState.stopPlayer();")
             _ = try? await invoke("timeshift:stop",[])
-            let report: [String:Any] = ["schema":1,"tests":rows,"passed":rows.count == 6 && rows.allSatisfy { $0["pass"] as? Bool == true },"timeshiftUIReady":uiOK]
+            let report: [String:Any] = ["schema":1,"tests":rows,"passed":rows.count == 7 && rows.allSatisfy { $0["pass"] as? Bool == true },"timeshiftUIReady":uiOK]
             if let data = try? JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys]) {
                 try? data.write(to:folder.appendingPathComponent("functional-smoke.json"),options:.atomic)
             }

@@ -70,3 +70,5 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 ## Hybrid catalog bridge and Timeshift state correction (source)
 - Rust df0ff54191276143bf55eb0244bd670f6a22b3ac src-tauri/src/smart.rs `countries`, `catalog_options`, `load`, bridge.rs and renderer/tauri-bridge.js → SmartCatalog.swift and HybridRendererView.swift. Wire four catalog IPC commands via existing bounded DNS-pinned HTTPS transport. Extend core cases 49–50 for renderer response keys and validation. No automatic import. `smart:check`, repository discovery and live network QA remain pending.
 - Rust recordings.rs `timeshift_status` → HybridRendererView.swift. Clear failed session ID, retain error, expose elapsed time and non-active state; overlapping sessions retain generation guard. Native integration and GUI QA pending.
+
+- Rust df0ff54191276143bf55eb0244bd670f6a22b3ac renderer/features.js `pictureInPicture`, renderer/auto-pip-v42363.js `enter`, `nativeExit` → Swift-only scripts/swift-pip-adapter.js + patch-swift-pip.py; original renderer copied then narrowly adapted, same video element. Native smoke and JS regression tests added.

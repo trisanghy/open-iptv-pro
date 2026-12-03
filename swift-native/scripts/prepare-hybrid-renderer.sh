@@ -31,6 +31,9 @@ html, n = re.subn(r'<small>RUST LAB <span class="version">[^<]*</span></small>',
 assert n == 1, "Rust renderer sidebar identity contract changed"
 path.write_text(html, encoding="utf-8")
 PY
+node "$ROOT/swift-native/scripts/test-swift-pip.cjs"
+cp "$ROOT/swift-native/scripts/swift-pip-adapter.js" "$DEST/swift-pip-adapter.js"
+python3 "$ROOT/swift-native/scripts/patch-swift-pip.py" "$DEST"
 printf '%s\n' "$SHA" > "$DEST/source-sha.txt"
 cp src-tauri/resources/ffmpeg "$(dirname "$DEST")/ffmpeg"
 chmod +x "$(dirname "$DEST")/ffmpeg"

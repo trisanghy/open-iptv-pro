@@ -123,3 +123,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.20.1 — Swift bundle identity correction
 - Fix visible stale Rust Lab title and sidebar version from pinned renderer/index.html using a narrowly scoped build-time identity adapter on the Swift copy only. Bundle plist, sidebar and native capabilities now use the same Swift version. Add native smoke assertion for visible label, title and reported version; CI pending. No changes to the Rust branch or renderer behavior.
+
+## Swift WebKit PiP correction
+- Shared Swift-only adapter for original manual/auto PiP controller, prioritizes supported WebKit presentation mode, falls back to standard API, verifies actual mode transition and exit. Nine isolated JS regression assertions passed in this implementation session; native PiP smoke added, macOS result pending. No second decoder, no private WebKit API; no guarantee for unsupported streams or OS-level PiP restrictions.
