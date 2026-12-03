@@ -7,7 +7,7 @@
 [**🇧🇷 Português**](README.pt.md)　·　[**🇹🇭 ไทย**](README.th.md)　·　**🇮🇩 Bahasa Indonesia**　·　[**🇷🇺 Русский**](README.ru.md)
 
 
-> International quick-start summary. The Vietnamese README is the complete technical reference; check current GitHub Releases for exact versions and capabilities.
+> Panduan ini membantu Anda memulai. Lihat README berbahasa Vietnam untuk informasi teknis lengkap dan GitHub Releases untuk mengetahui versi serta fitur yang tersedia.
 
 > **Mobile Beta (Android/iOS):** edisi Capacitor dikembangkan secara terpisah dari Electron dan Rust/Tauri Desktop sehingga fiturnya tidak sama. APK Android bertanda tangan debug hanya untuk pengujian. IPA iOS belum ditandatangani dan memerlukan sertifikat serta provisioning Apple yang sah agar dapat dipasang.
 
@@ -44,7 +44,7 @@ powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest 
 
 ## Ringkasan
 
-Open IPTV Pro adalah pemutar IPTV dan pengelola playlist M3U sumber terbuka untuk Web, Windows, dan macOS. Ini proyek pribadi; pengguna menyediakan sumber M3U/EPG yang memiliki hak akses. Aplikasi tidak menyediakan kanal atau langganan.
+Open IPTV Pro adalah proyek pribadi sumber terbuka yang membantu Anda mengatur playlist M3U dan menonton kanal melalui browser, Windows, atau macOS. Tambahkan sendiri sumber M3U dan EPG yang boleh Anda gunakan. Aplikasi ini tidak menyertakan kanal atau langganan.
 
 Open IPTV Pro memiliki edisi terpisah untuk Web, Windows/macOS, serta Android/iOS dan tidak menyertakan kanal atau langganan.
 
