@@ -1,3 +1,11 @@
+# Open IPTV Pro — Swift Lab
+
+Swift Lab là phiên bản macOS thử nghiệm đang được phát triển bằng Swift, với mục tiêu chuyển các tính năng hiện có từ Rust/Tauri. Để xem hướng dẫn cài đặt, phạm vi hỗ trợ và cách xây dựng ứng dụng, hãy đọc [tài liệu Swift Lab](swift-native/README.md). Bạn có thể theo dõi từng phiên bản tại [nhật ký phát triển Swift Lab](https://trisanghy.github.io/swift/).
+
+Các ghi chú Rust Lab bên dưới được giữ lại từ nhánh mã nguồn gốc để tiện tra cứu lịch sử. Chúng không phải danh sách tính năng đã được chuyển sang Swift.
+
+---
+
 ## Rust Lab v23.8.89 — Ẩn toàn bộ CMD/PowerShell khi chạy công cụ nội bộ
 
 Khắc phục hàng loạt cửa sổ CMD xuất hiện khi xử lý Whisper, Python, Piper, FFmpeg, ghi hình, kiểm tra kênh và benchmark trên Windows. Tất cả các tiến trình nội bộ dùng `CREATE_NO_WINDOW` qua module Rust chung, vẫn giữ tiến độ cài đặt và stderr trong ứng dụng. Thêm kiểm thử quét toàn bộ Rust Lab để ngăn mở cửa sổ console trong bản mới. [Ghi chú phát hành](RELEASE_NOTES_RUST_LAB_V23_8_89.md).
