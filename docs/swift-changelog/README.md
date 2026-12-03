@@ -4,6 +4,42 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 47060530052 — Build native và bằng chứng giao diện
+
+2026-12-03T07:48:35.481184+00:00 · **Build success · công bố skipped**
+
+[Commit d280fcf2](https://github.com/trisanghy/open-iptv-pro/commit/d280fcf2e23e7b0cf6e82383f2d79b448b5775dd) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/47060530052) · [DMG](https://raw.githubusercontent.com/trisanghy/open-iptv-pro/experiment/swift-native-macos/docs/swift-changelog/artifacts/47060530052-1/OpenIPTVPro-SwiftLab-mac-arm64.dmg)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: success; bước công bố: skipped.
+- Swift bundle identity: sidebar and title: PASS
+- Smart Discovery: native catalog and preview: PASS
+- Timeshift: failed start clears state: PASS
+- Timeshift: real FFmpeg relay and HLS segments: PASS
+- Timeshift: original renderer button and LIVE return: PASS
+- Timeshift: LIVE button stops relay: PASS
+- PiP: actual WebKit mode on playing video: FAIL
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+- Kiểm thử Discovery/Timeshift native chưa đạt; xem functional-smoke.json.
+
+![Cửa sổ chính · WindowServer · macOS Apple Silicon CI · d280fcf2e23e · 2026-12-03T07:48:06Z](screenshots/47060530052-1/home-real.png)
+
+![Cài đặt · WKWebView snapshot · macOS Apple Silicon CI · d280fcf2e23e](screenshots/47060530052-1/settings-real.png)
+
+![Smart Discovery · WKWebView snapshot · macOS CI · d280fcf2e23e (kết quả trong smoke log)](screenshots/47060530052-1/discovery-real.png)
+
+![Timeshift · WKWebView snapshot · macOS CI · d280fcf2e23e (kết quả trong smoke log)](screenshots/47060530052-1/timeshift-real.png)
+
+*Đã chụp giao diện thật đúng revision bằng WindowServer; chưa kiểm chứng từng chức năng.*
+
 ## CI 47052424196 — Build native và bằng chứng giao diện
 
 2026-12-03T06:49:37.868900+00:00 · **Build success · công bố skipped**
