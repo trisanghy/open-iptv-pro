@@ -16,7 +16,7 @@
 <link rel="help" href="https://trisanghy.github.io/open-iptv-pro/huong-dan.html"/>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Open IPTV Pro Web Online","url":"https://trisanghy.github.io/open-iptv-pro/","description":"Trình phát IPTV/M3U mã nguồn mở. Người dùng tự nhập danh sách phát mà mình có quyền sử dụng.","applicationCategory":"MultimediaApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"https://github.com/trisanghy/open-iptv-pro","inLanguage":"vi"}</script><link rel="icon" type="image/png" sizes="any" href="assets/icon.png?v=20261116a"/><link rel="apple-touch-icon" href="assets/icon.png?v=20261116a"/>
 <!-- Discover critical assets before the parser-blocking theme bootstrap. -->
-<link rel="preload" as="script" href="theme-boot.js?v=responsive-desktop-20261118j" fetchpriority="high"/>
+<link rel="preload" as="script" href="theme-boot.js?v=soft-ui-20261203a" fetchpriority="high"/>
 <link rel="preload" as="script" href="web-desktop-viewport-fix.js?v=desktop-phone-rollback-20261120b" fetchpriority="high"/>
 <link rel="preload" as="script" href="app.js?v=logo-background-20261130at" fetchpriority="high"/>
 <link rel="preload" as="script" href="resume-last.js?v=bundled-start-20261130ae" fetchpriority="high"/>
@@ -37,7 +37,7 @@
 <script defer src="web-native-complete.js?v=native-full-20261119a"></script>
 <script defer src="i18n.js?v=7c74e0bd1745ed37"></script>
 <script defer src="web-start-tools-20261130ae.js"></script>
-<script defer src="web-start-ui-20261130ae.js"></script>
+<script defer src="web-start-ui-20261130ae.js?v=soft-ui-20261203a"></script>
 <script defer src="supabase-sdk.js"></script>
 <script defer src="cloud-core.js?v=exclude-images-20261120b"></script>
 <script defer src="web-only.js"></script>
@@ -111,7 +111,7 @@ html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
  transform:none!important;clip-path:none!important;
 }
 </style>
-</head>
+<link rel="stylesheet" href="soft-ui.css?v=20261203a"/><script defer src="soft-ui.js?v=20261203a"></script></head>
 <body>
 <div class="app-shell" id="appShell">
  <aside class="sidebar" id="appSidebar">
@@ -366,6 +366,7 @@ html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
        <label class="ui-style-option" data-style-card="broadcast"><input type="radio" name="uiStyle" value="broadcast"><span class="ui-style-mock" aria-hidden="true"><i></i><b></b><em></em></span><span class="ui-style-title">Broadcast Studio</span><small>Trung tâm phát sóng · tối xanh lá</small></label>
        <label class="ui-style-option" data-style-card="bento"><input type="radio" name="uiStyle" value="bento"><span class="ui-style-mock" aria-hidden="true"><i></i><b></b><em></em></span><span class="ui-style-title">Bento Dashboard</span><small>Bảng điều khiển sáng · thẻ tiện ích</small></label>
        <label class="ui-style-option" data-style-card="swiss"><input type="radio" name="uiStyle" value="swiss"><span class="ui-style-mock" aria-hidden="true"><i></i><b></b><em></em></span><span class="ui-style-title">Swiss Editorial</span><small>Kiểu tạp chí · nét đỏ, lưới phẳng</small></label>
+<label class="ui-style-option" data-style-card="softgray"><input type="radio" name="uiStyle" value="softgray"><span class="ui-style-mock" aria-hidden="true"><i></i><b></b><em></em></span><span class="ui-style-title">Soft Gray</span><small>Open Media Player · Soft UI</small></label>
       </fieldset>
       <div class="ui-density-settings" id="uiDensitySettings" role="group" aria-label="Mật độ giao diện">
        <div><strong>Mật độ hiển thị</strong><small>Compact hiển thị nhiều kênh hơn; Comfort dễ nhìn và bấm hơn</small></div>
