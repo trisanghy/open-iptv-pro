@@ -1,12 +1,12 @@
 /* Generated startup bundle; original source files remain authoritative. */
-/* settings-ui.js e572571dadb50dcb23fad87787face024b840954 */
+/* settings-ui.js 2e048e9389391097955929c73c787775970147a0 */
 try { (function(){
 'use strict';
 // Compact configuration UX; preserves existing input nodes and event listeners.
 (() => {
  const page=document.querySelector('#page-settings'), grid=page?.querySelector('.settings-grid');
  if(!grid)return;
- const titles={uiStyleSettings:'11 phong cách đồng bộ · Compact / Comfort',backupSettings:'Sao lưu, Khôi phục và ảnh Snapshot',languageSettings:'Ngôn ngữ hiển thị',appearanceSettings:'Sáng / Tối / AMOLED · Color Wheel',freezeMonitorSettings:'Giám sát khung hình và link dự phòng',defaultBufferSettings:'Tua lại khi đổi kênh',epgSettingsCard:'Nguồn EPG và tự cập nhật',fullFeatureTools:'Cấu hình kiểm tra, Snapshot và thời gian tua'};
+ const titles={uiStyleSettings:'12 phong cách đồng bộ · Compact / Comfort',backupSettings:'Sao lưu, Khôi phục và ảnh Snapshot',languageSettings:'Ngôn ngữ hiển thị',appearanceSettings:'Sáng / Tối / AMOLED · Color Wheel',freezeMonitorSettings:'Giám sát khung hình và link dự phòng',defaultBufferSettings:'Tua lại khi đổi kênh',epgSettingsCard:'Nguồn EPG và tự cập nhật',fullFeatureTools:'Cấu hình kiểm tra, Snapshot và thời gian tua'};
  const sections=[];
  for(const card of Array.from(grid.children)){
   if(!card.matches('article.settings-card'))continue;
@@ -43,7 +43,7 @@ try { (function(){
 
 }).call(window); } catch(error) { if(typeof window.reportError==='function')window.reportError(error);else setTimeout(()=>{throw error;},0); }
 
-/* ui-style.js 896a829e18a820a9c4aa8f47fdcee62f6019cd8f */
+/* ui-style.js ace1e406810e3da44505843c0f5a1e7d60061346 */
 try { (function(){
 'use strict';
 // UI-only style switching. Does not touch playback state or settings belonging to features.js.
