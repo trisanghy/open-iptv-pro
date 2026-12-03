@@ -4,6 +4,27 @@
 
 Mỗi bản ghi giữ nguyên revision. Build thành công không đồng nghĩa tương đương Rust 100%. Thiếu ảnh = chưa xác minh GUI.
 
+## CI 47059988867 — Build native và bằng chứng giao diện
+
+2026-12-03T07:50:12.227961+00:00 · **Build failure · công bố skipped · thiếu bằng chứng**
+
+[Commit f0f2b474](https://github.com/trisanghy/open-iptv-pro/commit/f0f2b474a22960fc9b822393f36362adf81aca8b) · [CI](https://github.com/trisanghy/open-iptv-pro/actions/runs/47059988867)
+
+**Thay đổi**
+
+- Bản ghi bất biến theo workflow run và attempt.
+
+**Kiểm thử**
+
+- Native job: failure; bước công bố: skipped.
+
+**Còn thiếu**
+
+- Ảnh cửa sổ chính không thay thế QA từng chức năng hoặc kiểm thử trên máy người dùng.
+- Không đánh dấu vòng hoàn tất nếu thiếu ảnh thật hoặc DMG đúng commit.
+
+*Không có ảnh đúng revision: build thất bại hoặc chưa có GUI trên runner.*
+
 ## CI 47060530052 — Build native và bằng chứng giao diện
 
 2026-12-03T07:48:35.481184+00:00 · **Build success · công bố skipped**
