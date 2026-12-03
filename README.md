@@ -7,10 +7,10 @@
 **Chưa có bộ cài Stable độc lập** trên GitHub Releases. IPTV Studio 5.2 và Lite hiện chạy từ mã nguồn Python; chưa đáp ứng yêu cầu cài một lệnh không cần runtime bổ sung. Không dùng script cài Open IPTV Pro cho Studio. Xem [hướng dẫn chạy mã nguồn](https://github.com/trisanghy/open-iptv-pro/blob/iptv-studio/README.md#bắt-đầu-nhanh) và [Releases](https://github.com/trisanghy/open-iptv-pro/releases). Khi có bộ cài tự chứa được kiểm thử, hướng dẫn cài đặt sẽ được cập nhật.
 
 
-Công cụ **quản lý, hợp nhất và kiểm tra playlist IPTV M3U**, gồm hai phiên bản:
+Nếu bạn quản lý nhiều nguồn IPTV và thường xuyên phải kiểm tra đường dẫn phát, IPTV Studio giúp bạn gộp danh sách M3U, phát hiện lỗi và xuất lại playlist. Bạn có thể chọn một trong hai phiên bản:
 
-- **Studio (GUI)**: giao diện web chạy tại máy của bạn, thêm/sửa nguồn M3U, kiểm tra kênh nhiều vòng, xuất file và chủ động cập nhật GitHub Gist.
-- **Studio Lite (chạy nền)**: không mở giao diện web; kiểm tra và cập nhật theo lịch của macOS / Windows / Linux, ghi nhật ký, không hiện CMD khi chạy theo lịch trên Windows.
+- **Studio (GUI)**: sử dụng giao diện web ngay trên máy tính để thêm hoặc sửa nguồn M3U, kiểm tra kênh qua nhiều vòng, xuất tệp và cập nhật GitHub Gist khi cần.
+- **Studio Lite (chạy nền)**: phù hợp nếu bạn muốn kiểm tra và cập nhật playlist theo lịch mà không cần mở giao diện web. Lite hỗ trợ macOS, Windows và Linux, lưu nhật ký và không hiện cửa sổ CMD khi chạy theo lịch trên Windows.
 
 **Mô tả repository:** Mã nguồn Python đa nền tảng cho công cụ gộp M3U, kiểm tra HLS/media, phân nhóm kênh lỗi, xuất `iptv.m3u` và cập nhật Gist tùy chọn.
 
@@ -32,7 +32,7 @@ Công cụ **quản lý, hợp nhất và kiểm tra playlist IPTV M3U**, gồm 
 
 **Thứ tự nhóm mặc định:** `01 - VTV NGUỒN 1` → `02 - VTV NGUỒN 3` → `03 - LIVE EVENTS 🔴 | Kiểm tra: DD/MM/YYYY HH:mm` → các nhóm khác → `99 - KÊNH LỖI`.
 
-Phân loại: `OK` có bằng chứng nội dung media phù hợp; `FAIL` là lỗi rõ ràng; `UNKNOWN` được giữ ở nhóm cũ vì có thể do DRM, chặn vùng, yêu cầu cookie, giới hạn mạng hoặc timeout. **Kiểm tra tự động không bảo đảm 100% khả năng xem trên mọi thiết bị**.
+Khi đọc báo cáo, `OK` nghĩa là đã tìm thấy nội dung đa phương tiện phù hợp, còn `FAIL` là lỗi được xác định rõ. Những kênh `UNKNOWN` vẫn nằm trong nhóm ban đầu vì công cụ chưa thể kết luận, chẳng hạn do DRM, giới hạn khu vực, yêu cầu cookie, giới hạn mạng hoặc hết thời gian chờ. **Kiểm tra tự động không bảo đảm 100% khả năng xem trên mọi thiết bị**.
 
 ## Bắt đầu nhanh
 
