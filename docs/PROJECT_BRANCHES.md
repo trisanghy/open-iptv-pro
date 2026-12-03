@@ -8,6 +8,6 @@
 - `tizen-wgt-installer`: Samsung TV native WGT; không thay nhánh module TizenBrew khác.
 - `iptv-studio`: IPTV Studio GUI và Lite.
 
-Tizen và Studio không còn phát triển trong repository riêng. Tizen source và lịch sử nhánh hiện có được giữ nguyên. Studio nhập 64 tệp khớp SHA và mode; lịch sử commit gốc lưu ở repo cũ. [Studio migration](https://github.com/trisanghy/open-iptv-pro/blob/iptv-studio/MIGRATION.md).
+Tizen và Studio hiện được phát triển chung trong Open IPTV Pro. Mã nguồn Tizen và lịch sử các nhánh được giữ nguyên. Khi chuyển Studio, 64 tệp đã được đối chiếu SHA và quyền tệp; lịch sử commit ban đầu vẫn có thể tra cứu tại repository cũ. [Studio migration](https://github.com/trisanghy/open-iptv-pro/blob/iptv-studio/MIGRATION.md).
 
-Không xóa repo cũ bằng công cụ không hỗ trợ. Giữ các trang chỉ dẫn cũ để người dùng tìm đúng nguồn. Stable Desktop vẫn lấy từ [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest). WGT chưa ký không được phát hành Stable; Studio cần runtime đóng gói trước khi phát hành cho người dùng cuối.
+Các repository cũ được giữ lại cùng trang hướng dẫn chuyển sang dự án mới, giúp người dùng tìm đúng mã nguồn. Bạn có thể tải Desktop Stable từ [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest). Bộ cài WGT chưa ký chưa được phát hành Stable. IPTV Studio cũng cần đóng gói môi trường chạy trước khi có bộ cài dành cho người dùng cuối.
