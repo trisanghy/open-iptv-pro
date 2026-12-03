@@ -1,4 +1,4 @@
-name: Rust Lab - immutable tags and automatic desktop releases
+name: Rust Lab - commit-scoped desktop build artifacts
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: rust-lab-release-${{ github.sha }}
@@ -15,24 +15,19 @@ concurrency:
 
 jobs:
   tag:
-    name: Freeze experimental version
+    name: Identify experimental build without modifying immutable tags
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.freeze.outputs.publish }}
-      tag_name: ${{ steps.freeze.outputs.tag }}
       release_number: ${{ steps.freeze.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Create immutable Rust Lab tag (never force update)
+      - name: Use unique commit identity for preview artifacts
         id: freeze
         shell: bash
-        run: bash scripts/tag-rust-lab-release.sh
+        run: |
+          set -euo pipefail
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "release=preview-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
 
   ffmpeg-arm64:
     name: Build Apple Silicon FFmpeg resource
@@ -209,99 +204,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  release:
-    name: Publish Rust Lab prerelease without changing Electron Latest
-    needs: [tag, windows]
-    if: false # Branch build artifacts only; main Stable release policy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Confirm immutable tag points to this commit
-        shell: bash
-        env:
-          TAG: ${{ needs.tag.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          git fetch --tags --force
-          test "$(git rev-parse "refs/tags/${TAG}^{commit}")" = "$GITHUB_SHA"
-      - uses: actions/download-artifact@v4
-        with:
-          name: rustlab-windows
-          path: dist
-      - name: Download the exactly tagged source ZIP and checksums
-        shell: bash
-        env:
-          TAG: ${{ needs.tag.outputs.tag_name }}
-          RELEASE_NO: ${{ needs.tag.outputs.release_number }}
-        run: |
-          set -euo pipefail
-          curl --fail --location --retry 3 \
-            "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${TAG}.zip" \
-            --output "dist/OpenIPTVPro-RustLab-v${RELEASE_NO}-Source.zip"
-          (cd dist && sha256sum ./*.exe ./*.zip > SHA256SUMS.txt)
-      - name: Prepare release notes matching the immutable version
-        shell: bash
-        env:
-          RELEASE_NO: ${{ needs.tag.outputs.release_number }}
-        run: |
-          set -euo pipefail
-          notes="RELEASE_NOTES_RUST_LAB_V${RELEASE_NO//./_}.md"
-          test -f "$notes" || { echo "::error::Missing release notes: $notes"; exit 1; }
-          cp "$notes" dist/RELEASE_NOTES_CURRENT.md
-      - name: Check whether this version already has a release
-        id: check
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.tag.outputs.tag_name }}
-        run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo 'exists=true' >> "$GITHUB_OUTPUT"
-            echo "Release $TAG already exists. Won't replace its assets."
-          else
-            echo 'exists=false' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Publish all verified desktop assets
-        if: steps.check.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.tag.outputs.tag_name }}
-          name: Open IPTV Pro Rust Lab v${{ needs.tag.outputs.release_number }} — Windows x64 + macOS (when ready)
-          body_path: dist/RELEASE_NOTES_CURRENT.md
-          prerelease: true
-          make_latest: false
-          fail_on_unmatched_files: true
-          overwrite_files: false
-          files: |
-            dist/*Setup*.exe
-            dist/*Portable*.zip
-            dist/*Source.zip
-            dist/SHA256SUMS.txt
-  release-macos:
-    name: Attach verified macOS Universal DMG to the Rust Lab prerelease
-    needs: [tag, macos, release]
-    if: false # Branch build artifacts only; main Stable release policy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: rustlab-macos
-          path: dist
-      - name: Verify macOS artifact and checksum
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd dist
-          compgen -G '*.dmg' >/dev/null
-          sha256sum ./*.dmg > SHA256SUMS-macOS.txt
-      - name: Attach macOS DMG without overwriting prior assets
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.tag.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
-          gh release upload "$TAG" dist/*.dmg dist/SHA256SUMS-macOS.txt --repo "$GITHUB_REPOSITORY"
