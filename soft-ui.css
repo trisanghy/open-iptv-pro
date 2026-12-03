@@ -46,3 +46,36 @@ html[data-ui-style="softgray"][data-theme] body #page-tv #playerBox:not(:fullscr
 html[data-ui-style="softgray"][data-theme] body #page-tv .empty-player{color:#e9e9ee!important}
 html[data-ui-style="softgray"][data-theme] body #page-tv .empty-player p{color:#b0b1bd!important}
 html[data-ui-style="softgray"][data-theme] body #page-tv :is(.btn-primary,.control-main){background:linear-gradient(145deg,#a5abc9,#858aa3)!important;color:#171923!important;border-color:#a5abc9!important}
+
+/* Theme identity: retain the original logo artwork and navigation glyph geometry.
+   Only interface identity is tinted; channel logos and status colors are untouched. */
+html[data-ui-style]{--oip-brand-accent:var(--ui-primary,var(--accent,#bc7cff))}
+html[data-ui-style="current"],html[data-custom-accent="true"]{--oip-brand-accent:var(--accent,#bc7cff)}
+html[data-ui-style][data-theme] body #appSidebar .nav>span:first-child{
+ color:var(--oip-brand-accent)!important;
+ background:color-mix(in srgb,var(--oip-brand-accent) 13%,transparent)!important;
+ --icon-dot-fill:var(--ui-navigation,var(--surface));
+}
+html[data-ui-style][data-theme] body #appSidebar .nav:hover>span:first-child{
+ background:color-mix(in srgb,var(--oip-brand-accent) 20%,transparent)!important;
+}
+html[data-ui-style][data-theme] body #appSidebar .nav.active>span:first-child{
+ color:var(--oip-brand-accent)!important;
+ background:color-mix(in srgb,var(--oip-brand-accent) 25%,transparent)!important;
+}
+html[data-ui-style][data-theme] body #appSidebar .nav.active{
+ color:var(--oip-brand-accent)!important;
+ border-color:color-mix(in srgb,var(--oip-brand-accent) 35%,transparent)!important;
+ background:color-mix(in srgb,var(--oip-brand-accent) 15%,var(--ui-navigation,var(--surface)))!important;
+}
+html[data-ui-style][data-theme] body #appSidebar .brand-icon{
+ border-color:color-mix(in srgb,var(--oip-brand-accent) 35%,transparent)!important;
+}
+html[data-ui-style][data-theme] body #appSidebar .brand .version,
+html[data-ui-style][data-theme] body #appSidebar #sidebarToggleBtn,
+html[data-ui-style][data-theme] body .macos-button-icon{
+ color:var(--oip-brand-accent)!important;
+}
+html[data-oip-brand-tint="ready"] body #appSidebar .brand-icon img{
+ filter:url(#oip-brand-tint)!important;
+}

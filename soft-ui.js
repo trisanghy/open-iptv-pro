@@ -24,3 +24,37 @@ function start(){
 }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+/* Recolor the actual application artwork without replacing it or channel thumbnails. */
+(()=>{'use strict';
+ function start(){
+  const d=document,r=d.documentElement;
+  if(!d.querySelector('#appSidebar .brand-icon img')||d.getElementById('oip-brand-filter'))return;
+  const ns='http://www.w3.org/2000/svg';
+  const svg=d.createElementNS(ns,'svg');svg.id='oip-brand-filter';
+  svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+  svg.innerHTML='<defs><filter id="oip-brand-tint" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues="0 1"/><feFuncG type="table" tableValues="0 1"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer></filter></defs>';
+  d.body.append(svg);
+  const probe=d.createElement('span');probe.setAttribute('aria-hidden','true');
+  probe.style.cssText='position:absolute;visibility:hidden;pointer-events:none;color:var(--oip-brand-accent)';
+  d.body.append(probe);
+  const ctx=d.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  let frame=0,last='';
+  function sync(){
+   frame=0;
+   const color=getComputedStyle(probe).color;
+   if(!color||color===last)return;
+   let rgb;
+   if(ctx){ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);rgb=Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);}
+   else if(/^rgba?\(/.test(color)){rgb=color.match(/[\d.]+/g)?.slice(0,3).map(Number);}
+   if(!rgb||rgb.length!==3||rgb.some(x=>!Number.isFinite(x)))return;
+   ['R','G','B'].forEach((c,i)=>{const x=rgb[i]/255;svg.querySelector('feFunc'+c).setAttribute('tableValues',[x*.38,x*.68,x,Math.min(1,x*.55+.45),1].join(' '));});
+   last=color;r.dataset.oipBrandTint='ready';
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
+  if(typeof MutationObserver==='function')new MutationObserver(schedule).observe(r,{attributes:true,attributeFilter:['data-ui-style','data-theme','data-custom-accent','style']});
+  d.addEventListener('openiptv:stylechange',schedule);d.addEventListener('openiptv:accentchange',schedule);
+  sync();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();

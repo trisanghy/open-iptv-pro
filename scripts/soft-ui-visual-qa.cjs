@@ -19,6 +19,22 @@ try{
  await p.goto(target+'?view='+mode,{waitUntil:'domcontentloaded',timeout:45000});
  await p.waitForFunction(()=>!!window.IPTVState?.importSource&&!!window.OpenIPTVUIStyle?.set,{timeout:30000});
  await p.waitForTimeout(400);
+ if(label==='desktop'&&theme==='dark'){
+  const styles=await p.evaluate(()=>Object.keys(window.OpenIPTVUIStyle.names));
+  for(const style of styles){
+   await p.evaluate(s=>window.OpenIPTVUIStyle.set(s),style);
+   await p.waitForTimeout(150);
+   const identity=await p.evaluate(()=>{
+    const root=document.documentElement,probe=document.createElement('span');probe.style.color='var(--oip-brand-accent)';document.body.append(probe);const expected=getComputedStyle(probe).color;probe.remove();
+    const icons=[...document.querySelectorAll('#appSidebar .nav>span:first-child')];
+    return {style:root.dataset.uiStyle,expected,icons:icons.map(el=>getComputedStyle(el).color),logo:getComputedStyle(document.querySelector('#appSidebar .brand-icon img')).filter,tint:root.dataset.oipBrandTint};
+   });
+   if(identity.style!==style||!identity.icons.length||identity.icons.some(c=>c!==identity.expected)||identity.tint!=='ready'||!identity.logo.includes('oip-brand-tint'))throw Error('Theme identity mismatch: '+JSON.stringify(identity));
+   await p.screenshot({path:path.join(out,'theme-identity-'+style+'.png')});
+  }
+  await p.evaluate(()=>window.OpenIPTVUIStyle.set('current'));
+  await p.waitForTimeout(150);
+ }
  const empty=await p.evaluate(()=>{const box=document.getElementById('playerBox'),buttons=[...box.querySelectorAll('.empty-actions button')],r=box.getBoundingClientRect();return {width:r.width,height:r.height,clipped:buttons.filter(b=>{const q=b.getBoundingClientRect();return q.width>0&&(q.bottom>r.bottom+1||q.top<r.top-1||q.right>r.right+1||q.left<r.left-1)}).map(b=>b.id)}});
  await p.screenshot({path:path.join(out,prefix+'-empty.png')});
  await p.evaluate(m3u=>window.IPTVState.importSource('Local visual QA','qa-local',m3u,'file'),playlist);
