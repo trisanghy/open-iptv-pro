@@ -1,3 +1,11 @@
+# Open IPTV Pro — Mobile (Android / iOS)
+
+Phiên bản Mobile dành cho điện thoại và máy tính bảng, được phát triển riêng với ứng dụng Desktop. Để tìm hiểu cách cài đặt, các tính năng và giới hạn hiện tại, hãy xem [hướng dẫn Mobile bằng tiếng Việt](experiments/mobile-capacitor/README_VI.md). Đây là nhánh thử nghiệm, không phải bản Desktop Stable.
+
+Các ghi chú Desktop được giữ lại bên dưới để tham khảo lịch sử và đối chiếu tính năng; không nên hiểu rằng mọi tính năng đó đã có trên Android hoặc iOS.
+
+---
+
 ## Mobile cloud sync — v4.23.17-mobile.35
 
 Same user account/project as Open IPTV Pro Web, Electron and Rust Lab. Portable Supabase sync of M3U sources, channels, favorites and settings; opt-in first upload/download, revision-first polling after pairing, local recovery before replacement. Image/video/EPG caches remain local. See [Mobile setup](experiments/mobile-capacitor/README_VI.md) and [release](https://github.com/trisanghy/open-iptv-pro/releases/tag/mobile/v4.23.17.35).
