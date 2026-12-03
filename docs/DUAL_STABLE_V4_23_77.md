@@ -1,6 +1,6 @@
 # Open IPTV Pro v4.23.77 — coordinated desktop release
 
-This is the planned Stable release manifest. Stable status takes effect ONLY when GitHub Actions publishes the non-prerelease v4.23.77 after required test and build jobs. Until then the existing latest Stable remains authoritative.
+This is a release-candidate manifest, not a published Stable release. Passing CI, native smoke tests, screenshots, or completing the roadmap does not authorize publication. A new Stable release requires an explicit instruction from the repository owner for this repository and version. Until that instruction is given and publication is verified, preserve existing tags, releases, assets, and Latest; use preview artifacts only. As audited on 2026-12-03, [v4.23.76](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76) is the published Electron Stable and does not include Rust/Tauri Stable installers.
 
 | Primary edition | Version | Exact tested source |
 |---|---|---|
