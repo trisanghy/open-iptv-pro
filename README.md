@@ -1,3 +1,11 @@
+# Open IPTV Pro — Positron
+
+Positron là nhánh phát triển thử nghiệm các tính năng của Open IPTV Pro. Bạn có thể theo dõi những thay đổi, ảnh giao diện và các bản dựng có thể kiểm chứng tại [nhật ký tính năng Positron](https://trisanghy.github.io/positron/). Các phiên bản thử nghiệm không thay thế bộ cài Stable chính thức.
+
+Những ghi chú Electron bên dưới là lịch sử tham khảo từ mã nguồn gốc, không phải danh sách tính năng mới riêng của Positron.
+
+---
+
 ## Electron v4.23.75 — Sửa sidebar thừa khoảng trống, hiển thị nút AI
 
 Khi danh sách kênh thu gọn, loại bỏ phần trống 52px bên cạnh sidebar và giữ nút mở danh sách dưới dạng nút nổi nhỏ không chiếm cột. Bổ sung nút **Nâng cao video bằng AI** ngay cạnh **Phụ đề · Dịch · Giọng nói**; bấm mới xổ bảng thiết lập FPS 60/90/120 và độ phân giải 1080p/1440p/4K, không có viền tím bên ngoài. Cấu hình lưu trên từng thiết bị nhưng Electron **chưa có backend AI/nội suy video được xác minh**, nên không làm thay đổi video; giao diện hiển thị rõ giới hạn này. Bảo toàn live caption/Whisper 10 giây/TTS/PiP. [Release notes](RELEASE_NOTES_ELECTRON_V4_23_75.md).
