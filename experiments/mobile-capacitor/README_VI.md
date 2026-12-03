@@ -13,7 +13,7 @@ Tải APK/IPA từ [mobile/v4.23.17.35](https://github.com/trisanghy/open-iptv-p
 
 # Open IPTV Pro v4.21.1 — Mobile (Android / iOS)
 
-Đây là **nhánh thử nghiệm mobile có mã nguồn thực**, dựa trên mô hình tính năng của Electron v4.21.1, **không phải** bản full parity với desktop. Một số tính năng cần viết native mới thay vì sao chép binary FFmpeg macOS/Windows sang điện thoại.
+Open IPTV Pro Mobile là phiên bản thử nghiệm dành cho Android và iOS, được phát triển dựa trên các tính năng của Electron v4.21.1. Bản Mobile chưa có đầy đủ tính năng của Desktop. Một số công cụ, chẳng hạn FFmpeg, cần được phát triển và tích hợp riêng cho điện thoại.
 
 ## Nền tảng
 
@@ -21,7 +21,7 @@ Tải APK/IPA từ [mobile/v4.23.17.35](https://github.com/trisanghy/open-iptv-p
 - **Android 7+**: Capacitor 8 (Android System WebView) + `@capgo/capacitor-video-player` (ExoPlayer/Media3 native). Build bằng Gradle + Android SDK/JDK.
 - Không đóng gói Chromium riêng. Không cần Node ở **thiết bị sử dụng**. Node chỉ dùng để **build**.
 
-## ĐÃ TRIỂN KHAI TRONG MÃ NGUỒN
+## Các tính năng đã có trong mã nguồn
 
 1. Phân tích M3U bằng **mã `core-browser.js` v4.21.1** (giữ metadata tên, group, logo, tvg-id, catchup).
 2. Thêm URL/file M3U, làm mới nguồn, sửa URL nguồn, tắt/mở/xóa nguồn.
@@ -33,10 +33,10 @@ Tải APK/IPA từ [mobile/v4.23.17.35](https://github.com/trisanghy/open-iptv-p
 8. Xuất M3U đã gộp, nhóm 99 - KÊNH LỖI đặt cuối đối với các lỗi xác minh rõ ràng; chia sẻ/lưu bằng chức năng hệ điều hành.
 9. MultiView bốn khung bằng WebView/HLS.js **thử nghiệm** (có thể lỗi CORS/codec trên một số nguồn; không phải bốn AVPlayer/ExoPlayer native).
 
-## CHƯA ĐƯỢC CHUYỂN ĐẦY ĐỦ
+## Những tính năng chưa hỗ trợ đầy đủ
 
 - **FFmpeg/FFprobe mobile native**: chưa tích hợp binary cho Android/iOS. FFmpeg bản desktop không chạy nguyên xi trên iOS. Cần biên dịch thư viện native theo từng ABI và nối plugin Java/Kotlin + Swift. Xem `docs/FFMPEG_NATIVE_PLAN.md`.
-- **Snapshot native, chụp hàng loạt và record**: chưa hoạt động cho player native. Không giả vờ đã xong. Nút Snapshot trả lỗi cụ thể.
+- **Snapshot native, chụp hàng loạt và record**: chưa hoạt động với trình phát native. Khi sử dụng Snapshot, ứng dụng sẽ thông báo lỗi cụ thể.
 - **Timeshift buffer 5 phút kiểu FFmpeg**: chưa có. Với nguồn DVR, tính năng tua phụ thuộc native player/luồng, không tương đương đệm ghi liên tục 5 phút.
 - Smart Doctor nâng cao, tự tìm link thay thế, snapshot 32 FFmpeg processes, EPG nhắc lịch nền, trọn bộ cài update, quyền hồ sơ trẻ em và dịch vụ LAN relay server như Electron: chưa đạt parity.
 - PiP/Cast/AirPlay cần kiểm tra trên thiết bị thật và có thể đòi thêm cấu hình native hoặc stream tương thích.
