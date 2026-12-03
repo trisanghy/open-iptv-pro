@@ -62,18 +62,22 @@ public enum RustDensity: String, CaseIterable {
 }
 
 public enum RustStylePreset: String, CaseIterable {
-    case current, minimal, material3, hig, liquid
+    case current, minimal, material3, hig, liquid, softgray
     public init(saved: String) { self = Self(rawValue: saved) ?? .current }
     public var label: String {
-        switch self { case .current: return "Hiện tại"; case .minimal: return "Minimalism"; case .material3: return "Material Design 3"; case .hig: return "Apple HIG"; case .liquid: return "Liquid Glass" }
+        switch self { case .current: return "Hiện tại"; case .minimal: return "Minimalism"; case .material3: return "Material Design 3"; case .hig: return "Apple HIG"; case .liquid: return "Liquid Glass"; case .softgray: return "Soft Gray" }
     }
     public var cardRadius: Double {
-        switch self { case .current, .hig: return 12; case .minimal: return 3; case .material3: return 22; case .liquid: return 19 }
+        switch self { case .current, .softgray: return 15; case .hig: return 12; case .minimal: return 3; case .material3: return 22; case .liquid: return 19 }
     }
     public var controlRadius: Double {
-        switch self { case .current, .hig: return 9; case .minimal: return 3; case .material3: return 24; case .liquid: return 28 }
+        switch self { case .current, .softgray: return 10; case .hig: return 9; case .minimal: return 3; case .material3: return 24; case .liquid: return 28 }
+    }
+    public func palette(appearance: RustAppearance) -> [UInt32] {
+        self == .softgray ? [0x18191e, 0x24252d, 0x2e303a, 0x383943] : appearance.palette
     }
     public func primary(appearance: RustAppearance, custom: Bool, value: String) -> UInt32 {
+        if self == .softgray { return 0xa5abc9 }
         if custom, let chosen = RustAccent.parse(value) { return chosen }
         if self == .minimal { return appearance == .light ? 0x101923 : 0xf3f6fb }
         if self == .hig { return appearance == .light ? 0x007aff : 0x0a84ff }

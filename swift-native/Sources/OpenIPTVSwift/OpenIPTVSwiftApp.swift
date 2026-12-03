@@ -7,6 +7,7 @@ import OpenIPTVCore
 struct OpenIPTVSwiftApp: App {
     @StateObject private var model = LibraryModel(resumePlayback: false)
     @AppStorage("swift.useLegacyNativeUI") private var useLegacyNativeUI = false
+    @AppStorage("swift.uiStyle") private var legacyStyleRaw = "current"
     // Capture the actual content view of this running application only on disposable CI.
     @MainActor private func captureWindowForCI() async {
         guard ProcessInfo.processInfo.environment["CI"] == "true",
@@ -37,7 +38,7 @@ struct OpenIPTVSwiftApp: App {
                     HybridRendererView(model: model)
                 } else {
                     ContentView(model: model)
-                        .preferredColorScheme(model.appearance == .auto ? nil : (model.appearance == .light ? .light : .dark))
+                        .preferredColorScheme(legacyStyleRaw == "softgray" ? .dark : (model.appearance == .auto ? nil : (model.appearance == .light ? .light : .dark)))
                         .onAppear { if model.resumeOnLaunch { model.resumeLast() } }
                         .task { await captureWindowForCI() }
                 }
@@ -99,7 +100,7 @@ struct ContentView: View {
     @State private var accentDraft = "#bc7cff"
     private var compactDensity: Bool { RustDensity(saved: densityRaw) == .compact }
 
-    private var palette: [UInt32] { model.appearance.resolved(systemDark: colorScheme == .dark).palette }
+    private var palette: [UInt32] { preset.palette(appearance: model.appearance.resolved(systemDark: colorScheme == .dark)) }
     private func rgb(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
     }
@@ -297,7 +298,7 @@ struct ContentView: View {
                 } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).frame(width: 35)
             }.padding(.horizontal, 15).padding(.vertical, 9)
             Divider()
-            ScrollView {
+            SoftNativeScroll {
                 LazyVStack(spacing: 4) {
                     ForEach(model.filteredChannels) { channel in
                         channelRow(channel)
@@ -381,7 +382,7 @@ struct ContentView: View {
                     .buttonStyle(.plain).help("Cài đặt")
             }.padding(.horizontal, 12).padding(.vertical, 6)
             GeometryReader { geometry in
-                ScrollView {
+                SoftNativeScroll {
                 VStack(spacing: 8) {
                     ZStack {
                         Color.black
@@ -635,8 +636,8 @@ struct ContentView: View {
                     Text("\(page + 1)/\(total)").font(.caption.monospacedDigit())
                     Button { browserPage = min(total - 1, page + 1) } label: { Image(systemName: "chevron.right") }.disabled(page + 1 >= total)
                 }.buttonStyle(.bordered).padding(.horizontal, 16)
-            }.padding(.vertical, 8).background(surface, in: RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius))
-                .overlay(RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius).strokeBorder(edge))
+            }.padding(.vertical, 8).background(surface, in: RoundedRectangle(cornerRadius: cardRadius))
+                .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(edge))
             HStack(alignment: .top, spacing: 12) {
                 browserSide("Yêu thích", channels: model.favoriteChannels, tab: "favorite")
                 browserSide("Xem gần đây", channels: model.recentChannels, tab: "recent")
@@ -675,8 +676,8 @@ struct ContentView: View {
                     ForEach(Array(channels.prefix(5))) { channel in browserCard(channel, compact: true) }
                 }
             }
-        }.padding(12).frame(maxWidth: .infinity).background(surface, in: RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius))
-            .overlay(RoundedRectangle(cornerRadius: preset == .current ? 16 : cardRadius).strokeBorder(edge))
+        }.padding(12).frame(maxWidth: .infinity).background(surface, in: RoundedRectangle(cornerRadius: cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(edge))
     }
     private func browserCard(_ channel: IPTVChannel, compact: Bool = false) -> some View {
         let selected = model.selectedChannel?.id == channel.id
@@ -856,6 +857,39 @@ struct PlaybackToolbar: View {
         }.buttonStyle(.bordered)
         if !controller.hasFFmpeg { Text("Timeshift và tương thích codec cần FFmpeg.").font(.caption).foregroundStyle(.secondary) }
         if !controller.relayError.isEmpty { Text(controller.relayError).font(.caption).foregroundStyle(.red) }
+        }
+    }
+}
+
+// Paint-only 1pt indicator; the native scroll view keeps normal wheel and trackpad behavior.
+private struct SoftNativeScrollBounds: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+}
+private struct SoftNativeScroll<Content: View>: View {
+    @State private var space = UUID()
+    @State private var bounds = CGRect.zero
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        GeometryReader { viewport in
+            ScrollView(.vertical, showsIndicators: false) {
+                content().background(GeometryReader { inner in
+                    Color.clear.preference(key: SoftNativeScrollBounds.self, value: inner.frame(in: .named(space)))
+                })
+            }
+            .coordinateSpace(name: space)
+            .onPreferenceChange(SoftNativeScrollBounds.self) { bounds = $0 }
+            .overlay(alignment: .topTrailing) {
+                let height = viewport.size.height
+                let total = bounds.height
+                if height > 16 && total > height + 1 {
+                    let thumb = min(height, max(16, height * height / total))
+                    let offset = max(0, min(1, -bounds.minY / (total - height))) * (height - thumb)
+                    RoundedRectangle(cornerRadius: 1).fill(Color.primary.opacity(0.35))
+                        .frame(width: 1, height: thumb).offset(x: -2, y: offset)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
         }
     }
 }
