@@ -1,6 +1,6 @@
 # Open IPTV Pro
 
-**Trình phát IPTV mã nguồn mở · Windows, macOS và Web · Tự quản lý nguồn M3U của bạn**
+**Xem IPTV theo cách của bạn — trên Windows, macOS và trình duyệt.**
 
 [![Stable](https://img.shields.io/github/v/release/trisanghy/open-iptv-pro?label=Stable)](https://github.com/trisanghy/open-iptv-pro/releases/latest) [![License](https://img.shields.io/github/license/trisanghy/open-iptv-pro)](LICENSE)
 
@@ -13,14 +13,14 @@
 [**🇧🇷 Português**](docs/i18n/README.pt.md)　·　[**🇹🇭 ไทย**](docs/i18n/README.th.md)　·　[**🇮🇩 Bahasa Indonesia**](docs/i18n/README.id.md)　·　[**🇷🇺 Русский**](docs/i18n/README.ru.md)
 
 
-Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý các nguồn IPTV mà người dùng có quyền sử dụng. **Rust/Tauri và Electron là hai phiên bản Desktop chính ngang hàng**, không phải bản Lite và Full. Web Online chạy trực tiếp trong trình duyệt; Mobile và các nhánh nghiên cứu được phát triển riêng.
+Open IPTV Pro là trình phát IPTV mã nguồn mở mình xây dựng để bạn có thể xem và sắp xếp các kênh từ những nguồn IPTV được phép sử dụng. Bạn có thể chọn một trong hai phiên bản dành cho máy tính: **Rust/Tauri hoặc Electron**. Cả hai đều là phiên bản chính, không phân chia thành bản Lite và Full. Nếu không muốn cài đặt, bạn có thể sử dụng bản Web ngay trong trình duyệt. Bản Mobile và các phiên bản thử nghiệm được phát triển riêng.
 
 ## Phiên bản và bộ cài
 
 | Phiên bản | Mã nguồn Desktop hiện tại | Ưu điểm | Tải hoặc kiểm tra |
 |---|---|---|---|
-| **Rust/Tauri Desktop** | **23.8.154** (package 4.23.17-tauri.23.8.154) | Rust native, Tauri 2, WebView hệ thống; hướng tới bộ cài gọn và ít overhead | [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) |
-| **Electron Desktop** | **4.23.77** | Chromium tích hợp, môi trường render nhất quán, hệ sinh thái Node/Electron | [Source](https://github.com/trisanghy/open-iptv-pro/tree/build-sources/electron-desktop) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Abuild-sources%2Felectron-desktop) |
+| **Rust/Tauri Desktop** | **23.8.154** (package 4.23.17-tauri.23.8.154) | Sử dụng Rust, Tauri 2 và WebView của hệ điều hành, hướng tới bộ cài gọn nhẹ và ít tốn tài nguyên | [Source](https://github.com/trisanghy/open-iptv-pro/tree/experiment/rust-tauri-v2) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aexperiment%2Frust-tauri-v2) |
+| **Electron Desktop** | **4.23.77** | Tích hợp Chromium để giao diện hiển thị nhất quán, tận dụng hệ sinh thái Node.js và Electron | [Source](https://github.com/trisanghy/open-iptv-pro/tree/build-sources/electron-desktop) · [CI](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Abuild-sources%2Felectron-desktop) |
 | **Web Online** | Cập nhật liên tục, không đồng bộ số phiên bản Desktop | Không cần cài; dùng trên máy tính, điện thoại và trình duyệt TV tương thích | [Mở Web](https://trisanghy.github.io/open-iptv-pro/) · [Source](https://github.com/trisanghy/open-iptv-pro/tree/web/online) |
 | Mobile Capacitor | Beta riêng | Android/iOS; không mặc định đầy đủ chức năng Desktop | [Hướng dẫn](docs/MOBILE_ANDROID_IOS.md) |
 
@@ -32,7 +32,7 @@ Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý cá
 | macOS Apple Silicon | ARM64 DMG | Universal DMG |
 | macOS Intel | x64 DMG | Universal DMG |
 
-Bảng là định dạng bộ cài mục tiêu của đợt phát hành chung; chỉ tải những asset thực sự có trên Release. Không dùng bộ cài của edition này cho edition kia.
+Bảng trên liệt kê các định dạng bộ cài dự kiến cho từng phiên bản. Bạn chỉ nên tải những tệp đã xuất hiện trên trang Release và chọn đúng Rust/Tauri hoặc Electron.
 
 ## Các phiên bản chuyên biệt trong cùng repository
 
@@ -41,7 +41,7 @@ Bảng là định dạng bộ cài mục tiêu của đợt phát hành chung; 
 | [Samsung TV / Tizen](https://github.com/trisanghy/open-iptv-pro/tree/tizen-wgt-installer) | WGT native, AVPlay, HLS/DASH/MPEG-TS, EPG, remote, QR | Source 0.1.52; chưa có WGT Stable đã ký |
 | [IPTV Studio + Lite](https://github.com/trisanghy/open-iptv-pro/tree/iptv-studio) | Quản lý, gộp, kiểm tra M3U nhiều vòng, lịch chạy nền, xuất playlist | Source 5.2; chưa có bộ cài Stable độc lập |
 
-Hai dự án đã tập trung phát triển trong Open IPTV Pro. Repo cũ chỉ lưu lịch sử/điều hướng; không đưa bản thử nghiệm vào Desktop Stable. [Bản đồ nhánh](docs/PROJECT_BRANCHES.md).
+Hai dự án hiện được phát triển chung trong Open IPTV Pro. Các repository cũ chỉ được giữ lại để tra cứu lịch sử và chuyển hướng. Bản thử nghiệm của hai dự án không được đưa vào Desktop Stable. [Bản đồ nhánh](docs/PROJECT_BRANCHES.md).
 
 ## Chức năng hiện tại
 
@@ -55,7 +55,7 @@ Hai dự án đã tập trung phát triển trong Open IPTV Pro. Repo cũ chỉ 
 | Xem trên TV | Ghép TV Web bằng mã 6 số, điều khiển từ thiết bị hỗ trợ; Cast/AirPlay tùy trình duyệt, OS, mạng và receiver |
 | Giao diện | Sáng/Tối/AMOLED/tự động, màu nhấn, thanh bên thu gọn, điều khiển SVG, điều hướng bàn phím, lựa chọn ngôn ngữ; Desktop có 17 ngôn ngữ UI |
 
-Không mặc định mọi hàng đều đầy đủ trên tất cả nền tảng. Web không có runtime FFmpeg native hay ASR/TTS ngoại tuyến như Desktop; Safari/Chrome, WebView2/WKWebView và Chromium có giới hạn codec, DRM, CORS, autoplay và Cast khác nhau.
+Một số tính năng chỉ có trên những nền tảng nhất định. Chẳng hạn, bản Web không tích hợp FFmpeg native hoặc nhận diện và đọc phụ đề ngoại tuyến như bản Desktop. Khả năng phát video, DRM, CORS, tự động phát và Cast cũng phụ thuộc vào trình duyệt hoặc WebView bạn đang sử dụng.
 
 ### Desktop: nhận diện giọng nói, dịch và đọc phụ đề
 
@@ -67,7 +67,7 @@ Không mặc định mọi hàng đều đầy đủ trên tất cả nền tả
 - **Giữ màn hình khi phát:** hạn chế sleep/idle khi IPTV đang phát; nhả khi dừng/tạm dừng/thoát, không vượt khóa thủ công hoặc đóng nắp.
 - **WatchFlow (Rust/Tauri):** các công cụ gợi ý, khám phá và mô hình cục bộ đang phát triển; khả năng phụ thuộc model, cấu hình và kết quả kiểm thử từng build.
 
-Model AI tải riêng, có yêu cầu phần cứng/giấy phép riêng; không bảo đảm dịch đúng tuyệt đối. Không quảng cáo AI upscale 4K khi chưa có tính năng thực.
+Các mô hình AI cần được tải riêng, có yêu cầu phần cứng và giấy phép tương ứng. Bản dịch tự động có thể chưa chính xác trong mọi tình huống. Tính năng nâng độ phân giải bằng AI lên 4K hiện chưa được cung cấp.
 
 ### Web Online
 
@@ -129,7 +129,7 @@ Gallery hiện lưu ảnh Chromium của Web từ 19/11/2026, gồm viewport des
 
 ## Phát triển từ mã nguồn
 
-Clone đúng nhánh; nhánh main là trang tổng hợp tài liệu và phát hành, không mặc định chứa cả hai runtime mới nhất.
+Để phát triển ứng dụng, hãy clone đúng nhánh của phiên bản bạn muốn làm việc. Nhánh `main` chủ yếu chứa tài liệu tổng hợp và thông tin phát hành, không nhất thiết có mã nguồn mới nhất của cả hai phiên bản Desktop.
 
 ```bash
 git clone -b build-sources/electron-desktop https://github.com/trisanghy/open-iptv-pro.git open-iptv-electron
