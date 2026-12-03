@@ -1,12 +1,12 @@
 # Open IPTV Pro · Swift Lab (native macOS M1+)
 
-A **new isolated native SwiftUI implementation** on `experiment/swift-native-macos`, forked from Rust Lab v23.8.149. It is **not yet a full 100% Rust replacement**; see [20-area parity report](docs/PARITY_20_AREAS.md).
+Swift Lab is an experimental native macOS edition of Open IPTV Pro, developed in the `experiment/swift-native-macos` branch from Rust Lab v23.8.149. The goal is to bring the existing Rust edition's features to macOS through Swift. It is not yet a complete replacement for Rust Lab; the [20-area parity report](docs/PARITY_20_AREAS.md) tracks what is still missing.
 
 ## Features in this first build
 
 Native AVKit player, legal-use confirmation for M3U imports, import M3U file or URL, grouping, Vietnamese no-accent search, favorite list, channel next/previous, alternative source URLs, channel logo, M3U export, XMLTV current/next programme, local XMLTV.gz import, persistent playlist + settings, native TTS for program title, adaptive dark/light styling and temporary display-sleep protection while TV plays.
 
-The app does not include IPTV channels; add only streams you have rights to view.
+Bring your own IPTV sources. The app does not include channels, so please add only streams you have permission to watch.
 
 ## One Terminal command on Apple Silicon
 
