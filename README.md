@@ -1,6 +1,6 @@
 # Open IPTV Pro
 
-**Trình phát IPTV mã nguồn mở · Windows, macOS và Web · Tự quản lý nguồn M3U của bạn**
+**Trình phát IPTV mã nguồn mở cho Windows, macOS và Web. Bạn tự thêm playlist M3U mà mình có quyền sử dụng.**
 
 [![Stable](https://img.shields.io/github/v/release/trisanghy/open-iptv-pro?label=Stable)](https://github.com/trisanghy/open-iptv-pro/releases/latest) [![License](https://img.shields.io/github/license/trisanghy/open-iptv-pro)](LICENSE)
 
@@ -13,7 +13,7 @@
 [**🇧🇷 Português**](docs/i18n/README.pt.md)　·　[**🇹🇭 ไทย**](docs/i18n/README.th.md)　·　[**🇮🇩 Bahasa Indonesia**](docs/i18n/README.id.md)　·　[**🇷🇺 Русский**](docs/i18n/README.ru.md)
 
 
-Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý các nguồn IPTV mà người dùng có quyền sử dụng. **Rust/Tauri và Electron là hai phiên bản Desktop chính ngang hàng**, không phải bản Lite và Full. Web Online chạy trực tiếp trong trình duyệt; Mobile và các nhánh nghiên cứu được phát triển riêng.
+Open IPTV Pro giúp bạn phát và sắp xếp các playlist IPTV của mình. Ứng dụng không cung cấp kênh truyền hình; hãy chỉ thêm nguồn mà bạn có quyền sử dụng. Bản desktop có hai lựa chọn chính là Rust/Tauri và Electron. Ngoài ra còn có trình phát Web dùng ngay trong trình duyệt, cùng các nhánh Mobile đang được phát triển riêng.
 
 ## Phiên bản và bộ cài
 
@@ -32,7 +32,7 @@ Open IPTV Pro là dự án cá nhân giúp phát, tổ chức và quản lý cá
 | macOS Apple Silicon | ARM64 DMG | Universal DMG |
 | macOS Intel | x64 DMG | Universal DMG |
 
-Bảng là định dạng bộ cài mục tiêu của đợt phát hành chung; chỉ tải những asset thực sự có trên Release. Không dùng bộ cài của edition này cho edition kia.
+Bảng trên mô tả các loại bộ cài dự kiến cho đợt phát hành chung. Trang Releases mới là nơi xác nhận tệp nào đã được phát hành. Hãy chọn đúng bộ cài dành cho phiên bản bạn muốn dùng.
 
 ## Các phiên bản chuyên biệt trong cùng repository
 
