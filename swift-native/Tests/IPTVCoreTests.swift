@@ -335,12 +335,20 @@ final class IPTVCoreTests: XCTestCase {
     func test49RustCatalogOptions() throws {
         let data = Data(#"[{"code":"VN","name":"Vietnam","flag":"VN"},{"code":"bad","name":"Invalid"}]"#.utf8)
         XCTAssertEqual(try SmartCatalog.decodeOptions(data,kind:.country).map(\.code),["VN"])
+        XCTAssertEqual(try SmartCatalog.bridgeOptions(data,kind:.country),[["code":"VN","name":"Vietnam","flag":"VN"]])
     }
     func test50RustCatalogStats() throws {
         let bytes = Data("#EXTM3U\n#EXTINF:-1,A\nhttps://example.com/a\n#EXTINF:-1,B\nhttps://example.com/a".utf8)
         let stats = try SmartCatalog.stats(bytes)
         XCTAssertEqual(stats.channels,1); XCTAssertEqual(stats.declared,2); XCTAssertEqual(stats.duplicateURLs,1)
         XCTAssertThrowsError(try SmartCatalog.stats(Data("not m3u".utf8)))
+        let wire = try SmartCatalog.bridgePlaylist(bytes,kind:.country,code:"vn",fetchedAt:"fixture")
+        XCTAssertEqual(wire["code"] as? String,"VN")
+        XCTAssertEqual(wire["country"] as? String,"VN")
+        XCTAssertEqual(wire["duplicateUrls"] as? Int,1)
+        XCTAssertEqual(wire["provider"] as? String,"iptv-org · quốc gia")
+        XCTAssertEqual(wire["content"] as? String,String(decoding:bytes,as:UTF8.self))
+        XCTAssertThrowsError(try SmartCatalog.bridgePlaylist(bytes,kind:.country,code:"../",fetchedAt:"fixture"))
     }
     func test51RustCatalogTransportBoundary() {
         XCTAssertTrue(SmartCatalog.trustedEndpoint(URL(string:"https://iptv-org.github.io/api/countries.json")!))

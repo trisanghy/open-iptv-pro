@@ -79,6 +79,35 @@ public enum SmartCatalog {
         guard declared > 0, !unique.isEmpty else { throw IPTVParseError.emptyPlaylist }
         return Stats(channels:unique.count,declared:declared)
     }
+    /// Rust smart::catalog_options wire contract for the bundled renderer.
+    public static func bridgeOptions(_ data: Data, kind: Kind) throws -> [[String:String]] {
+        try decodeOptions(data,kind:kind).map { item in
+            var row = ["code":item.code,"name":item.name]
+            if kind == .country { row["flag"] = item.flag }
+            return row
+        }
+    }
+    /// Rust smart::load wire contract; no playlist is automatically imported.
+    public static func bridgePlaylist(_ data: Data, kind: Kind, code: String, fetchedAt: String) throws -> [String:Any] {
+        let endpoint = try playlistEndpoint(kind,code:code)
+        guard data.count <= endpoint.limit else { throw IPTVParseError.tooLarge }
+        let summary = try stats(data)
+        var content = String(decoding:data,as:UTF8.self)
+        if content.hasPrefix("\u{feff}") { content.removeFirst() }
+        let normalized = code.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
+        let region: String
+        let provider: String
+        switch kind {
+        case .country: region = normalized.uppercased(); provider = "iptv-org · quốc gia"
+        case .category: region = normalized; provider = "iptv-org · danh mục"
+        case .language: region = normalized; provider = "iptv-org · ngôn ngữ"
+        case .global: region = "ALL"; provider = "iptv-org · toàn cầu"
+        case .freetv: region = "ALL"; provider = "Free-TV/IPTV · nguồn chọn lọc"
+        }
+        return ["kind":kind.rawValue,"code":region,"country":region,"url":endpoint.url.absoluteString,
+                "content":content,"provider":provider,"fetchedAt":fetchedAt,"channels":summary.channels,
+                "declared":summary.declared,"duplicateUrls":summary.duplicateURLs]
+    }
     // This allowlist is deliberately narrower than Rust's arbitrary-host DNS pinning.
     public static func trustedEndpoint(_ url: URL) -> Bool {
         url.scheme == "https" && url.user == nil && url.password == nil &&

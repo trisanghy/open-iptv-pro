@@ -114,3 +114,6 @@ Pinned Rust bc3ff4ab505c13f731b9be9e9bd5d68be397c2dc. Ported link_checker.rs (GE
 
 ## 0.20 — Remote M3U and EPG bridge
 - Port bounded public URL import and HTTPS EPG fetch via pinned DNS and explicit redirect validation, system curl with hostname TLS verification, bounded body and existing gzip validation. EPG HTTP loopback deliberately not enabled. Correct settings capture to test actual renderer active-page class. Three new XCTest cases (79 configured); 36 standalone policy assertions passed on Linux. Real network transport, native build, screenshots and playback pending. Full stream proxy and AI still missing.
+
+## Hybrid catalog bridge and Timeshift state correction (source; native QA pending)
+- Connect existing Smart Discovery catalog selection and playlist preview to the bundled renderer via `smart:countries`, `smart:catalog-options`, `smart:country`, `smart:load`. Bounded HTTPS transport; no automatic source import. Extend two existing core tests (79 cases total). Fix stale Timeshift ID after failed startup and report elapsed time/error. Full proxy, discovery link checks, repository discovery, AI, native CI, actual screenshots and E2E verification remain pending.

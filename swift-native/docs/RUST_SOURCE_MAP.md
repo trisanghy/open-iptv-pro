@@ -66,3 +66,7 @@ Port behavior and corresponding tests together, then verify native screenshots. 
 
 ## 0.20 — Remote source/guide and screenshot selector
 - Rust df0ff54191276143bf55eb0244bd670f6a22b3ac src-tauri/src/safe_network.rs, bridge.rs source:readUrl and epg:fetch, renderer/app.js setPage and renderer/features.js → HybridRemotePolicy.swift, HybridRemoteFetch.swift, HybridRendererView.swift. Public IP/DNS pinning, no automatic redirect/proxy, 25 MiB playlist / 12 MiB HTTPS guide, bounded gzip decode. Fix settings capture active-page class. System resolver does not yet have explicit Rust six-second DNS deadline; remote EPG loopback disallowed. Tests 77–79 configured, policy assertions 36/36 Linux; native and actual HTTP QA pending.
+
+## Hybrid catalog bridge and Timeshift state correction (source)
+- Rust df0ff54191276143bf55eb0244bd670f6a22b3ac src-tauri/src/smart.rs `countries`, `catalog_options`, `load`, bridge.rs and renderer/tauri-bridge.js → SmartCatalog.swift and HybridRendererView.swift. Wire four catalog IPC commands via existing bounded DNS-pinned HTTPS transport. Extend core cases 49–50 for renderer response keys and validation. No automatic import. `smart:check`, repository discovery and live network QA remain pending.
+- Rust recordings.rs `timeshift_status` → HybridRendererView.swift. Clear failed session ID, retain error, expose elapsed time and non-active state; overlapping sessions retain generation guard. Native integration and GUI QA pending.

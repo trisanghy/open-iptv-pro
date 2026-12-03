@@ -40,6 +40,8 @@ struct HybridRendererView: NSViewRepresentable {
         private let compatibility = LocalHLSRelay()
         private var timeshiftID = ""
         private var timeshiftMinutes = 10
+        private var timeshiftStarted: Date?
+        private var timeshiftError = ""
         private var awake: Process?
         private var lastPower = Date.distantPast
         private var powerWatchdog: Timer?
@@ -217,6 +219,23 @@ struct HybridRendererView: NSViewRepresentable {
                 guard panel.runModal() == .OK, let file = panel.url else { return NSNull() }
                 let xml = try await Task.detached(priority: .userInitiated) { try HybridGuideFile.decode(file) }.value
                 return ["xml": xml, "bytes": xml.utf8.count, "name": file.lastPathComponent, "importedAt": ISO8601DateFormatter().string(from: Date())] as [String: Any]
+            case "smart:countries", "smart:catalog-options":
+                let raw = op == "smart:countries" ? "country" : try text(args,0)
+                guard let kind = SmartCatalog.Kind(rawValue:raw), let endpoint = SmartCatalog.optionsEndpoint(kind) else { return [] as [[String:String]] }
+                return try await Task.detached(priority:.userInitiated) {
+                    let data = try HybridRemoteFetch.read(endpoint.url.absoluteString,limit:endpoint.limit,httpsOnly:true)
+                    return try SmartCatalog.bridgeOptions(data,kind:kind)
+                }.value
+            case "smart:country", "smart:load":
+                let request = args.first as? [String:Any] ?? [:]
+                let rawKind = op == "smart:country" ? "country" : (request["kind"] as? String ?? "country")
+                let code = op == "smart:country" ? try text(args,0) : (request["code"] as? String ?? "")
+                guard let kind = SmartCatalog.Kind(rawValue:rawKind) else { throw error("Loại danh mục không được hỗ trợ") }
+                return try await Task.detached(priority:.userInitiated) {
+                    let endpoint = try SmartCatalog.playlistEndpoint(kind,code:code)
+                    let data = try HybridRemoteFetch.read(endpoint.url.absoluteString,limit:endpoint.limit,httpsOnly:true)
+                    return try SmartCatalog.bridgePlaylist(data,kind:kind,code:code,fetchedAt:ISO8601DateFormatter().string(from:Date()))
+                }.value
             case "media:kind":
                 let url = try http(text(args,0))
                 let probe = try await NativeMediaProbe.fetch(url)
@@ -242,12 +261,27 @@ struct HybridRendererView: NSViewRepresentable {
             case "timeshift:start":
                 let minutes = args.count > 1 ? (args[1] as? NSNumber)?.intValue ?? 10 : 10
                 guard (1...32).contains(minutes) else { throw error("Timeshift từ 1 đến 32 phút") }
+                let source = try text(args,0)
                 let id = UUID().uuidString; timeshiftID = id; timeshiftMinutes = minutes
-                let url = try await timeshift.start(source: text(args,0), mode: .timeshift(minutes))
-                guard timeshiftID == id else { throw CancellationError() }
-                return ["id": id, "url": url.absoluteString]
-            case "timeshift:stop": timeshiftID = ""; timeshift.stop(); return true
-            case "timeshift:status": return ["active": timeshift.running, "id": timeshiftID, "minutes": timeshiftMinutes, "error": ""]
+                timeshiftStarted = Date(); timeshiftError = ""
+                do {
+                    let url = try await timeshift.start(source:source, mode:.timeshift(minutes))
+                    guard timeshiftID == id else { throw CancellationError() }
+                    return ["id":id,"url":url.absoluteString]
+                } catch {
+                    if timeshiftID == id {
+                        timeshiftID = ""; timeshiftStarted = nil; timeshiftError = error.localizedDescription
+                    }
+                    throw error
+                }
+            case "timeshift:stop":
+                timeshiftID = ""; timeshiftStarted = nil; timeshiftError = ""; timeshift.stop(); return true
+            case "timeshift:status":
+                if timeshiftID.isEmpty { return ["active":false,"error":timeshiftError] as [String:Any] }
+                let active = timeshift.running
+                return ["active":active,"id":timeshiftID,"minutes":timeshiftMinutes,
+                        "uptimeSec":max(0,Int(Date().timeIntervalSince(timeshiftStarted ?? Date()))),
+                        "error":active ? "" : "FFmpeg đã dừng"] as [String:Any]
             default: throw error("Swift Lab: API chưa port: " + op)
             }
         }
