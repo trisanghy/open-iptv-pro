@@ -3,7 +3,7 @@
 (() => {
  const page=document.querySelector('#page-settings'), grid=page?.querySelector('.settings-grid');
  if(!grid)return;
- const titles={uiStyleSettings:'11 phong cách đồng bộ · Compact / Comfort',backupSettings:'Sao lưu, Khôi phục và ảnh Snapshot',languageSettings:'Ngôn ngữ hiển thị',appearanceSettings:'Sáng / Tối / AMOLED · Sidebar · Bảng màu',freezeMonitorSettings:'Giám sát khung hình và link dự phòng',defaultBufferSettings:'Tua lại khi đổi kênh',epgSettingsCard:'Nguồn EPG và tự cập nhật',fullFeatureTools:'Cấu hình kiểm tra, Snapshot và thời gian tua'};
+ const titles={uiStyleSettings:'12 phong cách đồng bộ · Compact / Comfort',backupSettings:'Sao lưu, Khôi phục và ảnh Snapshot',languageSettings:'Ngôn ngữ hiển thị',appearanceSettings:'Sáng / Tối / AMOLED · Sidebar · Bảng màu',freezeMonitorSettings:'Giám sát khung hình và link dự phòng',defaultBufferSettings:'Tua lại khi đổi kênh',epgSettingsCard:'Nguồn EPG và tự cập nhật',fullFeatureTools:'Cấu hình kiểm tra, Snapshot và thời gian tua'};
  const sections=[];
  for(const card of Array.from(grid.children)){
   if(!card.matches('article.settings-card'))continue;
