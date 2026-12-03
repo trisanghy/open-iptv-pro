@@ -1,4 +1,4 @@
-# Hai phiên bản Desktop chính — Open IPTV Pro
+# Nên chọn Rust/Tauri hay Electron?
 
 ## Cài hoặc cập nhật bằng một lệnh
 
@@ -31,7 +31,7 @@ powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest 
 [Stable Releases](https://github.com/trisanghy/open-iptv-pro/releases/latest)
 
 
-Rust/Tauri và Electron là hai edition chính ngang hàng cho Windows và macOS. Không cần cài cả hai.
+Open IPTV Pro có hai phiên bản chính dành cho Windows và macOS: Rust/Tauri và Electron. Bạn không cần cài cả hai; hãy chọn phiên bản phù hợp với máy tính và nhu cầu sử dụng của mình.
 
 | Tiêu chí | Rust/Tauri Desktop | Electron Desktop |
 |---|---|---|
@@ -44,7 +44,7 @@ Rust/Tauri và Electron là hai edition chính ngang hàng cho Windows và macOS
 
 [**Stable hiện hành và SHA256SUMS**](https://github.com/trisanghy/open-iptv-pro/releases/latest) · [CI phát hành chung](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml) · [Manifest](DUAL_STABLE_V4_23_77.md).
 
-Chỉ dùng asset có thực trên Release Stable. Phiên bản nguồn trong bảng chưa mặc định là Stable. Không có benchmark so sánh tài nguyên thực tế; codec, DRM, Cast, AI và mức tiêu thụ tài nguyên phụ thuộc cấu hình.
+Khi tải ứng dụng, hãy chọn bộ cài thực sự có trên trang Release Stable. Các phiên bản mã nguồn trong bảng không đồng nghĩa với phiên bản đã phát hành. Hiện chưa có phép đo đối chiếu mức sử dụng tài nguyên giữa hai bản. Khả năng hỗ trợ codec, DRM, Cast, AI và hiệu năng thực tế còn phụ thuộc cấu hình máy.
 
 ## Rust/Tauri Desktop
 
