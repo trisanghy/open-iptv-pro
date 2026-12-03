@@ -1,4 +1,5 @@
 'use strict';
+const {assertLoadedScript}=require('./assert-loaded-script.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -74,7 +75,7 @@ test('browser requests official sender SDK from Google and the CSP permits it',(
  assert.equal(h.scripts.length,1);
  assert.equal(h.scripts[0].src,'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1');
  assert.match(html,/script-src 'self' https:\/\/www\.gstatic\.com/);
- assert.match(html,/web-cast-sender\.js\?v=/);
+ assertLoadedScript('web-cast-sender.js',html);
  assert.match(html,/id="castGoogleHint"/);
  assert.match(castUi,/OpenIPTVWebCast\?\.open/);
 });

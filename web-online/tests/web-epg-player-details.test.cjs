@@ -11,7 +11,7 @@ function player(current,now,next){
  assert.ok(start>=0&&end>start,'source contains renderNow');
  vm.runInNewContext(features.slice(start,end)+'\nrenderNow();',{
   guide:{},guideLib:{current:()=>({now,next})},ctx:{getCurrent:()=>current},
-  $:id=>elements[id],today:ms=>new Date(ms).toISOString().slice(11,16),renderLiveProgress(){}
+  $:id=>elements[id],today:ms=>new Date(ms).toISOString().slice(11,16),renderLiveProgress(){},renderFullscreenProgramme(){}
  });
  return elements;
 }

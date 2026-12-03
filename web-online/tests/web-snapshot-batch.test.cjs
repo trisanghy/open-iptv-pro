@@ -1,4 +1,5 @@
 'use strict';
+const {assertLoadedScript}=require('./assert-loaded-script.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
@@ -32,7 +33,7 @@ test('Web app and build both use the same unlimited queue and keep cancellation'
  assert.match(app,/OpenIPTVSnapshotBatch\.isStorageFull\(e\)/);
  assert.match(app,/t\.abortController\?\.abort\(\)/);
  assert.doesNotMatch(app,/pending\.length\s*=\s*80/);
- assert.match(html,/web-snapshot-batch\.js\?v=snapshot-all-20261119b/);
+ assertLoadedScript('web-snapshot-batch.js',html);
  assert.match(builder,/web-snapshot-batch\.js/);
  assert.match(builder,/web_app\[web_app\.index\(snapshot_start\):web_app\.index\(snapshot_end,web_app\.index\(snapshot_start\)\)\]/);
  assert.equal(read('web-online/web-snapshot-batch.js'),read('web-snapshot-batch.js'));

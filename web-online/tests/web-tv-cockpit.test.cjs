@@ -1,4 +1,5 @@
 'use strict';
+const {assertLoadedScript}=require('./assert-loaded-script.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
@@ -44,5 +45,5 @@ test('pairing expands TV screen without a second visible controller, responsive 
  assert.match(css,/position:absolute;top:/);
  assert.match(css,/#iptvCastPanel \.cx-pair-hero \.cx-close\{/);
  assert.match(index,/web-tv-cockpit\.css\?v=cast-close-and-disconnect-20261122c/);
- assert.match(index,/web-cast-v2\.js\?v=[^" ]+/);
+ assertLoadedScript('web-cast-v2.js',index);
 });

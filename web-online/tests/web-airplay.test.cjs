@@ -1,4 +1,5 @@
 'use strict';
+const {assertLoadedScript}=require('./assert-loaded-script.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
@@ -80,6 +81,6 @@ test('AirPlay picker only comes from explicit AirPlay-tab button',()=>{
  assert.match(ui,/OpenIPTVWebCast\?\.airplayPicker\?\.\(\)/);
  assert.match(sender,/function airplayPicker\(\)/);
  assert.match(ui,/iOS Chrome uses WebKit too/);
- assert.match(html,/cast-ui\.js\?v=[^" ]+/);
- assert.match(html,/web-cast-v2\.js\?v=[^" ]+/);
+ assertLoadedScript('cast-ui.js',html);
+ assertLoadedScript('web-cast-v2.js',html);
 });

@@ -186,7 +186,15 @@ jobs:
           node --test web-online/tests/web-channel-snapshot.test.cjs
           node --check _site/web-snapshot-batch.js
           node --test web-online/tests/web-snapshot-batch.test.cjs
-          grep -Fq 'web-snapshot-batch.js?v=snapshot-all-20261119b' _site/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          stage=Path('_site')
+          html=(stage/'index.html').read_text()
+          source=(stage/'web-snapshot-batch.js').read_text().strip()
+          scripts=re.findall(r'<script\b[^>]*\bsrc="([^"]+)"',html)
+          assert any((stage/src.split('?')[0]).is_file() and source in (stage/src.split('?')[0]).read_text(errors='replace') for src in scripts if re.match(r'web-start-[\w-]+\.js(?:\?|$)',src)), 'Snapshot batch source absent from staged startup bundle'
+          PY
           node --check _site/advanced-core.js
           node --test web-online/tests/web-vtv-fallback.test.cjs
           node --check _site/collector.js

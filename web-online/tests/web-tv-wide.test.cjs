@@ -41,7 +41,10 @@ test('desktop player fills its entire available width without distorting stream 
  assert.match(rule[1],/width:100%!important/);
  assert.match(rule[1],/max-width:100%!important/);
  assert.match(rule[1],/height:auto!important/);
- assert.match(rule[1],/aspect-ratio:var\(--iptv-video-ratio,16 \/ 9\)!important/);
+ assert.match(rule[1],/aspect-ratio:var\(--iptv-stage-ratio,var\(--iptv-video-ratio,16 \/ 9\)\)!important/);
+ const aspect=fs.readFileSync(path.join(root,'video-aspect-v42337.css'),'utf8');
+ assert.match(aspect,/\[data-video-fit\]:not\(\[data-video-fit="contain"\]\)[\s\S]*?--iptv-stage-ratio:16 \/ 9/);
+ assert.match(fs.readFileSync(path.join(root,'video-aspect-v42337.js'),'utf8'),/setProperty\('--iptv-video-ratio',/);
  assert.match(rule[1],/margin-inline:0!important/);
  assert.doesNotMatch(rule[1],/height-cap|clamp\(|min\(100%/);
  assert.ok(html.indexOf('video-aspect-v42337.css')<html.indexOf('web-tv-wide.css?v=video-fit-20261130k'));
