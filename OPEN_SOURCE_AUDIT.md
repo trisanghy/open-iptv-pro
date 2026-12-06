@@ -23,3 +23,9 @@ No readable package-lock packages inventory; resolution pending.
 - Native Rust/Tauri/Slint/libmpv, Capacitor, Swift, Tizen and AI/model dependencies are branch/target-specific; inventory their lockfiles, downloaded assets, model licenses and runtime libraries before shipping. LGPL/GPL and noncommercial model terms must be individually reviewed.
 - External TV/EPG content, logos, streams and credentials are not covered by MIT.
 - Status: partial inventory; transitive non-npm dependencies, exact release contents, corresponding source and notice packaging remain to verify.
+
+## Distribution risk follow-up — 2026-12-06
+
+- Exact upstream source terms for bonjour-service 1.4.4 (MIT at the upstream tag) and ffmpeg-static 5.3.0 (GPL-3.0-or-later) are retained in [licenses/FFMPEG-STATIC-BONJOUR-UPSTREAM.txt](licenses/FFMPEG-STATIC-BONJOUR-UPSTREAM.txt). These references do not establish the dependencies of the web build. Native FFmpeg has separate source and configuration obligations: https://ffmpeg.org/legal.html .
+- Audit the actual GitHub Pages output: minified JS, copied vendor scripts, fonts, images, channel logos, EPG data and remote content. Preserve applicable notices in the deployed directory. No user acknowledgement or MIT source license grants distribution rights to third-party media or marks.
+- Current status is partial; no retroactive binary or website clearance.
