@@ -23,3 +23,11 @@ No readable package-lock packages inventory; resolution pending.
 - Native Rust/Tauri/Slint/libmpv, Capacitor, Swift, Tizen and AI/model dependencies are branch/target-specific; inventory their lockfiles, downloaded assets, model licenses and runtime libraries before shipping. LGPL/GPL and noncommercial model terms must be individually reviewed.
 - External TV/EPG content, logos, streams and credentials are not covered by MIT.
 - Status: partial inventory; transitive non-npm dependencies, exact release contents, corresponding source and notice packaging remain to verify.
+
+## Distribution risk follow-up — 2026-12-06
+
+- Exact upstream source LICENSE files for bonjour-service 1.4.4 (MIT at the versioned upstream tag) and ffmpeg-static 5.3.0 (GPL-3.0-or-later) are preserved in [licenses/FFMPEG-STATIC-BONJOUR-UPSTREAM.txt](licenses/FFMPEG-STATIC-BONJOUR-UPSTREAM.txt). Verify the exact downloaded npm package separately; reference material does not imply a dependency is used by this target.
+- FFmpeg's native build has separate licensing and source obligations: https://ffmpeg.org/legal.html . Archive its precise source revision, build scripts/configuration, modifications, hashes and codec licenses; nonfree builds must not be redistributed. Free-of-charge distribution does not remove obligations.
+- Review actual WGT contents, Samsung SDK terms, signatures and copied JS/media assets; do not infer native distribution rights from the MIT source license.
+- Separate software copyright from content rights and privacy/voice consent. A user-supplied M3U or acknowledgement does not authorize the project to distribute third-party logos, channel streams, EPG data or noncommercial model weights. Do not claim affiliation or endorsement.
+- Before any new binary release, record the exact artifact inventory, licenses/notices and lawful corresponding-source mechanism, not merely a source manifest. Review existing published assets separately. Status: partial; no retroactive clearance.
