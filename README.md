@@ -43,6 +43,12 @@ Web Online là phiên bản chạy trực tiếp trong trình duyệt và đư�
 
 Mã nguồn trên nhánh này không đồng nghĩa bộ cài đã được phát hành Stable. Đợt desktop chung v4.23.77 gồm Electron 4.23.77 và Rust/Tauri 23.8.154; chỉ tải asset đã công bố tại [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest), xác minh SHA-256 và đúng edition/kiến trúc. [CI của nhánh](https://github.com/trisanghy/open-iptv-pro/actions?query=branch%3Aweb%2Fonline).
 
+## Mới trên Web · 06/12/2026
+
+**Borderless (V10)** trở thành giao diện mặc định: nền gradient tối, các khối không viền vẫn phân biệt bằng sắc độ, khoảng cách desktop 6 px, ô kênh có nền nhẹ. Kênh yêu thích ghim đầu tab Chọn kênh và luôn hiện sao vàng; sao chưa đánh dấu chỉ hiện khi rê chuột hoặc focus, vẫn hiện trên màn hình cảm ứng. Không thay đổi thứ tự M3U, dữ liệu hay engine phát.
+
+[Thông báo cập nhật](https://trisanghy.github.io/open-iptv-pro/cap-nhat-web.html) · [Ghi chú chi tiết](WEB_UPDATE_2026-12-06.md) · [So sánh giao diện cũ](https://trisanghy.github.io/open-iptv-pro/?borderless=0).
+
 ## Chức năng hiện tại
 
 - M3U, HLS/DASH theo trình duyệt, danh sách kênh, tìm kiếm không dấu/sửa lỗi gõ, gợi ý, yêu thích, vừa xem, thư mục, sắp xếp.
