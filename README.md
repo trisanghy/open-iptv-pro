@@ -71,6 +71,10 @@ Các mô hình AI cần được tải riêng, có yêu cầu phần cứng và 
 
 ### Web Online
 
+**Cập nhật Web 06/12/2026 — Borderless:** giao diện mặc định không viền, gradient tối và các khối nền phân biệt rõ; khoảng cách desktop gọn 6 px, ô kênh có nền nhẹ, kênh yêu thích ghim đầu tab Chọn kênh và luôn hiện sao vàng. Sao chưa chọn xuất hiện khi rê chuột hoặc focus bàn phím, vẫn hiện trên cảm ứng. Không thay đổi thứ tự nguồn hay bộ cài Desktop.
+
+[Nhật ký cập nhật Web](https://trisanghy.github.io/open-iptv-pro/cap-nhat-web.html) · [Ghi chú Markdown](https://github.com/trisanghy/open-iptv-pro/blob/web/online/WEB_UPDATE_2026-12-06.md) · [So sánh giao diện cũ](https://trisanghy.github.io/open-iptv-pro/?borderless=0).
+
 - Giao diện desktop/mobile riêng, chuyển tab, tìm kiếm kênh và lọc nhóm; ghi nhớ tab/thư mục, kéo thả kênh.
 - Khởi động ưu tiên phát kênh, tải logo nền và nguồn logo dự phòng; trang chẩn đoán khởi động có thông tin tài nguyên chậm.
 - EPG, yêu thích, danh sách gần đây, gợi ý kênh; lưu cấu hình và đăng nhập đồng bộ ở nơi được hỗ trợ.
