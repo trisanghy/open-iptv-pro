@@ -1,3 +1,7 @@
+## 2026-12-06 — Web Online · Borderless
+
+Cập nhật riêng nhánh `web/online`: gradient tối liền mạch, các khối không viền vẫn phân biệt theo sắc độ, khoảng cách desktop 6 px, ô kênh có nền nhẹ, sao chưa đánh dấu chỉ hiện khi hover/focus trên máy dùng chuột; ghim kênh yêu thích trước phân trang. Giữ nguyên nguồn M3U, EPG, dữ liệu, engine phát và các bộ cài Desktop. Không tạo GitHub Release hay sửa tag Stable. [Ghi chú Web](https://github.com/trisanghy/open-iptv-pro/blob/web/online/WEB_UPDATE_2026-12-06.md) · [Thông báo Web](https://trisanghy.github.io/open-iptv-pro/cap-nhat-web.html).
+
 ## 19/11/2026 — Danh sách kênh vừa xem (mã nguồn)
 
 ## 2026-12-02 — Desktop editions
