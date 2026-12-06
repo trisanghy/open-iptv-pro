@@ -80,3 +80,11 @@ Reviewed 2026-12-06. Root first-party license: MIT (see LICENSE). This inventory
 - Evidence: https://github.com/ming030890/silero_vad_rust/tree/55a99b3bc6f4f7114c320f3fc49934710b3e356a ; https://github.com/ming030890/silero_vad_rust/blob/55a99b3bc6f4f7114c320f3fc49934710b3e356a/README.md
 - **Unresolved distribution blocker:** obtain explicit license permission for the implementation and embedded weight provenance, or replace it with an appropriately licensed implementation before distributing a new binary containing it. The model's upstream license does not automatically license third-party inference code. Do not label this dependency MIT by assumption.
 - The separate [Cargo lock inventory](CARGO_LICENSE_INVENTORY.md) enumerates 511 locked package entries; resolve actual licenses with cargo metadata and package notice files.
+
+## Distribution risk follow-up — 2026-12-06
+
+- Exact upstream source LICENSE files for bonjour-service 1.4.4 (MIT at the versioned upstream tag) and ffmpeg-static 5.3.0 (GPL-3.0-or-later) are preserved in [licenses/FFMPEG-STATIC-BONJOUR-UPSTREAM.txt](licenses/FFMPEG-STATIC-BONJOUR-UPSTREAM.txt). Verify the exact downloaded npm package separately; reference material does not imply a dependency is used by this target.
+- FFmpeg's native build has separate licensing and source obligations: https://ffmpeg.org/legal.html . Archive its precise source revision, build scripts/configuration, modifications, hashes and codec licenses; nonfree builds must not be redistributed. Free-of-charge distribution does not remove obligations.
+- The inherited Cargo lock is not proof of the Swift target's shipped crates. Confirm the Swift target's real dependencies, system frameworks and native binaries; resolve the pinned Silero issue if used.
+- Separate software copyright from content rights and privacy/voice consent. A user-supplied M3U or acknowledgement does not authorize the project to distribute third-party logos, channel streams, EPG data or noncommercial model weights. Do not claim affiliation or endorsement.
+- Before any new binary release, record the exact artifact inventory, licenses/notices and lawful corresponding-source mechanism, not merely a source manifest. Review existing published assets separately. Status: partial; no retroactive clearance.
