@@ -1,5 +1,7 @@
 ## 2026-12-06 — Web Online · Borderless V10
 
+- Bổ sung nền nhẹ riêng cho từng thư mục, kênh yêu thích, ô EPG và nhóm Cài đặt; đồng bộ nút thao tác không viền và giữ chỉ báo kéo thả/focus.
+
 - Áp dụng bản demo đã duyệt mặc định: nền gradient tối, các khối rõ nét bằng sắc độ, không đường viền cứng hay blur điểm giao.
 - Khoảng cách khối desktop 6 px; bo góc 10 px; giữ bố cục, trạng thái thu gọn và khung hình video.
 - Ô kênh có nền nhẹ; kênh đang phát nổi bật. Sao vàng luôn hiện; sao chưa chọn hiện khi hover/focus hoặc trên cảm ứng.
