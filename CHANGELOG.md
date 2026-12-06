@@ -1,3 +1,12 @@
+## 2026-12-06 — Web Online · Borderless V10
+
+- Áp dụng bản demo đã duyệt mặc định: nền gradient tối, các khối rõ nét bằng sắc độ, không đường viền cứng hay blur điểm giao.
+- Khoảng cách khối desktop 6 px; bo góc 10 px; giữ bố cục, trạng thái thu gọn và khung hình video.
+- Ô kênh có nền nhẹ; kênh đang phát nổi bật. Sao vàng luôn hiện; sao chưa chọn hiện khi hover/focus hoặc trên cảm ứng.
+- Ghim kênh yêu thích lên đầu tab Chọn kênh trước phân trang, giữ thứ tự tương đối; không thay đổi nguồn M3U, lịch sử xem hay xếp hạng gợi ý.
+- Giữ theme, màu nhấn, EPG, dữ liệu và engine phát. URL demo cũ tương thích; `?borderless=0` so sánh giao diện trước đây.
+- Công bố Web Online độc lập với Desktop Stable; không thay tag hay bộ cài. [Ghi chú chi tiết](WEB_UPDATE_2026-12-06.md) · [Thông báo trên Web](https://trisanghy.github.io/open-iptv-pro/cap-nhat-web.html).
+
 ## v4.23.39 — 2026-11-16 — Full-width adaptive video frame
 
 - **Fix:** Bỏ giới hạn chiều rộng `min(100%, calc(clamp(...) * aspect-ratio))` gây dư khoảng đen hai bên; khung trình phát nay sử dụng **100% bề ngang** vùng nội dung và chỉ chừa viền.
