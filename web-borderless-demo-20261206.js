@@ -115,6 +115,22 @@ html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page
 html[data-oip-borderless="true"][data-theme][data-ui-style][data-iptv-device="mobile"] body #appShell>#appSidebar {
   background:color-mix(in srgb,var(--bl-top) 95%,var(--text))!important;
 }
+/* V9: tighter desktop seams; preserve the collapsed-channel reopening tab. */
+@media (min-width: 721px) {
+  html[data-oip-borderless="true"][data-theme][data-ui-style]:not([data-iptv-device="mobile"]) body #appShell .main>.content:has(#page-tv.active-page) {
+    padding:6px!important;
+  }
+  html[data-oip-borderless="true"][data-theme][data-ui-style]:not([data-iptv-device="mobile"]) body #appShell #page-tv .tv-layout,
+  html[data-oip-borderless="true"][data-theme][data-ui-style]:not([data-iptv-device="mobile"]) body #appShell #page-tv .watch-panel {
+    gap:6px!important;
+  }
+  html[data-oip-borderless="true"][data-theme][data-ui-style]:not([data-iptv-device="mobile"]):not([data-channel-panel-visible="false"]) body #appShell #page-tv .tv-layout {
+    padding-inline:0!important;
+  }
+  html[data-oip-borderless="true"][data-theme][data-ui-style]:not([data-iptv-device="mobile"]) body #appShell #page-tv :is(.channel-panel,.player-control-card) {
+    border-radius:10px!important;
+  }
+}
 /* Keep the existing thin paint-only channel/right scroll indicators.
    Do not change layout, player aspect ratio, native fullscreen or dialogs. */
 `;
