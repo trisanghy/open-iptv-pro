@@ -167,6 +167,68 @@ html[data-oip-borderless="true"] #page-tv #webChannelHub.web-hub-unified .web-hu
 @media (prefers-reduced-motion:reduce) {
   html[data-oip-borderless="true"] #page-tv #webChannelHub.web-hub-unified .web-hub-favorite {transition:none!important}
 }
+/* Web-wide Borderless card consistency: individual items, not entire grids. */
+html[data-oip-borderless="true"][data-theme][data-ui-style] {
+  --bl-item-block: color-mix(in srgb,var(--text) 6.5%,transparent);
+  --bl-item-hover: color-mix(in srgb,var(--text) 10%,transparent);
+}
+html[data-oip-borderless="true"][data-theme="light"][data-ui-style] {
+  --bl-item-block: color-mix(in srgb,var(--text) 5.5%,transparent);
+  --bl-item-hover: color-mix(in srgb,var(--text) 9%,transparent);
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-folders #folderManager .folder-card,
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-fav #favoriteList .fav-card,
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-epg :is(.epg-row.epg-day-channel,.epg-row,.epg-tools-fold,.epg-summary),
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-settings .settings-grid :is(.settings-card,.settings-accordion) {
+  background:var(--bl-item-block)!important;
+  border-color:transparent!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-settings .settings-accordion>:is(.settings-accordion-heading,.settings-accordion-content),
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-epg .epg-day-channel>.epg-channel-heading {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-settings .settings-accordion[open]>.settings-accordion-heading,
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-epg .epg-day-channel[open]>.epg-channel-heading {
+  background:var(--bl-inner-block)!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-folders #folderManager .folder-card:is(.drag-over,.channel-drop-target) {
+  background:var(--bl-active)!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-folders #folderManager .folder-card-actions button,
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-fav #favoriteList .fav-card .fav-unstar {
+  background:var(--bl-control)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv #channelList .folder-header {
+  background:var(--bl-inner-block)!important;
+  border-color:transparent!important;
+  border-radius:8px!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv #channelList .folder-header:is(.drag-over,.channel-drop-target) {
+  background:var(--bl-active)!important;
+}
+@media (hover:hover) and (pointer:fine) {
+  html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-fav #favoriteList .fav-card:hover,
+  html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-epg .epg-row:not([open]):hover,
+  html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-settings .settings-accordion:not([open])>.settings-accordion-heading:hover {
+    background:var(--bl-item-hover)!important;
+    outline:none;
+  }
+  html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-folders #folderManager .folder-card-actions button:not(:disabled):hover,
+  html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-fav #favoriteList .fav-unstar:hover {
+    background:var(--bl-active)!important;
+  }
+}
+/* Keyboard focus and drag targets retain their functional outlines. */
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell :is(#page-fav,#page-epg,#page-settings,#page-folders) :is(button,a,summary,[tabindex]):focus-visible {
+  outline:2px solid var(--accent)!important;
+  outline-offset:2px;
+}
 /* Keep the existing thin paint-only channel/right scroll indicators.
    Do not change layout, player aspect ratio, native fullscreen or dialogs. */
 `;
