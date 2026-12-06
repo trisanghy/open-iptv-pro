@@ -9,18 +9,19 @@
   css.textContent = `
 /* One continuous canvas, in the currently selected palette. */
 html[data-oip-borderless="true"][data-theme][data-ui-style] {
-  --bl-top: var(--ui-navigation,var(--surface,var(--bg)));
-  --bl-bottom: color-mix(in srgb,var(--bl-top) 88%,white);
-  --bl-corner: color-mix(in srgb,var(--bl-top) 85%,var(--accent,#9298aa));
+  --bl-top: color-mix(in srgb,var(--ui-navigation,var(--surface,var(--bg))) 95%,black);
+  --bl-bottom: color-mix(in srgb,var(--bl-top) 93%,white);
+  --bl-corner: color-mix(in srgb,var(--bl-top) 90%,var(--accent,#9298aa));
   --bl-control: color-mix(in srgb,var(--text) 7%,transparent);
   --bl-active: color-mix(in srgb,var(--accent) 17%,transparent);
 }
 html[data-oip-borderless="true"][data-theme="light"][data-ui-style] {
-  --bl-bottom: color-mix(in srgb,var(--bl-top) 78%,white);
+  --bl-top: color-mix(in srgb,var(--ui-navigation,var(--surface,var(--bg))) 98%,black);
+  --bl-bottom: color-mix(in srgb,var(--bl-top) 85%,white);
   --bl-corner: color-mix(in srgb,var(--bl-top) 90%,var(--accent));
 }
 html[data-oip-borderless="true"][data-theme="amoled"][data-ui-style]:not([data-ui-style="softgray"]) {
-  --bl-top:#000;--bl-bottom:#111;--bl-corner:#151515;
+  --bl-top:#000;--bl-bottom:#0c0c0c;--bl-corner:#101010;
 }
 html[data-oip-borderless="true"][data-theme][data-ui-style] body {
   background:linear-gradient(165deg,var(--bl-top) 0%,var(--bl-top) 13%,transparent 68%),
