@@ -131,6 +131,41 @@ html[data-oip-borderless="true"][data-theme][data-ui-style][data-iptv-device="mo
     border-radius:10px!important;
   }
 }
+/* V10: softly defined channel tiles, quiet favorite affordances. */
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv #webChannelHub.web-hub-unified .web-hub-tile:not(.current) {
+  background:color-mix(in srgb,var(--text) 5%,transparent)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  border-radius:10px!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv #webChannelHub.web-hub-unified .web-hub-tile:not(.current):is(:hover,:focus-within) {
+  background:color-mix(in srgb,var(--text) 9%,transparent)!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv #webChannelHub.web-hub-unified .web-hub-tile.current {
+  background:var(--bl-active)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+@media (hover:hover) and (pointer:fine) {
+  html[data-oip-borderless="true"] #page-tv #webChannelHub.web-hub-unified .web-hub-favorite:not(.marked) {
+    opacity:0!important;
+    pointer-events:none;
+    transition:opacity 120ms ease;
+  }
+  html[data-oip-borderless="true"] #page-tv #webChannelHub.web-hub-unified .web-hub-tile:is(:hover,:focus-within) .web-hub-favorite:not(.marked),
+  html[data-oip-borderless="true"] #page-tv #webChannelHub.web-hub-unified .web-hub-favorite:not(.marked):focus-visible {
+    opacity:1!important;
+    pointer-events:auto;
+  }
+}
+html[data-oip-borderless="true"] #page-tv #webChannelHub.web-hub-unified .web-hub-favorite.marked {
+  opacity:1!important;
+  pointer-events:auto;
+  color:#e9b75d!important;
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-oip-borderless="true"] #page-tv #webChannelHub.web-hub-unified .web-hub-favorite {transition:none!important}
+}
 /* Keep the existing thin paint-only channel/right scroll indicators.
    Do not change layout, player aspect ratio, native fullscreen or dialogs. */
 `;
