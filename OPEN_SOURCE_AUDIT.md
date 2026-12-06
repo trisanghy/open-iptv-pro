@@ -1,0 +1,75 @@
+# Open-source dependency inventory — experiment/rust-tauri-v2
+
+Reviewed 2026-12-06. Root first-party license: MIT (see LICENSE). This inventory supplements THIRD_PARTY_NOTICES.md; it does not replace upstream license texts or certify redistribution. Root npm manifest: blob 76e3dc0bcd2258ee2b204fdd07425839ceca6e62. On branches with historical desktop code, the root npm tree may not be the actual target. Verify target-specific build manifests and shipped files separately.
+
+## Direct root npm declarations
+| Package | Version constraint | License declared in lock |
+|---|---|---|
+| hls.js | 1.6.15 | Apache-2.0 |
+| dashjs | 5.3.0 | BSD-3-Clause |
+| ffmpeg-static | 5.3.0 | GPL-3.0-or-later |
+| @tauri-apps/cli | ^2.0.0 | Apache-2.0 OR MIT |
+
+## Resolved root npm inventory
+| Package path | Version | Declared license | Scope |
+|---|---|---|---|
+| node_modules/@derhuerst/http-basic | 8.2.4 | MIT | runtime candidate |
+| node_modules/@svta/cml-608 | 1.1.0 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-cmcd | 2.8.2 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-cmsd | 1.1.1 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-cta | 1.0.9 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-dash | 1.0.9 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-id3 | 1.0.9 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-request | 1.0.21 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-structured-field-values | 1.1.6 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-utils | 1.6.1 | Apache-2.0 | runtime candidate |
+| node_modules/@svta/cml-xml | 1.2.1 | Apache-2.0 | runtime candidate |
+| node_modules/@tauri-apps/cli | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-darwin-arm64 | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-darwin-x64 | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-linux-arm-gnueabihf | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-linux-arm64-gnu | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-linux-arm64-musl | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-linux-riscv64-gnu | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-linux-x64-gnu | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-linux-x64-musl | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-win32-arm64-msvc | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-win32-ia32-msvc | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@tauri-apps/cli-win32-x64-msvc | 2.12.4 | Apache-2.0 OR MIT | dev |
+| node_modules/@types/node | 10.17.60 | MIT | runtime candidate |
+| node_modules/agent-base | 6.0.2 | MIT | runtime candidate |
+| node_modules/buffer-from | 1.1.2 | MIT | runtime candidate |
+| node_modules/caseless | 0.12.0 | Apache-2.0 | runtime candidate |
+| node_modules/codem-isoboxer | 0.3.10 | MIT | runtime candidate |
+| node_modules/concat-stream | 2.0.0 | MIT | runtime candidate |
+| node_modules/dashjs | 5.3.0 | BSD-3-Clause | runtime candidate |
+| node_modules/debug | 4.4.3 | MIT | runtime candidate |
+| node_modules/env-paths | 2.2.1 | MIT | runtime candidate |
+| node_modules/fast-deep-equal | 3.1.3 | MIT | runtime candidate |
+| node_modules/ffmpeg-static | 5.3.0 | GPL-3.0-or-later | runtime candidate |
+| node_modules/hls.js | 1.6.15 | Apache-2.0 | runtime candidate |
+| node_modules/html-entities | 2.6.0 | MIT | runtime candidate |
+| node_modules/http-response-object | 3.0.2 | MIT | runtime candidate |
+| node_modules/https-proxy-agent | 5.0.1 | MIT | runtime candidate |
+| node_modules/immediate | 3.0.6 | MIT | runtime candidate |
+| node_modules/imsc | 1.1.5 | BSD-2-Clause | runtime candidate |
+| node_modules/inherits | 2.0.4 | ISC | runtime candidate |
+| node_modules/lie | 3.1.1 | MIT | runtime candidate |
+| node_modules/localforage | 1.10.0 | Apache-2.0 | runtime candidate |
+| node_modules/ms | 2.1.3 | MIT | runtime candidate |
+| node_modules/parse-cache-control | 1.0.1 | UNVERIFIED | runtime candidate |
+| node_modules/path-browserify | 1.0.1 | MIT | runtime candidate |
+| node_modules/progress | 2.0.3 | MIT | runtime candidate |
+| node_modules/readable-stream | 3.6.2 | MIT | runtime candidate |
+| node_modules/safe-buffer | 5.2.1 | MIT | runtime candidate |
+| node_modules/sax | 1.2.1 | ISC | runtime candidate |
+| node_modules/string_decoder | 1.3.0 | MIT | runtime candidate |
+| node_modules/typedarray | 0.0.6 | MIT | runtime candidate |
+| node_modules/util-deprecate | 1.0.2 | MIT | runtime candidate |
+
+## Release review
+- Preserve original Electron/Chromium/Node notices and all dependencies' actual license files, including Apache NOTICE where present. Do not confuse package metadata with legal permission.
+- FFmpeg/FFprobe native binaries: inspect exact build configuration and bundled codecs; license varies (https://ffmpeg.org/legal.html), provide corresponding source as required; do not redistribute nonfree builds.
+- Native Rust/Tauri/Slint/libmpv, Capacitor, Swift, Tizen and AI/model dependencies are branch/target-specific; inventory their lockfiles, downloaded assets, model licenses and runtime libraries before shipping. LGPL/GPL and noncommercial model terms must be individually reviewed.
+- External TV/EPG content, logos, streams and credentials are not covered by MIT.
+- Status: partial inventory; transitive non-npm dependencies, exact release contents, corresponding source and notice packaging remain to verify.
