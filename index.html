@@ -50,7 +50,7 @@
 <script defer src="web-background-audio.js?v=lockscreen-art-20261130aw"></script>
 <script defer src="web-ios-audio-recovery.js?v=top-silent-20261119d"></script>
 <script defer src="web-tv-channel-hub.js?v=unified-channel-hub-20261130o"></script>
-<script defer src="web-channel-intelligence.js?v=borderless-pinned-20261206"></script>
+<script defer src="web-channel-intelligence.js?v=web-borderless-20261206"></script>
 <script defer src="web-fullscreen-controls.js?v=filter-picker-20261130v"></script>
 <script defer src="web-ios-pip-compat.js?v=auto-pip-scroll-fallback-20261202j"></script>
 <script defer src="web-mobile-touch-sort.js?v=touch-exact-handle-20261130av"></script>
@@ -111,7 +111,7 @@ html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
  transform:none!important;clip-path:none!important;
 }
 </style>
-<link rel="stylesheet" href="soft-ui.css?v=theme-identity-20261203d"/><script defer src="soft-ui.js?v=theme-identity-20261203d"></script><script src="web-borderless-demo-20261206.js?v=5"></script></head>
+<link rel="stylesheet" href="soft-ui.css?v=theme-identity-20261203d"/><script defer src="soft-ui.js?v=theme-identity-20261203d"></script><script src="web-borderless-demo-20261206.js?v=web-borderless-20261206"></script></head>
 <body>
 <div class="app-shell" id="appShell">
  <aside class="sidebar" id="appSidebar">
@@ -471,6 +471,7 @@ html:not([data-iptv-device="mobile"]) #appShell>#appSidebar{transition:none}
       <div class="settings-inline epg-import-actions"><button class="btn btn-primary" id="epgLoadBtn" type="button">↻ Tải EPG từ URL ngay</button><button class="btn btn-subtle" id="epgImportFileBtn" type="button">⇧ Nhập file EPG thủ công</button></div>
       <small id="epgImportStatus" role="status" aria-live="polite">Hỗ trợ XMLTV .xml, .xmltv và .gz tối đa 35 MB (file nén tối đa 12 MB). Nhập file sẽ thay thế dữ liệu EPG hiện tại sau khi bạn xác nhận.</small>
       <small id="epgUpdatedLabel">Chưa tải EPG</small></article>
+    <article class="settings-card web-update-notice" id="webUpdateNotice"><h2>Web Online · Borderless</h2><p>06/12/2026 · Giao diện không viền, các khối nền riêng, khoảng cách gọn, ô kênh có nền nhẹ và ghim kênh yêu thích lên đầu.</p><div class="settings-inline"><a class="btn btn-primary" href="cap-nhat-web.html" target="_blank" rel="noopener">Nhật ký cập nhật Web / What’s new</a><a class="btn btn-subtle" href="./?borderless=0">So sánh giao diện cũ</a></div></article>
     <article class="settings-card update-settings"><h2>↥ Cập nhật phiên bản</h2>
       <p>Ứng dụng tự tìm bản mới trên GitHub của nhà phát hành và chọn đúng bộ cài cho Mac hoặc Windows. Khi tải xong, bạn xác nhận trước khi cài đặt. Bản macOS chưa ký sẽ mở bộ cài để bạn hoàn tất thủ công.</p>
       <p class="update-publisher"><span class="update-publisher-icon" aria-hidden="true">✓</span> Nhà phát hành chính thức · Open IPTV Pro <small>trisanghy/open-iptv-pro</small></p>
