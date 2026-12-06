@@ -73,3 +73,10 @@ Reviewed 2026-12-06. Root first-party license: MIT (see LICENSE). This inventory
 - Native Rust/Tauri/Slint/libmpv, Capacitor, Swift, Tizen and AI/model dependencies are branch/target-specific; inventory their lockfiles, downloaded assets, model licenses and runtime libraries before shipping. LGPL/GPL and noncommercial model terms must be individually reviewed.
 - External TV/EPG content, logos, streams and credentials are not covered by MIT.
 - Status: partial inventory; transitive non-npm dependencies, exact release contents, corresponding source and notice packaging remain to verify.
+
+## Critical follow-up: pinned Silero Rust inference engine
+
+- Cargo.toml pins ming030890/silero_vad_rust at 55a99b3bc6f4f7114c320f3fc49934710b3e356a. The pinned upstream manifest has no license field. LICENSE, LICENSE.md, LICENSE-MIT, LICENSE-APACHE and COPYING were not found at that revision. The README's License section refers to the upstream Silero model license only; it does not establish a grant for the Rust implementation itself.
+- Evidence: https://github.com/ming030890/silero_vad_rust/tree/55a99b3bc6f4f7114c320f3fc49934710b3e356a ; https://github.com/ming030890/silero_vad_rust/blob/55a99b3bc6f4f7114c320f3fc49934710b3e356a/README.md
+- **Unresolved distribution blocker:** obtain explicit license permission for the implementation and embedded weight provenance, or replace it with an appropriately licensed implementation before distributing a new binary containing it. The model's upstream license does not automatically license third-party inference code. Do not label this dependency MIT by assumption.
+- The separate [Cargo lock inventory](CARGO_LICENSE_INVENTORY.md) enumerates 511 locked package entries; resolve actual licenses with cargo metadata and package notice files.
