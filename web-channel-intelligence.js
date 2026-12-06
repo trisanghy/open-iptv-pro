@@ -317,7 +317,10 @@
    syncTabState();
    const channels=state()?.getChannels?.()||[],s=store(),guide=root.IPTVExtras?.getGuide?.()||null,history=s.recentChannelIds||[];
    const fav=favorites(),programmes=guide?.programmes||[];
-   const key=JSON.stringify([channels.map(c=>[c.id,c.name,c.group,c.tvgId,c.logo]),fav.map(c=>c.id),history,
+   const borderless=doc.documentElement.dataset.oipBorderless==='true';
+   const favCore=root.OpenIPTVFavorites,favKeys=new Set(s.favoriteKeys||[]),favIds=new Set(fav.map(ch=>String(ch.id)));
+   const isMarked=ch=>favCore?.key?favKeys.has(favCore.key(ch)):favIds.has(String(ch.id));
+   const key=JSON.stringify([channels.map(c=>[c.id,c.name,c.group,c.tvgId,c.logo]),fav.map(c=>c.id),borderless?[...favKeys]:null,history,
     programmes.length,programmes[0]?.title,programmes[programmes.length-1]?.title,guide?.manualMappings,guide?.offsetMinutes,Math.floor(Date.now()/1800000)]);
    if(!analysis||version!==key||lastGuide!==guide){
     analysis=analyse(channels,{guide,favorites:fav,recentIds:history});version=key;lastGuide=guide;lastRenderKey='';
@@ -351,13 +354,18 @@
    }}
    for(const chip of chips.children){const on=chip.dataset.category===selected;chip.classList.toggle('active',on);chip.setAttribute('aria-pressed',String(on));}
    const matches=filterRows(rows,{query:search.value,selected,guide,engine:root.OpenIPTVChannelSearch});
-   const filtered=matches.rows;
+   let filtered=matches.rows;
+   // Stable partition before pagination. Keep recent history and recommendation rankings intact.
+   if(borderless&&active==='channels'){
+    const pinned=[],rest=[];
+    for(const row of filtered)(isMarked(row.channel)?pinned:rest).push(row);
+    filtered=pinned.concat(rest);
+   }
    count.textContent=Math.min(limit,filtered.length)+' / '+filtered.length+' '+(locale()==='vi'?'kênh':'channels');
    feedback.textContent=search.value.trim()?(matches.approximate?'Đã sửa lỗi gõ · Kết quả gần đúng.':matches.usedEPG?'Tìm thấy chương trình trong EPG.':filtered.length?'':(programmes.length?'Không có kết quả phù hợp.':'Chưa có EPG khớp; chỉ tìm được theo tên kênh và nhóm.')):'';
    const prevTop=restoreTop??grid.scrollTop;
    const displayed=filtered.slice(0,limit);
-   const favIds=new Set(fav.map(ch=>String(ch.id)));
-   const cardsKey=JSON.stringify([active,displayed.map(row=>[row.channel.id,row.channel.name,row.channel.logo,row.category,favIds.has(String(row.channel.id)),matches.matches.get(String(row.channel.id))]),view]);
+   const cardsKey=JSON.stringify([active,displayed.map(row=>[row.channel.id,row.channel.name,row.channel.logo,row.category,(borderless?isMarked(row.channel):favIds.has(String(row.channel.id))),matches.matches.get(String(row.channel.id))]),view]);
    grid.dataset.totalChannels=String(filtered.length);
    more.hidden=filtered.length<=limit;more.textContent='Hiển thị thêm ('+Math.min(48,Math.max(0,filtered.length-limit))+')';
    if(cardsKey===lastCardsKey&&!grid.hasAttribute('aria-busy')){
