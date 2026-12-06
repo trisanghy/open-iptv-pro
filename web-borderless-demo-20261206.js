@@ -1,11 +1,12 @@
-/* URL-only Borderless V6 demo. No preference, player or library changes. */
+/* Web Online Borderless (approved V10), default since 2026-12-06. No preference, player or library changes. */
 (() => {
   'use strict';
   const query = new URLSearchParams(location.search);
-  if (!query.has('demoboderless') && !query.has('demoborderless')) return;
+  // Keep the original appearance available for a single visit, without saving preferences.
+  if (query.get('borderless') === '0') return;
   document.documentElement.dataset.oipBorderless = 'true';
   const css = document.createElement('style');
-  css.id = 'oip-borderless-demo';
+  css.id = 'oip-borderless';
   css.textContent = `
 /* One continuous canvas, in the currently selected palette. */
 html[data-oip-borderless="true"][data-theme][data-ui-style] {
