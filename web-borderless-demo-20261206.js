@@ -64,6 +64,56 @@ html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page
 html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell :is(button,a,input,select,summary,[tabindex]):focus-visible {
   outline:2px solid var(--accent)!important;outline-offset:2px;
 }
+/* V7: keep distinct surfaces, without drawn outlines or blurred seams.
+   Each block follows the common canvas and receives only a flat tonal overlay. */
+html[data-oip-borderless="true"][data-theme][data-ui-style] {
+  --bl-nav-block: color-mix(in srgb,var(--text) 3.5%,transparent);
+  --bl-panel-block: color-mix(in srgb,var(--text) 6.5%,transparent);
+  --bl-inner-block: color-mix(in srgb,var(--text) 4%,transparent);
+  --bl-control: color-mix(in srgb,var(--text) 8%,transparent);
+}
+html[data-oip-borderless="true"][data-theme="light"][data-ui-style] {
+  --bl-nav-block: color-mix(in srgb,var(--text) 3.5%,transparent);
+  --bl-panel-block: color-mix(in srgb,var(--text) 5.5%,transparent);
+  --bl-inner-block: color-mix(in srgb,var(--text) 4%,transparent);
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell>#appSidebar {
+  background:var(--bl-nav-block)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell .main>.topbar {
+  background:transparent!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv :is(.channel-panel,.player-control-card,.web-hub-main,.web-hub-side-card,.theme-guide-panel,.theme-channel-strip,.compact-tools,.advanced-timebar),
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell :is(.settings-card,.source-card,.folder-card,.fav-card,.epg-row,.epg-source-card,.epg-day-channel,.source-hub-section,.source-repair-action-card,.source-repair-log-card,.source-repair-statistics,.source-repair-progress,.health-table) {
+  background:var(--bl-panel-block)!important;
+  border-color:transparent!important;
+  border-radius:14px!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv :is(.watch-panel,.channel-list,.panel-header,.control-layout-bottom) {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv .epg-current-card {
+  background:var(--bl-inner-block)!important;
+  border-color:transparent!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv .player-control-card :is(.playing-info,.controls,.control-layout-top,.control-layout-bottom,.control-group) {
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style] body #appShell #page-tv .channel-panel :is(.folder-header,.channel-list,.channel-drag-hint,.filter-tabs,.folder-actions) {
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-oip-borderless="true"][data-theme][data-ui-style][data-iptv-device="mobile"] body #appShell>#appSidebar {
+  background:color-mix(in srgb,var(--bl-top) 95%,var(--text))!important;
+}
 /* Keep the existing thin paint-only channel/right scroll indicators.
    Do not change layout, player aspect ratio, native fullscreen or dialogs. */
 `;
