@@ -22,3 +22,6 @@ No readable package-lock packages inventory; resolution pending.
 - Native Rust/Tauri/Slint/libmpv, Capacitor, Swift, Tizen and AI/model dependencies are branch/target-specific; inventory their lockfiles, downloaded assets, model licenses and runtime libraries before shipping. LGPL/GPL and noncommercial model terms must be individually reviewed.
 - External TV/EPG content, logos, streams and credentials are not covered by MIT.
 - Status: partial inventory; transitive non-npm dependencies, exact release contents, corresponding source and notice packaging remain to verify.
+
+## Mobile target follow-up
+The actual mobile lockfile is experiments/mobile-capacitor/package-lock.json, not the root historical Electron tree. See [168 resolved entries](MOBILE_LICENSE_INVENTORY.md). Capacitor 8.6.0 core/Android/iOS are MIT; @capgo/capacitor-video-player resolves to 8.3.0 (MPL-2.0), and hls.js resolves to 1.7.4 (Apache-2.0). Versioned upstream terms are in licenses/. MPL-2.0 requires preserving notices and making covered source (including modifications to covered files) available when distributing executables; it does not automatically relicense unrelated first-party files. Android/iOS native dependency and actual package review remains pending.
