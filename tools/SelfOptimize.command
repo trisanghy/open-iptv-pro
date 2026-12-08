@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.9
+# ASO_RECEIPT_VERSION=13.23.10
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.9"
+RUNNER_VERSION="13.23.10"
 COMMIT_POLL_SECONDS=2
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
@@ -31,6 +31,42 @@ stop=False
 manual_stop=False
 child=None
 def say(*x):print(*x,flush=True)
+# AllSelfOptimize SwiftUI consumes OMP_PROGRESS <0..100> <stage>.
+# The overall bar uses stage milestones; the build subprogress is estimated
+# from recent ~100s builds, not from a fictitious compiler completion count.
+BUILD_ESTIMATE_SECONDS=100
+progress_value=0
+def progress(percent,stage,reset=False):
+    global progress_value
+    n=max(0,min(100,int(percent)))
+    progress_value=n if reset else max(progress_value,n)
+    say("OMP_PROGRESS",progress_value,stage)
+STAGES={
+    "checkout":(2,5,"Đang tải commit"),
+    "rust-core-benchmark":(6,9,"Đo hiệu năng core"),
+    "rust-host-deps":(9,13,"Cài thư viện Node"),
+    "rust-host-tests":(13,15,"Kiểm thử host"),
+    "rust-current-regression-tests":(15,18,"Kiểm thử hồi quy"),
+    "rust-bridge-audit":(18,19,"Kiểm tra Rust bridge"),
+    "rust-ffmpeg-dependency":(19,23,"Chuẩn bị FFmpeg"),
+    "rust-prepare-renderer":(23,25,"Chuẩn bị giao diện"),
+    "rustup-install":(25,27,"Chuẩn bị Rust toolchain"),
+    "rust-lockfile-candidate":(27,28,"Kiểm tra Cargo.lock"),
+    "rust-cargo-fetch":(27,29,"Tải thư viện Rust"),
+    "rust-cargo-fetch-candidate":(27,29,"Tải thư viện Rust"),
+    "rust-native-ui-script-syntax":(29,29,"Kiểm tra kịch bản UI"),
+    "rust-real-m3u-script-syntax":(29,29,"Kiểm tra kịch bản M3U"),
+    "rust-native-ui-video-fixture":(29,30,"Tạo video mẫu"),
+    "rust-native-build":(30,65,"Đang build Rust/Tauri"),
+    "rust-window-probe-build":(65,67,"Chuẩn bị kiểm tra cửa sổ"),
+    "rust-native-adhoc-sign":(67,68,"Ký app thử nghiệm"),
+    "rust-native-sign-verify":(68,69,"Kiểm tra chữ ký"),
+    "rust-native-tests":(90,96,"Kiểm thử Rust native"),
+}
+def build_progress(elapsed):
+    pct=min(95,int(elapsed*100/BUILD_ESTIMATE_SECONDS))
+    progress(30+int(35*pct/100),"Đang build Rust/Tauri · ~%d%% build · %ds / ~%ds"%(pct,int(elapsed),BUILD_ESTIMATE_SECONDS))
+
 def stop_handler(*_):
     global stop,manual_stop
     manual_stop=True
@@ -56,12 +92,19 @@ def run(label,args,cwd,env,logdir,timeout=300):
     if stop:return {"name":label,"status":"STOP","exit":None,"wall_s":0.0}
     start=time.monotonic();status="FAIL";rc=None
     say("Kiểm thử:",label)
+    stage=STAGES.get(label)
+    if stage:progress(stage[0],stage[2])
     with (logdir/(label+".log")).open("wb") as log:
         try:
             child=subprocess.Popen(args,cwd=cwd,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             deadline=start+timeout
             heartbeat=start+10
+            next_progress=start
             while child.poll() is None and not stop and time.monotonic()<deadline:
+                now=time.monotonic()
+                if label=="rust-native-build" and now>=next_progress:
+                    build_progress(now-start)
+                    next_progress=now+2
                 if time.monotonic()>=heartbeat:
                     say("Đang chạy:",label,"|",int(time.monotonic()-start),"giây | log",log.tell(),"bytes")
                     heartbeat=time.monotonic()+10
@@ -141,6 +184,8 @@ def run(label,args,cwd,env,logdir,timeout=300):
         skipped=re.search(r"skipped=(\d+)",output)
         result["skipped_count"]=int(skipped[1]) if skipped else 0
         if result["test_count"] and result["skipped_count"]>=result["test_count"]:result["status"]="INVALID_ALL_SKIPPED"
+    if stage and not stop:
+        progress(stage[1] if result["status"]=="PASS" else stage[0],stage[2]+(" — hoàn tất" if result["status"]=="PASS" else " — "+result["status"]))
     say(json.dumps(result,ensure_ascii=False));return result
 def static_audit(src):
     # Local-only structure and asset-size checks; not browser runtime performance.
@@ -422,6 +467,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
                     out["main_peak_sampled_rss_mib"]=max(x["rss_mib"] for x in samples)
                     out["main_median_cpu_pct_ps"]=round(statistics.median(x["cpu_pct_ps"] for x in samples),2)
             return out
+        progress(70,"Đang mở và kiểm tra ứng dụng native")
         say("Mở .app bằng LaunchServices:",app.name)
         first=attempt(logdir)
         result.update(first)
@@ -434,6 +480,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
         if ui_ready and result["status"]=="PASS" and not stop and lookup()=="NONE":
             try:
                 ui_path,ui_token=synthetic_ui_seed(identifier)
+                progress(75,"Đang kiểm thử UI native — 1.000 kênh")
                 say("Kiểm thử UI native: 1000 kênh giả lập + video local")
                 ui_attempt=attempt(logdir/"native-ui",ui_path,ui_token)
                 result["native_ui"]={**ui_attempt.get("ui_result",{}),"status":ui_attempt["status"],"main_process_samples":ui_attempt["main_process_samples"],"main_peak_sampled_rss_mib":ui_attempt.get("main_peak_sampled_rss_mib"),"main_median_cpu_pct_ps":ui_attempt.get("main_median_cpu_pct_ps"),"window_observed_ms":ui_attempt.get("window_observed_ms")}
@@ -442,6 +489,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
                     seed_info,real_token=real_m3u_seed(src,env,ui_path,ui_token,logdir)
                     result["real_m3u"]=seed_info
                     if real_token:
+                        progress(82,"Đang kiểm thử phát IPTV thật — %d kênh trong playlist"%seed_info["eligible_channels"])
                         say("Kiểm thử M3U thật:",seed_info["eligible_channels"],"kênh | không gửi tên/URL")
                         attempt_real=attempt(logdir/"real-m3u",ui_path,real_token,real=True)
                         result["real_m3u"]={**seed_info,**attempt_real.get("ui_result",{}),"status":attempt_real["status"],"main_peak_sampled_rss_mib":attempt_real.get("main_peak_sampled_rss_mib"),"main_median_cpu_pct_ps":attempt_real.get("main_median_cpu_pct_ps")}
@@ -1699,15 +1747,19 @@ def main():
             if sha and pending and time.monotonic()>=retry_at:
                 result=delivery(pending,sha)
                 say("Kiểm tra lại gửi báo cáo:",result)
-                if result=="DELIVERED":pending=None
+                if result=="DELIVERED":
+                    pending=None
+                    progress(100,"Đã xác nhận ACK — chờ commit mới")
                 retry_at=time.monotonic()+60
             for _ in range(COMMIT_POLL_SECONDS):
                 if stop:break
                 time.sleep(1)
             continue
+        progress(0,"Commit mới "+sha[:12]+" — kiểm tra runner",reset=True)
         try:recovered=omp_shared_delivery(resume_prepared_report,sha)
         except (OSError,subprocess.SubprocessError):recovered=""
         if recovered in ("DELIVERED","UNCERTAIN"):
+            progress(100 if recovered=="DELIVERED" else 98,"Đã khôi phục báo cáo — chờ commit mới" if recovered=="DELIVERED" else "Báo cáo chưa xác nhận — chờ commit mới")
             say("Khôi phục báo cáo đã dán:",recovered)
             last=sha;pending=None
             if "--once" in sys.argv:return 0 if recovered=="DELIVERED" else 2
@@ -1722,6 +1774,7 @@ def main():
             data=measure_watched(sha)
             if stop:break
             if data and data.get('superseded_sha'):
+                progress(0,'Phát hiện commit mới — hủy vòng cũ',reset=True)
                 say('Bỏ kết quả vòng bị hủy; tải commit mới.')
                 continue
             if data is None:
@@ -1747,8 +1800,10 @@ def main():
                     marker="ASO-"+PROFILE+"-"+hashlib.sha256((sha+RUNNER_VERSION+str(time.time_ns())).encode()).hexdigest()[:12]
                 existing=make_report(data,marker)
         if head()!=sha:continue
+        progress(98,"Đang gửi báo cáo và xác nhận ACK")
         say("Báo cáo:",existing)
         result=delivery(existing,sha)
+        progress(100 if result=="DELIVERED" else 98,"Đã gửi báo cáo — chờ commit mới" if result=="DELIVERED" else "Báo cáo đã lưu — chờ xác nhận hoặc commit mới")
         say("ChatGPT:",result)
         if result=="PREPARED":say("Chưa gửi: bản nháp có thể tiếp tục khi khởi chạy lại.")
         elif result!="DELIVERED":say("Báo cáo đã lưu; không tự gửi lại nội dung có thể đã được gửi.")
