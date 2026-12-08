@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.18.6
+# ASO_RECEIPT_VERSION=13.18.7
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -11,6 +11,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
+RUNNER_VERSION="13.18.7"
 LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -179,7 +180,7 @@ def toolchain_path(fakehome):
     # GUI launchers inherit a minimal PATH; do not source personal shell scripts.
     home=Path.home()
     inherited=[p for p in os.environ.get("PATH","").split(os.pathsep) if p and os.path.isabs(p)]
-    candidates=[Path("/opt/homebrew/bin"),Path("/usr/local/bin"),home/".volta/bin",home/".local/bin",home/".cargo/bin",home/".nodenv/shims",home/".asdf/shims",home/".nvm/current/bin"]
+    candidates=[ROOT/"toolchains/node/bin",Path("/opt/homebrew/opt/node@22/bin"),Path("/usr/local/opt/node@22/bin"),Path("/opt/homebrew/bin"),Path("/usr/local/bin"),home/".volta/bin",home/".local/bin",home/".cargo/bin",home/".nodenv/shims",home/".asdf/shims",home/".nvm/current/bin"]
     for root,pattern in ((home/".nvm/versions/node","*/bin"),(home/".local/share/fnm/node-versions","*/installation/bin"),(home/"Library/Application Support/fnm/node-versions","*/installation/bin"),(home/".asdf/installs/nodejs","*/bin"),(home/".nodenv/versions","*/bin")):
         def version_key(p):
             return tuple(int(x) for x in re.findall(r"\d+",str(p.relative_to(root)))[:3])
@@ -196,6 +197,117 @@ def toolchain_path(fakehome):
                 return trial
         except (OSError,subprocess.TimeoutExpired):pass
     return os.pathsep.join(paths)
+
+def prepend_path(env,p):
+    env["PATH"]=os.pathsep.join(dict.fromkeys([str(p)]+env.get("PATH","").split(os.pathsep)))
+
+def node_versions(env):
+    nv=cmd(["node","--version"],10,env)
+    pv=cmd(["npm","--version"],10,env)
+    m=re.fullmatch(r"v(\d+)\.\d+\.\d+(?:[-+].*)?",nv)
+    return nv,pv,bool(m and int(m.group(1))>=20 and re.fullmatch(r"\d+\.\d+\.\d+(?:[-+].*)?",pv))
+
+def download_tool(label,url,dest,task,cwd):
+    return task(label,["/usr/bin/curl","--fail","--silent","--show-error","--location","--proto","=https","--proto-redir","=https","--retry","3","--connect-timeout","20","--max-time","580","--output",str(dest),url],cwd,600)
+
+def sha256_file(path):
+    h=hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
+    return h.hexdigest()
+
+def ensure_node(env,temp,task,checks):
+    cache=ROOT/"toolchains"
+    cache.mkdir(parents=True,exist_ok=True,mode=0o700)
+    dest=cache/"node"
+    if (dest/"bin/node").is_file():
+        prepend_path(env,dest/"bin")
+    nv,pv,ok=node_versions(env)
+    if not ok:
+        arch={"arm64":"arm64","x86_64":"x64"}.get(os.uname().machine)
+        if not arch:return False
+        say("Tự cài Node.js 22 LTS + npm vào thư mục runner (không sudo)")
+        base="https://nodejs.org/dist/latest-v22.x/"
+        sums=temp/"node-SHASUMS256.txt"
+        if not download_tool("node-checksums",base+"SHASUMS256.txt",sums,task,temp):return False
+        matches=[]
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            m=re.fullmatch(r"([0-9a-f]{64})\s+\*?(node-v22\.\d+\.\d+-darwin-"+arch+r"\.tar\.gz)",line)
+            if m:matches.append(m.groups())
+        if len(matches)!=1:
+            checks.append({"name":"node-checksum-selection","status":"FAIL"});return False
+        digest,name=matches[0]
+        archive=temp/name
+        version=re.fullmatch(r"(node-v22\.\d+\.\d+)-darwin-"+arch+r"\.tar\.gz",name)[1][5:]
+        if not download_tool("node-download","https://nodejs.org/dist/"+version+"/"+name,archive,task,temp):return False
+        if sha256_file(archive)!=digest:
+            checks.append({"name":"node-sha256","status":"FAIL"});return False
+        checks.append({"name":"node-sha256","status":"PASS"})
+        stage=Path(tempfile.mkdtemp(prefix="node-stage-",dir=cache))
+        try:
+            if not task("node-extract",["/usr/bin/tar","-xzf",str(archive),"--strip-components","1","-C",str(stage)],temp,180):return False
+            probe_env=dict(env)
+            prepend_path(probe_env,stage/"bin")
+            if not node_versions(probe_env)[2]:
+                checks.append({"name":"node-install-verify","status":"FAIL"});return False
+            if dest.exists():shutil.rmtree(dest)
+            os.replace(stage,dest)
+        finally:
+            if stage.exists():shutil.rmtree(stage,ignore_errors=True)
+        prepend_path(env,dest/"bin")
+        nv,pv,ok=node_versions(env)
+    checks.append({"name":"node-toolchain","status":"PASS" if ok else "MISSING_TOOL","node":nv,"npm":pv})
+    say("Node:",nv or "missing","| npm:",pv or "missing")
+    return ok
+
+def ensure_rust(env,temp,task,checks,target):
+    if not target:return False
+    # Keep registry configuration and credentials out of the isolated build.
+    env["CARGO_HOME"]=str(Path(env["HOME"])/".cargo")
+    home=Path.home()
+    if (home/".rustup").is_dir():env["RUSTUP_HOME"]=str(home/".rustup")
+    if (home/".cargo/bin/cargo").is_file():prepend_path(env,home/".cargo/bin")
+    private=ROOT/"toolchains/rust"
+    private_cargo=private/"cargo"
+    private_rustup=private/"rustup"
+    if (private_cargo/"bin/cargo").is_file():
+        env["RUSTUP_HOME"]=str(private_rustup)
+        prepend_path(env,private_cargo/"bin")
+    def ready():
+        return bool(cmd(["cargo","--version"],15,env) and cmd(["rustc","--version"],15,env) and cmd(["rustc","--print","target-libdir","--target",target],15,env) and Path(cmd(["rustc","--print","target-libdir","--target",target],15,env)).is_dir())
+    if not ready():
+        say("Tự cài Rust stable + Cargo vào thư mục runner (không sudo)")
+        private.mkdir(parents=True,exist_ok=True,mode=0o700)
+        installer=temp/"rustup-init"
+        sums=temp/"rustup-init.sha256"
+        base="https://static.rust-lang.org/rustup/dist/"+target+"/rustup-init"
+        if not download_tool("rustup-checksum",base+".sha256",sums,task,temp):return False
+        if not download_tool("rustup-download",base,installer,task,temp):return False
+        raw=sums.read_text(encoding="utf-8").split()
+        if not raw or not re.fullmatch(r"[0-9a-f]{64}",raw[0]) or sha256_file(installer)!=raw[0]:
+            checks.append({"name":"rustup-sha256","status":"FAIL"});return False
+        checks.append({"name":"rustup-sha256","status":"PASS"})
+        installer.chmod(0o700)
+        env["RUSTUP_HOME"]=str(private_rustup)
+        env["CARGO_HOME"]=str(private_cargo)
+        prepend_path(env,private_cargo/"bin")
+        try:
+            if not task("rustup-install",[str(installer),"-y","--no-modify-path","--profile","minimal","--default-toolchain","stable","--default-host",target],temp,1800):return False
+        finally:
+            env["CARGO_HOME"]=str(Path(env["HOME"])/".cargo")
+    ok=ready()
+    checks.append({"name":"rust-toolchain","status":"PASS" if ok else "MISSING_TOOL","cargo":cmd(["cargo","--version"],15,env),"rustc":cmd(["rustc","--version"],15,env)})
+    return ok
+
+def ensure_xcode(env,temp,task,checks):
+    def ready():
+        return bool(cmd(["/usr/bin/xcrun","--find","clang"],15,env) and cmd(["/usr/bin/xcrun","--sdk","macosx","--show-sdk-path"],15,env) and cmd(["/usr/bin/xcrun","--find","swiftc"],15,env))
+    if ready():
+        checks.append({"name":"macos-sdk","status":"PASS"});return True
+    say("Thiếu macOS SDK/CLT: yêu cầu bộ cài chính thức của Apple")
+    task("macos-clt-request",["/usr/bin/xcode-select","--install"],temp,60)
+    checks.append({"name":"macos-sdk","status":"PASS" if ready() else "OS_INSTALL_REQUIRED"})
+    return checks[-1]["status"]=="PASS"
 
 def measure(sha):
     logdir=Path(tempfile.mkdtemp(prefix=sha[:12]+"-",dir=LOGS))
@@ -220,18 +332,14 @@ def measure(sha):
             if not (src/"package.json").is_file() or not (src/"src-tauri/Cargo.toml").is_file():
                 checks.append({"name":"rust-source-layout","status":"MISSING_SUITE"})
             else:
-                missing=[name for name in ("node","npm") if not shutil.which(name,path=env["PATH"]) or not cmd([name,"--version"],8,env)]
-                if missing:
-                    say("Thiếu toolchain:",", ".join(missing),"| Cài Node.js (brew install node) rồi chạy lại.")
-                    checks.append({"name":"rust-toolchain","status":"MISSING_TOOL","missing":missing})
-                else:
-                    say("Node:",shutil.which("node",path=env["PATH"]),"| npm:",shutil.which("npm",path=env["PATH"]))
-                if task("rust-core-benchmark",["node","scripts/self-optimize-core-bench.cjs",str(logdir/"core-benchmark.json")],src,180):
+                node_ok=ensure_node(env,temp,task,checks)
+                if not node_ok:checks.append({"name":"rust-native-build","status":"BLOCKED_BY_NODE_INSTALL"})
+                if node_ok and task("rust-core-benchmark",["node","scripts/self-optimize-core-bench.cjs",str(logdir/"core-benchmark.json")],src,180):
                     try:core_benchmark=json.loads((logdir/"core-benchmark.json").read_text())
                     except (OSError,ValueError):checks.append({"name":"rust-core-benchmark-report","status":"INVALID"})
                 if not (src/"package-lock.json").is_file():
                     checks.append({"name":"rust-host-dependency-lock","status":"NOT_PINNED"})
-                elif task("rust-host-deps",["npm","ci","--ignore-scripts","--no-audit","--no-fund"],src,600):
+                elif node_ok and task("rust-host-deps",["npm","ci","--ignore-scripts","--no-audit","--no-fund"],src,600):
                     task("rust-host-tests",["npm","--ignore-scripts","test"],src,900)
                     task("rust-current-regression-tests",["npm","--ignore-scripts","run","test:quick"],src,1200)
                     task("rust-bridge-audit",["node","scripts/audit-tauri-bridge.cjs"],src,120)
@@ -240,19 +348,11 @@ def measure(sha):
                         if not (src/"src-tauri/Cargo.lock").is_file():
                             checks.append({"name":"rust-native-dependency-lock","status":"NOT_PINNED"})
                         else:
-                            # Reuse the installed toolchain, not personal Cargo config,
-                            # registry credentials or cache. Native build stays isolated.
-                            rustup=Path.home()/".rustup"
-                            cargo=Path.home()/".cargo/bin/cargo"
-                            if rustup.is_dir():env["RUSTUP_HOME"]=str(rustup)
-                            env["CARGO_HOME"]=str(fakehome/".cargo")
-                            if cargo.is_file():env["PATH"]=str(cargo.parent)+os.pathsep+env["PATH"]
                             target={"arm64":"aarch64-apple-darwin","x86_64":"x86_64-apple-darwin"}.get(os.uname().machine)
-                            if not shutil.which("cargo",path=env["PATH"]):
-                                say("Thiếu Cargo/Rust. Cài Rust bằng rustup rồi chạy lại.")
-                                checks.append({"name":"rust-native-build","status":"MISSING_TOOL","missing":["cargo"]})
-                            elif not target:
-                                checks.append({"name":"rust-native-build","status":"UNSUPPORTED_ARCH"})
+                            rust_ok=ensure_rust(env,temp,task,checks,target)
+                            sdk_ok=ensure_xcode(env,temp,task,checks)
+                            if not rust_ok or not sdk_ok:
+                                checks.append({"name":"rust-native-build","status":"BLOCKED_BY_TOOLCHAIN"})
                             else:
                                 # Separate bundle identity prevents accessing the installed app's data.
                                 identifier="org.openiptvpro.selfoptimize.b"+sha[:12]
@@ -267,7 +367,7 @@ def measure(sha):
                                     native_launch=native_smoke(src,env,logdir,target,identifier,probe if probe_ok else None)
                                     checks.append(native_launch)
                                 else:checks.append({"name":"rust-native-launch","status":"BLOCKED_BY_BUILD"})
-                            task("rust-native-tests",["cargo","test","--locked","--manifest-path","src-tauri/Cargo.toml"],src,2400)
+                            if rust_ok and sdk_ok:task("rust-native-tests",["cargo","test","--locked","--manifest-path","src-tauri/Cargo.toml"],src,2400)
         elif PROFILE=="tizen":
             folders=[(".","tizen-host")]
             for folder,label in folders:
@@ -308,7 +408,7 @@ def measure(sha):
         # PASS is limited to the explicitly executed checks, never app performance.
         scope_result="PASS_CHECKS_ONLY" if checks and all(c["status"]=="PASS" for c in checks) else "INCOMPLETE_OR_FAILED"
         data={"repo":"trisanghy/"+REPO,"branch":TARGET_BRANCH,"runner_branch":BRANCH,"source_sha":sha,"profile":PROFILE,"checks":checks,"static":audit,"limitations":LIMITATIONS,
-              "audit_policy":"v2.0","check_scope_result":scope_result,"status_counts":counts,
+              "runner_version":RUNNER_VERSION,"audit_policy":"v2.0","check_scope_result":scope_result,"status_counts":counts,
               "core_benchmark":core_benchmark,"native_launch":native_launch,"performance_result":"CORE_AND_NATIVE_SMOKE" if native_launch and native_launch["status"]=="PASS" and core_benchmark else "CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" else "NOT_MEASURED",
               "environment":{"platform":sys.platform,"architecture":os.uname().machine,"python":sys.version.split()[0],"node":cmd(["node","--version"],8,env),"npm":cmd(["npm","--version"],8,env)}}
         atomic(logdir/"result.json",json.dumps(data,ensure_ascii=False,indent=2))
@@ -724,7 +824,7 @@ def main():
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:say("Repo đang có phiên chạy.");return 1
     last=""
-    say("Runner IPTV 13.18.6 | toolchain discovery + native build |",TARGET_BRANCH)
+    say("Runner IPTV",RUNNER_VERSION,"| auto-install toolchain + native build |",TARGET_BRANCH)
     # Each distinct SHA gets one local report; a receipt prevents duplicate automatic submit.
     while not stop:
         sha=head()
