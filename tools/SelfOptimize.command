@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.18.3
+# ASO_RECEIPT_VERSION=13.18.4
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -11,8 +11,8 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-LIMITATIONS="Rust/Tauri snapshot: JS regression, synthetic playlist core benchmarks, renderer preparation, Rust unit tests. Core Node timings are not native UI latency, playback, GPU or app RSS. Windows and native UI not certified."
-import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,xml.etree.ElementTree as ET
+LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
+import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
 REMOTE="https://github.com/trisanghy/"+REPO+".git"
 REF="refs/heads/"+TARGET_BRANCH
@@ -50,7 +50,12 @@ def run(label,args,cwd,env,logdir,timeout=300):
         try:
             child=subprocess.Popen(args,cwd=cwd,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             deadline=start+timeout
-            while child.poll() is None and not stop and time.monotonic()<deadline:time.sleep(.2)
+            heartbeat=start+10
+            while child.poll() is None and not stop and time.monotonic()<deadline:
+                if time.monotonic()>=heartbeat:
+                    say("Đang chạy:",label,"|",int(time.monotonic()-start),"giây | log",log.tell(),"bytes")
+                    heartbeat=time.monotonic()+10
+                time.sleep(.2)
             if child.poll() is None:
                 status="STOP" if stop else "TIMEOUT"
                 try:os.killpg(child.pid,signal.SIGTERM)
@@ -104,6 +109,67 @@ def static_audit(src):
                 if not re.search(r"<title(?:\s|>)",p.read_text(encoding="utf-8",errors="replace"),re.I):missing_title+=1
         except (ValueError,UnicodeError,ET.ParseError,OSError):errors+=1
     return {"tracked_files":len(tracked),"asset_bytes":counts,"structured_parse_errors":errors,"html_files":html_count,"html_without_title":missing_title}
+def native_smoke(src,env,logdir,target,identifier,probe):
+    global child
+    start=time.monotonic()
+    result={"name":"rust-native-launch","status":"FAIL","scope":"macOS main process and on-screen window","main_process_samples":[]}
+    bundles=list((src/"src-tauri"/"target"/target/"release"/"bundle"/"macos").glob("*.app"))
+    if len(bundles)!=1:
+        result["status"]="MISSING_OR_AMBIGUOUS_APP";return result
+    app=bundles[0]
+    try:
+        with (app/"Contents/Info.plist").open("rb") as p:info=plistlib.load(p)
+        if info.get("CFBundleIdentifier")!=identifier:
+            result["status"]="WRONG_BUNDLE_ID";return result
+        exe=app/"Contents/MacOS"/info["CFBundleExecutable"]
+        if not exe.is_file() or not os.access(exe,os.X_OK):raise OSError("missing executable")
+        result["binary_bytes"]=exe.stat().st_size
+        result["bundle_name"]=app.name
+        say("Mở ứng dụng vừa build:",app.name)
+        launch_env=dict(env)
+        launch_env["CFFIXED_USER_HOME"]=env["HOME"]
+        with (logdir/"rust-native-launch.log").open("wb") as log:
+            child=subprocess.Popen([str(exe)],cwd=app,env=launch_env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+            pid=child.pid;first=None;next_sample=0
+            deadline=start+45
+            while child.poll() is None and not stop and time.monotonic()<deadline:
+                now=time.monotonic()
+                if probe and first is None:
+                    if cmd([str(probe),str(pid)],3)=="WINDOW":
+                        first=time.monotonic()
+                        result["window_observed_ms"]=round((first-start)*1000)
+                        say("Đã thấy cửa sổ native:",result["window_observed_ms"],"ms")
+                if now>=next_sample:
+                    fields=cmd(["/bin/ps","-p",str(pid),"-o","%cpu=,rss="],3).split()
+                    if len(fields)==2:
+                        try:result["main_process_samples"].append({"elapsed_s":round(now-start,2),"cpu_pct_ps":float(fields[0]),"rss_mib":round(int(fields[1])/1024,2)})
+                        except ValueError:pass
+                    next_sample=now+1
+                if first is not None and now-first>=10:break
+                time.sleep(.25)
+            if stop:result["status"]="STOP"
+            elif child.poll() is not None:result.update(status="EARLY_EXIT",exit=child.returncode)
+            elif first is None:result["status"]="WINDOW_NOT_VERIFIED"
+            else:result["status"]="PASS"
+            result["alive_s"]=round(time.monotonic()-start,3)
+    except (OSError,ValueError,KeyError,plistlib.InvalidFileException) as e:
+        result["status"]="LAUNCH_ERROR";result["error_type"]=type(e).__name__
+    finally:
+        if child is not None and child.poll() is None:
+            try:os.killpg(child.pid,signal.SIGTERM)
+            except ProcessLookupError:pass
+            try:child.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                try:os.killpg(child.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                child.wait()
+        child=None
+    samples=result["main_process_samples"]
+    if samples:
+        result["main_peak_sampled_rss_mib"]=max(x["rss_mib"] for x in samples)
+        result["main_median_cpu_pct_ps"]=round(statistics.median(x["cpu_pct_ps"] for x in samples),2)
+    say(json.dumps(result,ensure_ascii=False));return result
+
 def measure(sha):
     logdir=Path(tempfile.mkdtemp(prefix=sha[:12]+"-",dir=LOGS))
     with tempfile.TemporaryDirectory(prefix="aso-"+PROFILE+"-") as temp:
@@ -113,6 +179,7 @@ def measure(sha):
         if clone["status"]!="PASS" or cmd(["/usr/bin/git","-C",str(src),"rev-parse","HEAD"])!=sha:return None
         checks=[]
         core_benchmark=None
+        native_launch=None
         def task(name,args,cwd=src,timeout=300):
             if stop:return False
             res=run(name,args,cwd,env,logdir,timeout);checks.append(res);return res["status"]=="PASS"
@@ -147,6 +214,23 @@ def measure(sha):
                             if rustup.is_dir():env["RUSTUP_HOME"]=str(rustup)
                             env["CARGO_HOME"]=str(fakehome/".cargo")
                             if cargo.is_file():env["PATH"]=str(cargo.parent)+os.pathsep+env["PATH"]
+                            target={"arm64":"aarch64-apple-darwin","x86_64":"x86_64-apple-darwin"}.get(os.uname().machine)
+                            if not target:
+                                checks.append({"name":"rust-native-build","status":"UNSUPPORTED_ARCH"})
+                            else:
+                                # Separate bundle identity prevents accessing the installed app's data.
+                                identifier="org.openiptvpro.selfoptimize.b"+sha[:12]
+                                config=json.dumps({"identifier":identifier,"productName":"Open IPTV Pro Self Optimize"})
+                                say("BUILD Rust/Tauri release:",target,"|",sha[:12])
+                                build_ok=task("rust-native-build",["npm","--ignore-scripts","run","build","--","--target",target,"--bundles","app","--ci","--no-sign","--config",config,"--","--locked"],src,5400)
+                                if build_ok and not stop:
+                                    probe=temp/"window-probe"
+                                    probe_src=temp/"window-probe.swift"
+                                    probe_src.write_text('import Foundation\nimport CoreGraphics\nlet pid = Int(CommandLine.arguments[1]) ?? -1\nlet rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []\nfor row in rows {\n  if (row[kCGWindowOwnerPID as String] as? Int) != pid { continue }\n  if (row[kCGWindowLayer as String] as? Int) != 0 { continue }\n  if let bounds = row[kCGWindowBounds as String] as? [String: Any], (bounds["Width"] as? Double ?? 0) >= 400, (bounds["Height"] as? Double ?? 0) >= 300 { print("WINDOW"); break }\n}\n',encoding="utf-8")
+                                    probe_ok=task("rust-window-probe-build",["/usr/bin/xcrun","swiftc",str(probe_src),"-o",str(probe)],src,180)
+                                    native_launch=native_smoke(src,env,logdir,target,identifier,probe if probe_ok else None)
+                                    checks.append(native_launch)
+                                else:checks.append({"name":"rust-native-launch","status":"BLOCKED_BY_BUILD"})
                             task("rust-native-tests",["cargo","test","--locked","--manifest-path","src-tauri/Cargo.toml"],src,2400)
         elif PROFILE=="tizen":
             folders=[(".","tizen-host")]
@@ -185,7 +269,7 @@ def measure(sha):
         scope_result="PASS_CHECKS_ONLY" if checks and all(c["status"]=="PASS" for c in checks) else "INCOMPLETE_OR_FAILED"
         data={"repo":"trisanghy/"+REPO,"branch":TARGET_BRANCH,"runner_branch":BRANCH,"source_sha":sha,"profile":PROFILE,"checks":checks,"static":audit,"limitations":LIMITATIONS,
               "audit_policy":"v2.0","check_scope_result":scope_result,"status_counts":counts,
-              "core_benchmark":core_benchmark,"performance_result":"CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"NOT_MEASURED",
+              "core_benchmark":core_benchmark,"native_launch":native_launch,"performance_result":"CORE_AND_NATIVE_SMOKE" if native_launch and native_launch["status"]=="PASS" and core_benchmark else "CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" else "NOT_MEASURED",
               "environment":{"platform":sys.platform,"architecture":os.uname().machine,"python":sys.version.split()[0],"node":cmd(["node","--version"]),"npm":cmd(["npm","--version"])}}
         atomic(logdir/"result.json",json.dumps(data,ensure_ascii=False,indent=2))
         say("Kết quả cục bộ:",logdir)
@@ -525,7 +609,19 @@ def delivery(path,sha):
     if not re.fullmatch(r"ASO-"+re.escape(PROFILE)+r"-[0-9a-f]{12}",marker):return "INVALID"
     msg=ack_request(msg,marker)
     receipt=ROOT/(marker+".state")
-    if receipt.exists():return receipt.read_text().strip()
+    if receipt.exists():
+        old=receipt.read_text().strip()
+        say("Trạng thái gửi đã lưu:",old,"|",marker)
+        if old!="UNCERTAIN":return old
+        # Old uncertain sends are checked read-only; never blindly resubmit.
+        binding=read_binding()
+        if not binding:return old
+        url,tid=latest_project_route(binding)
+        if tid and project_of(url)==project_of(binding):
+            result=receipt_probe(url,tid,msg,marker)
+            receipt_probe(url,tid,msg,marker,True)
+            if persist_receipt(receipt,marker,sha,url,result):return "DELIVERED"
+        return old
     binding=read_binding()
     if not binding:return "NO_BINDING"
     url,tid=latest_project_route(binding)
@@ -558,10 +654,14 @@ def delivery(path,sha):
     if head()!=sha:return "SUPERSEDED"
     atomic(receipt,"UNCERTAIN")
     receipt_probe(url,tid,msg,marker)
-    if call("insert")!="INSERTED":return "UNCERTAIN"
+    inserted=call("insert")
+    say("Composer insert:",inserted or "NO_RESPONSE")
+    if inserted!="INSERTED":return "UNCERTAIN"
     for _ in range(30):
         if stop:return "UNCERTAIN"
-        if call("verify")=="READY_TO_SEND":break
+        verified=call("verify")
+        if verified=="READY_TO_SEND":break
+        if _%5==0:say("Composer verify:",verified or "NO_RESPONSE")
         time.sleep(.5)
     else:return "UNCERTAIN"
     if head()!=sha:return "UNCERTAIN"
@@ -584,6 +684,7 @@ def main():
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:say("Repo đang có phiên chạy.");return 1
     last=""
+    say("Runner IPTV 13.18.4 | Rust build + native launch |",TARGET_BRANCH)
     # Each distinct SHA gets one local report; a receipt prevents duplicate automatic submit.
     while not stop:
         sha=head()
@@ -594,6 +695,7 @@ def main():
                 time.sleep(1)
             continue
         existing=LOGS/("ASO-"+PROFILE+"-"+sha[:12]+".txt")
+        if existing.is_file():say("Dùng báo cáo đã đo cho SHA này; không build lại:",sha[:12])
         if not existing.is_file():
             say("Đang đo commit",sha)
             data=measure(sha)
