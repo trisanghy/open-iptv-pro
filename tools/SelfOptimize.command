@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.12
+# ASO_RECEIPT_VERSION=13.51.1
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -965,13 +965,13 @@ RECEIPT_JS=r"""((marker,msg,stop)=>{
   };
   // Normalize formatting characters only; retain exact report identity.
   const clean=t=>(t||'').replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g,'').replace(/\u00A0/g,' ').replace(/[\u2010\u2011]/g,'-').trim();
-  const content=e=>clean(e.innerText||e.textContent||'');
+  const content=e=>clean(e.textContent||'');
   const flat=t=>clean(t).replace(/\s+/g,' ');
   const excluded=e=>!e||!!e.closest('form,[contenteditable=true],#prompt-textarea,[data-type="unified-composer"],nav,aside,[role="dialog"],[aria-hidden="true"],[role="textbox"],textarea');
   const visible=e=>!excluded(e)&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const ack='OMP_ACK: '+marker;
   const ackLine=t=>clean(t).split(/\r?\n/).some(line=>flat(line)===ack);
-  const promptText=t=>flat(t)===flat(msg);
+  const promptText=t=>flat(t).includes(marker)&&flat(t).includes('Begin your reply with exactly OMP_ACK: '+marker);
   // Some ChatGPT layouts no longer expose role attributes consistently.
   // Match independent, ordered transcript blocks, not arbitrary page text.
   // Requiring the exact submitted instruction AND a separate exact ACK
@@ -1043,7 +1043,7 @@ RECEIPT_JS=r"""((marker,msg,stop)=>{
       if(excluded(e))continue;
       if(ackLine(content(e)))return 'ASSISTANT_ACK~'+idOf(e);
       for(const p of e.querySelectorAll('p,pre,code')){
-        if(!excluded(p)&&flat(p.innerText||p.textContent)===ack)return 'ASSISTANT_ACK~'+idOf(e);
+        if(!excluded(p)&&flat(p.textContent)===ack)return 'ASSISTANT_ACK~'+idOf(e);
       }
     }
     const direct=standaloneAck();
@@ -1052,18 +1052,7 @@ RECEIPT_JS=r"""((marker,msg,stop)=>{
     if(pair)return 'ASSISTANT_ACK_PAIR~'+idOf(pair);
     return 'NOT_YET';
   };
-  if(old?.marker!==marker){
-    if(old){old.observer?.disconnect();clearTimeout(old.expire);clearTimeout(old.pending)}
-    const state={marker,result:'NOT_YET',route:'',observer:null,pending:null,expire:null};
-    const record=()=>{state.pending=null;const result=scan();if(result!=='NOT_YET'){state.result=result;state.route=location.href;state.observer?.disconnect()}};
-    state.observer=new MutationObserver(()=>{if(state.pending===null)state.pending=setTimeout(record,75)});
-    state.observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-message-id','data-message-author-role','data-testid','data-turn']});
-    state.expire=setTimeout(()=>{state.observer?.disconnect();clearTimeout(state.pending)},300000);
-    window[key]=state;record();
-  }
-  const state=window[key],fresh=scan();
-  if(fresh!=='NOT_YET'){state.result=fresh;state.route=location.href;state.observer?.disconnect();return fresh}
-  if(state.route===location.href&&state.result!=='NOT_YET')return state.result;
+  const fresh=scan();if(fresh!=='NOT_YET')return fresh;
   // Only counts/status flags, no chat contents in diagnostics.
   const root=document.querySelector('main,[role="main"]')||document.body;
   const text=content(root||document.documentElement);
@@ -1073,7 +1062,7 @@ def ack_request(msg,marker):
     line="Begin your reply with exactly OMP_ACK: "+marker+" on its own line, then reply in Vietnamese."
     return msg if line in msg else msg.rstrip()+"\n"+line+"\n"
 def receipt_probe(url,tid,msg,marker,stop_observer=False):
-    code=RECEIPT_JS+"("+",".join(json.dumps(x,ensure_ascii=True) for x in (marker,msg,stop_observer))+")"
+    code=RECEIPT_JS+"("+",".join(json.dumps(x,ensure_ascii=True) for x in (marker,ack_request("",marker),stop_observer))+")"
     return apple("""on run argv
 tell application "Google Chrome"
  if (count of windows) is 0 then return "WRONG_TAB"
@@ -1139,59 +1128,80 @@ def confirm_receipt(receipt,marker,sha,url,tid,msg):
 
 
 COMPOSER=r"""((action,msg,marker)=>{
- const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
- const turns=[...document.querySelectorAll('[data-message-author-role="user"],[data-testid="user-message"],[data-turn="user"]')];
- if(turns.some(e=>!e.closest('form,[contenteditable=true]')&&new RegExp('(^|[^A-Za-z0-9_-])'+marker+'(?![A-Za-z0-9_-])').test(e.innerText||e.textContent||'')))return 'DELIVERED';
+ const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+ const users=[...document.querySelectorAll('[data-message-author-role="user"],[data-testid="user-message"],[data-turn="user"]')];
+ const exact=new RegExp('(^|[^A-Za-z0-9_-])'+marker+'(?![A-Za-z0-9_-])');
+ if(users.some(e=>!e.closest('form,[contenteditable=true]')&&exact.test(e.textContent||'')))return 'DELIVERED';
  if(action==='probe')return 'NOT_YET';
- if(document.querySelector('[data-testid="stop-button"],button[aria-label="Stop generating"],button[aria-label="Dừng tạo"]'))return 'BUSY';
- const e=[...document.querySelectorAll('#prompt-textarea,[contenteditable="true"][role="textbox"],textarea[name="prompt-textarea"],form [contenteditable="true"],[data-type="unified-composer"] [contenteditable="true"],[contenteditable="true"].ProseMirror,[contenteditable="true"][data-placeholder],[data-testid=composer] [contenteditable=true],main [contenteditable=true][aria-multiline=true],form textarea')].find(visible);
- if(!e||e.disabled||e.getAttribute('aria-disabled')==='true')return 'NO_EDITOR';
+ if([...document.querySelectorAll('[data-testid="stop-button"],button[aria-label="Stop generating"],button[aria-label="Dừng tạo"]')].some(visible))return 'BUSY';
+ const selector='#prompt-textarea,[contenteditable=true][role=textbox],textarea[name=prompt-textarea],form [contenteditable=true],[data-type=unified-composer] [contenteditable=true],[contenteditable=true].ProseMirror,[contenteditable=true][data-placeholder],[data-testid=composer] [contenteditable=true],form textarea';
+ const es=[...document.querySelectorAll(selector)].filter(visible),e=es[0];
+ if(!e||e.disabled||e.readOnly||e.getAttribute('aria-disabled')==='true'||es.some(x=>x!==e&&!e.contains(x)&&!x.contains(e)))return 'NO_EDITOR';
  const form=e.closest('form')||e.closest('[data-type="unified-composer"]')||e.parentElement?.parentElement;
  if(!form)return 'NO_COMPOSER';
- const text=()=>e.value??e.innerText??'';
- const norm=x=>x.replace(/\r\n/g,'\n').replace(/\u00a0/g,' ').replace(/[\u200b\u200c\u200d\ufeff]/g,'').trim();
- // ProseMirror may represent line breaks as paragraphs and empty trailing blocks.
- // Preserve non-whitespace characters exactly; ignore layout-only whitespace.
- const canonical=x=>norm(x).replace(/\s+/g,' ');
- const compact=x=>norm(x).replace(/\s/g,'');
- const same=()=>{
-  const variants=[text(),e.textContent||''];
-  if(e.isContentEditable&&e.children.length)variants.push([...e.children].map(x=>x.innerText||x.textContent||'').join('\n'));
-  return variants.some(x=>x.includes(marker)&&(canonical(x)===canonical(msg)||compact(x)===compact(msg)));
+ const read=()=>e.value??e.innerText??'';
+ const canon=x=>(x||'').replace(/[\u200b\u200c\u200d\ufeff]/g,'').replace(/\s+/g,' ').trim();
+ const label=b=>[b.getAttribute('aria-label'),b.title,b.getAttribute('data-testid')].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim().toLowerCase();
+ const filename=marker+'-report.txt';
+ const short=marker+' - Đọc đầy đủ báo cáo đính kèm. Begin your reply with exactly OMP_ACK: '+marker+' on its own line, then reply in Vietnamese.';
+ const inline=()=>canon(read()).includes(canon(msg))&&read().includes(marker);
+ const attachment=()=>[...form.querySelectorAll('[title],[aria-label],span,p,div')].some(x=>visible(x)&&[x.title,x.getAttribute('aria-label'),x.childElementCount===0?x.textContent:''].some(t=>(t||'').trim()===filename));
+ const otherFile=()=>[...form.querySelectorAll('button[aria-label],button[title]')].some(b=>visible(b)&&/^(remove|delete|xoa|go) (file|attachment|image|tep|van ban|anh)(\s|$)/.test(label(b)));
+ const ready=()=>inline()||(attachment()&&canon(read()).includes(canon(short)));
+ const append=value=>{
+   const old=read(),suffix=(old?'\n\n':'')+value;
+   e.focus();
+   if(e.isContentEditable){
+     const r=document.createRange();r.selectNodeContents(e);r.collapse(false);
+     const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+     return document.execCommand('insertText',false,suffix);
+   }
+   const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')?.set;
+   if(!setter)return false;
+   setter.call(e,old+suffix);e.dispatchEvent(new Event('input',{bubbles:true}));return true;
  };
- const attachments=[...form.querySelectorAll('button[aria-label],button[title],[data-testid]')].some(b=>visible(b)&&/remove (file|attachment)|delete attachment|xóa (tệp|tệp đính kèm)|gỡ tệp|file-attachment|pasted-text/i.test((b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.getAttribute('data-testid')||'')));
- if(action==='ready'){if(!attachments&&same())return 'MATCHING_DRAFT';return text().trim()||attachments?'DRAFT_EXISTS':'READY';}
+ if(action==='ready'){
+   if(ready())return 'MATCHING_DRAFT';
+   if(attachment())return 'OWN_ATTACHMENT';
+   if(otherFile())return 'EXISTING_ATTACHMENT';
+   if(read().includes(marker)||/ASO-[a-z0-9-]+-[0-9a-f]{12}|OCP-DIRECT-[0-9a-f]{12}-[0-9a-f]{12}|OMP-SELFOPT3-\d+-\d+/.test(read()))return 'DRAFT_CHANGED';
+   return 'READY';
+ }
  if(action==='insert'){
-  if(text().trim()||attachments)return 'DRAFT_EXISTS';
-  e.focus();
-  if(e.isContentEditable){if(!document.execCommand('insertText',false,msg))return 'INSERT_FAILED';}
-  else{const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')?.set;if(!setter)return 'INSERT_FAILED';setter.call(e,msg);e.dispatchEvent(new Event('input',{bubbles:true}));}
-  return 'INSERTED';
+   if(ready())return 'INSERTED';
+   if(attachment())return append(short)?'INSERTED':'INSERT_FAILED';
+   if(otherFile()||read().includes(marker))return 'DRAFT_CHANGED';
+   if(msg.length>24000){
+     const pickers=[...form.querySelectorAll('input[type=file]')].filter(f=>!f.disabled&&!f.files?.length&&(!f.accept||f.accept.split(',').some(a=>/^(?:\.txt|text\/plain|text\/\*|\*\/\*)$/i.test(a.trim()))));
+     if(pickers.length===1){
+       const dt=new DataTransfer();dt.items.add(new File([msg],filename,{type:'text/plain'}));
+       pickers[0].files=dt.files;pickers[0].dispatchEvent(new Event('change',{bubbles:true}));
+       return 'FILE_STAGED';
+     }
+     return 'FILE_PICKER_UNAVAILABLE';
+   }
+   return append(msg)?'INSERTED':'INSERT_FAILED';
  }
- if(attachments)return 'DRAFT_ATTACHMENT_UNVERIFIED';
- if(!same())return 'DRAFT_CHANGED';
- const normalize=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').trim().toLowerCase();
- const exact='[data-testid="send-button"],#composer-submit-button,[data-testid="composer-send-button"],button[data-testid="send-message-button"]';
- const labelMatch=b=>[b.getAttribute('aria-label'),b.getAttribute('title'),b.innerText].some(x=>/^(send( prompt| message)?|gui( loi nhac| tin nhan| yeu cau)?)(\s|$)/.test(normalize(x)));
+ if(action==='file_instruction'){
+   if(ready())return 'INSERTED';
+   if(!attachment())return 'WAIT_ATTACHMENT';
+   if(read().includes(marker))return 'DRAFT_CHANGED';
+   return append(short)?'INSERTED':'INSERT_FAILED';
+ }
+ if(!ready())return 'DRAFT_CHANGED';
+ const isSend=b=>b.matches('[data-testid="send-button"],#composer-submit-button,[data-testid="composer-send-button"]')||/^(send( prompt| message)?|gui( loi nhac| tin nhan| yeu cau)?)(\s|$)/.test(label(b));
  let button=null;
- for(let root=e.parentElement,n=0;root&&n<16&&root!==document.body;n++,root=root.parentElement){
-  const wide=root.tagName==='MAIN'||!!root.querySelector('[data-message-author-role]');
-  const primary=[...root.querySelectorAll(exact)].filter(visible);
-  const candidates=primary.length||wide?primary:[...root.querySelectorAll('button,[role="button"]')].filter(b=>visible(b)&&labelMatch(b));
-  if(candidates.length>1)return 'AMBIGUOUS_SEND';
-  if(candidates.length===1){button=candidates[0];break;}
-  if(wide)break;
+ for(let root=e.parentElement,n=0;root&&n<14&&root!==document.body&&root.tagName!=='MAIN';root=root.parentElement,n++){
+   if(root.querySelector('[data-message-author-role]'))break;
+   const candidates=[...root.querySelectorAll('button')].filter(b=>visible(b)&&isSend(b));
+   if(candidates.length>1)return 'AMBIGUOUS_SEND';
+   if(candidates.length===1){button=candidates[0];break;}
  }
- if(!button){
-  const candidates=[...document.querySelectorAll(exact)].filter(visible);
-  if(candidates.length>1)return 'AMBIGUOUS_SEND';
-  if(candidates.length===1)button=candidates[0];
- }
- if(!button)return 'NO_VISIBLE_SEND';
- if(button.disabled||button.matches(':disabled')||button.getAttribute('aria-disabled')==='true')return 'SEND_DISABLED';
+ if(!button||button.disabled||button.matches(':disabled')||button.getAttribute('aria-disabled')==='true')return 'NO_SEND';
  if(action==='send'){button.click();return 'CLICKED';}
  return 'READY_TO_SEND';
 })"""
+
 # Resolve the live chat before each delivery, not before the benchmark.
 # Explicit per-profile project binding is still the trust boundary.
 LATEST_PROJECT_CHAT_JS=r"""(()=>{
@@ -1503,7 +1513,6 @@ tell application "Google Chrome"
       if ((id of t) as text) is wantedID and ((URL of t) as text) is wantedURL then
         set active tab index of window wi to ti
         set index of window wi to 1
-        activate
         return "OK"
       end if
     end repeat
@@ -1511,16 +1520,41 @@ tell application "Google Chrome"
 end tell
 return ""
 end run""",tid,url)=="OK"
-def active_chat_target(saved="",open_missing=True):
+def active_chat_target(saved="",open_missing=True,strict=False):
     url,tid=chat_snapshot()
-    if tid or not open_missing:return url,tid
-    dest=saved if conversation_url(saved) else "https://chatgpt.com/"
-    subprocess.run(["/usr/bin/open","-a","Google Chrome",dest],check=False)
-    for _ in range(20):
+    if tid and (not strict or same_before_paste(url,saved)):return url,tid
+    if not open_missing:return "",""
+    if strict and not live_chat_url(saved):return "",""
+    dest=saved if live_chat_url(saved) else "https://chatgpt.com/"
+    # Existing saved tab: select without activating Chrome. If missing,
+    # reopen the exact verified destination (also launches closed Chrome).
+    found=apple("""on run argv
+set wanted to item 1 of argv
+tell application "Google Chrome"
+repeat with w in windows
+set n to 0
+repeat with t in tabs of w
+set n to n + 1
+set u to URL of t as text
+if u is wanted or u starts with (wanted & "?") or u starts with (wanted & "#") then
+set active tab index of w to n
+set index of w to 1
+return ((id of t) as text) & "|" & u
+end if
+end repeat
+end repeat
+end tell
+return ""
+end run""",dest) if subprocess.run(["/usr/bin/pgrep","-x","Google Chrome"],capture_output=True).returncode==0 else ""
+    if found:
+        t,sep,u=found.partition("|")
+        if sep and t.isdigit() and same_before_paste(u,dest):return u,t
+    subprocess.run(["/usr/bin/open","-g","-a","Google Chrome",dest],check=False)
+    for _ in range(30):
         if stop:return "",""
         url,tid=chat_snapshot()
-        if tid:return url,tid
-        time.sleep(.5)
+        if tid and (same_before_paste(url,dest) or (not strict and dest=="https://chatgpt.com/")):return url,tid
+        time.sleep(1)
     return "",""
 def chat_destination(url):
     match=re.match(r"^(https://(?:chatgpt\.com|chat\.openai\.com)/g/g-p-[A-Za-z0-9_-]+)(?:/c/|/project|$)",url)
@@ -1530,47 +1564,120 @@ def same_before_paste(a,b):
     a=a.split("?")[0].split("#")[0].rstrip("/")
     b=b.split("?")[0].split("#")[0].rstrip("/")
     return a==b or (conversation_url(a) and conversation_url(b) and a.rsplit("/",1)[1]==b.rsplit("/",1)[1])
-def omp_prepare(url,tid,project=None):
+def omp_prepare(url,tid,project=None,allow_rotate=True):
     rotated=False
-    deadline=time.monotonic()+20
-    while not stop:
+    deadline=time.monotonic()+180
+    while not stop and time.monotonic()<deadline:
         live,found=chat_snapshot(tid)
-        if not found:return "", "", "WRONG_TAB"
-        if same_before_paste(url,live):url=live
-        elif rotated and not conversation_url(live):url=live
-        else:return "", "", "WRONG_TAB"
+        if not found or not same_before_paste(url,live):return "", "", "WRONG_TAB"
+        url=live
         if not focus_pinned(url,tid):return "", "", "WRONG_TAB"
         state=js(url,tid,OMP_UI)
-        if state=="READY":
-            if not omp_single_tab(url,tid):print("OMP_TAB_CLEANUP_DEFERRED",flush=True)
+        if state in ("READY","DRAFT_EXISTS"):
+            if not omp_single_tab(url,tid):return "", "", "TAB_CLEANUP_FAILED"
             if not focus_pinned(url,tid):return "", "", "WRONG_TAB"
             return url,tid,"READY"
-        if state in ("QUOTA_OR_RATE_LIMIT","DRAFT_EXISTS","BUSY"):return url,tid,state
-        if not rotated and (state in ("THREAD_FULL","CHAT_ARCHIVED","CONVERSATION_LOAD_TEMPORARY") or time.monotonic()>=deadline):
-            if state in ("WRONG_TAB","WRONG_SITE"):return "", "",state
+        if state=="QUOTA_OR_RATE_LIMIT":return url,tid,state
+        if state in ("THREAD_FULL","CHAT_ARCHIVED") and allow_rotate and not rotated:
             dest=chat_destination(url)
-            if same_before_paste(url,dest):return "", "", "NO_EDITOR"
-            result=apple("""on run argv
-tell application "Google Chrome"
-  set t to active tab of front window
-  if ((id of t) as text) is not (item 1 of argv) or ((URL of t) as text) is not (item 2 of argv) then return "CHANGED"
-  set URL of t to item 3 of argv
-  return "OK"
-end tell
-end run""",tid,url,dest)
-            if result!="OK":return "", "", "WRONG_TAB"
-            rotated=True
-            deadline=time.monotonic()+30
-            for _ in range(20):
-                if stop:return "", "", "STOP"
-                new,found=chat_snapshot(tid)
-                if found and same_before_paste(new,dest):url=new;break
-                time.sleep(.5)
-            else:return "", "", "NO_EDITOR"
-            continue
-        if time.monotonic()>=deadline:return "", "", "NO_EDITOR"
+            if same_before_paste(url,dest):return "", "", state
+            url,tid=omp_rotate(url,tid,dest)
+            if not tid:return "", "", "WRONG_TAB"
+            rotated=True;continue
+        if state in ("THREAD_FULL","CHAT_ARCHIVED","WRONG_TAB","WRONG_SITE"):return url,tid,state
+        if state=="CONVERSATION_LOAD_TEMPORARY":return url,tid,state
         time.sleep(1)
-    return "", "", "STOP"
+    return "", "", "STOP" if stop else "NO_EDITOR"
+
+# Delivery parity 13.51.1: browser-only, append-only, exact route and durable submit intent.
+def deliver_v1351(receipt,marker,sha,source,msg,saved,head_fn):
+    state=receipt.read_text().strip() if receipt.exists() else ""
+    routefile=receipt.with_suffix(".route")
+    def write(p,v):
+        tmp=p.with_name(p.name+".tmp")
+        tmp.write_text(v,encoding="utf-8");os.replace(tmp,p)
+    def remember(url):
+        write(routefile,url.split("?")[0].split("#")[0])
+    try:bound=routefile.read_text().strip()
+    except OSError:bound=""
+    if state=="DELIVERED":return state
+    if state and state not in ("PREPARED","PASTE_PENDING","SUBMITTED","UNCERTAIN"):return state
+    # Legacy uncertain reports lacking an exact route are not resent.
+    if state in ("SUBMITTED","UNCERTAIN") and not live_chat_url(bound):
+        if not conversation_url(saved):return "UNCERTAIN"
+        bound=saved
+    url,tid=active_chat_target(bound or saved,strict=bool(bound))
+    if not tid:return "NO_LATEST_CHAT"
+    if state in ("SUBMITTED","UNCERTAIN"):
+        result=receipt_probe(url,tid,msg,marker)
+        return "DELIVERED" if persist_receipt(receipt,marker,source,url,result) else "UNCERTAIN"
+    url,tid,status=omp_prepare(url,tid,allow_rotate=not bool(state))
+    if status!="READY":return status
+    remember(url)
+    def call(action):
+        # Large reports are staged in bounded AppleEvent chunks, not on the
+        # system clipboard. Each action checks the exact tab/document.
+        import base64
+        data=msg.encode("utf-8")
+        if len(data)>1048576:return "INVALID_PAYLOAD"
+        token=js(url,tid,"String(Math.floor(performance.timeOrigin))")
+        if not re.fullmatch(r"[0-9]{10,}",token or ""):return "NO_EDITOR"
+        stage="window.__asoPayload1351={marker:"+json.dumps(marker)+",token:"+json.dumps(token)+",parts:[]};'STAGED'"
+        if js(url,tid,stage)!="STAGED":return "NO_EDITOR"
+        for i in range(0,len(data),18000):
+            if stop:return "STOP"
+            part=base64.b64encode(data[i:i+18000]).decode("ascii")
+            if js(url,tid,"(()=>{const s=window.__asoPayload1351;if(!s||s.marker!=="+json.dumps(marker)+")return 'NO_STAGE';s.parts.push("+json.dumps(part)+");return 'OK'})()")!="OK":return "NO_EDITOR"
+        args=",".join(json.dumps(x,ensure_ascii=True) for x in (action,marker,token))
+        code=r"""((action,marker,token)=>{const s=window.__asoPayload1351;delete window.__asoPayload1351;if(!s||s.marker!==marker||s.token!==token||String(Math.floor(performance.timeOrigin))!==token)return 'DOCUMENT_CHANGED';const bytes=[];for(const p of s.parts)for(const c of atob(p))bytes.push(c.charCodeAt(0));const msg=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bytes));return ("""+COMPOSER+r""")(action,msg,marker)})("""+args+")"
+        return js(url,tid,code)
+    # Exact receipt takes precedence, including a manually submitted draft.
+    result=receipt_probe(url,tid,msg,marker)
+    if persist_receipt(receipt,marker,source,url,result):return "DELIVERED"
+    if stop or head_fn()!=sha:return "SUPERSEDED"
+    ready=call("ready")
+    print("OMP_DELIVERY_READY",ready,flush=True)
+    if ready=="DELIVERED":return confirm_receipt(receipt,marker,source,url,tid,msg)
+    if ready not in ("READY","MATCHING_DRAFT","OWN_ATTACHMENT"):return ready or "NO_EDITOR"
+    if ready=="READY":
+        # A previous asynchronous upload with no visible receipt is not proof
+        # that nothing happened. Preserve rather than send a duplicate.
+        if state=="PASTE_PENDING":return "PREPARED"
+        write(receipt,"PASTE_PENDING")
+        inserted=call("insert")
+        print("OMP_BROWSER_PASTE",inserted,flush=True)
+        if inserted=="FILE_PICKER_UNAVAILABLE":
+            write(receipt,"PREPARED");return inserted
+        if inserted not in ("INSERTED","FILE_STAGED"):return "PREPARED"
+        if inserted=="FILE_STAGED":
+            end=time.monotonic()+45
+            while not stop and time.monotonic()<end:
+                if head_fn()!=sha:return "SUPERSEDED"
+                verified=call("file_instruction")
+                if verified=="INSERTED":break
+                if verified=="DELIVERED":return confirm_receipt(receipt,marker,source,url,tid,msg)
+                time.sleep(1)
+            else:return "PREPARED"
+    elif ready=="OWN_ATTACHMENT":
+        if call("file_instruction")!="INSERTED":return "PREPARED"
+    write(receipt,"PREPARED")
+    deadline=time.monotonic()+45
+    while not stop and time.monotonic()<deadline:
+        verified=call("verify")
+        if verified=="DELIVERED":return confirm_receipt(receipt,marker,source,url,tid,msg)
+        if verified=="READY_TO_SEND":break
+        print("OMP_DRAFT_WAIT",verified,flush=True)
+        time.sleep(1)
+    else:return "PREPARED"
+    if stop or head_fn()!=sha:return "SUPERSEDED"
+    write(receipt,"SUBMITTED")
+    clicked=call("send")
+    print("OMP_SEND",clicked,flush=True)
+    if clicked in ("NO_SEND","AMBIGUOUS_SEND","DRAFT_CHANGED","BUSY","NO_EDITOR","NO_COMPOSER","DOCUMENT_CHANGED","WRONG_TAB","WRONG_ROUTE"):
+        # Preflight explicitly rejected; no click was performed.
+        write(receipt,"PREPARED");return "PREPARED"
+    return confirm_receipt(receipt,marker,source,url,tid,msg)
+
 
 
 def delivery(path,sha):
@@ -1584,76 +1691,13 @@ def delivery(path,sha):
         if attempt<2:time.sleep(5)
     return result
 def delivery_locked(path,sha):
-    marker=path.read_text().splitlines()[0];msg=path.read_text()
+    msg=path.read_text(encoding="utf-8");marker=msg.splitlines()[0]
     if not re.fullmatch(r"ASO-"+re.escape(PROFILE)+r"-[0-9a-f]{12}",marker):return "INVALID"
     msg=ack_request(msg,marker)
     receipt=ROOT/(marker+".state")
-    old=receipt.read_text().strip() if receipt.exists() else ""
-    if old and old!="PREPARED":
-        say("Trạng thái gửi đã lưu:",old,"|",marker)
-        if old not in ("UNCERTAIN","SUBMITTED"):return old
-        # Old uncertain sends are checked read-only; never blindly resubmit.
-        url,tid=active_chat_target(open_missing=False)
-        if tid:
-            result=receipt_probe(url,tid,msg,marker)
-            receipt_probe(url,tid,msg,marker,True)
-            if persist_receipt(receipt,marker,sha,url,result):return "DELIVERED"
-        return "UNCERTAIN"
     try:saved=(ROOT/"chat-url").read_text().strip()
     except OSError:saved=""
-    url,tid=active_chat_target(saved)
-    if not tid:return "NO_LATEST_CHAT"
-    original_url,original_tid=url,tid
-    url,tid,status=omp_prepare(url,tid)
-    if status=="DRAFT_EXISTS" and old=="PREPARED" and tid==original_tid:
-        status="READY" if js(url,tid,COMPOSER+"("+",".join(json.dumps(x,ensure_ascii=True) for x in ("ready",msg,marker))+")")=="MATCHING_DRAFT" else "DRAFT_EXISTS"
-    if status!="READY":return status
-    def call(action):
-        return js(url,tid,COMPOSER+"("+",".join(json.dumps(x,ensure_ascii=True) for x in (action,msg,marker))+")")
-    ready=""
-    for _ in range(40):
-        if stop:return "STOP"
-        ready=call("ready")
-        if ready=="DELIVERED":
-            atomic(receipt,"UNCERTAIN")
-            return confirm_receipt(receipt,marker,sha,url,tid,msg)
-        if ready in ("READY","MATCHING_DRAFT"):break
-        if ready not in ("BUSY","NO_EDITOR","NO_COMPOSER",""):return ready
-        time.sleep(.5)
-    if ready not in ("READY","MATCHING_DRAFT"):return ready or "NO_EDITOR"
-    if head()!=sha:return "SUPERSEDED"
-    atomic(receipt,"PREPARED")
-    if ready=="READY":
-        inserted=call("insert")
-        say("Dán báo cáo vào ô nhập:",inserted or "NO_RESPONSE")
-        if inserted!="INSERTED" and not omp_native_insert(url,tid,msg):return "PREPARED"
-    else:say("Tiếp tục bản nháp khớp chính xác")
-    deadline=time.monotonic()+180
-    last_verified=""
-    while time.monotonic()<deadline:
-        if stop:return "PREPARED"
-        live=active()
-        if tabid()==tid and route_key(live)==route_key(url):url=live
-        verified=call("verify")
-        if verified=="DELIVERED":return confirm_receipt(receipt,marker,sha,url,tid,msg)
-        if verified=="READY_TO_SEND":break
-        if verified!=last_verified:
-            say("Kiểm tra nội dung đã dán:",verified or "NO_RESPONSE")
-            last_verified=verified
-        if verified in ("WRONG_TAB","WRONG_ROUTE"):return "PREPARED"
-        time.sleep(1)
-    else:return "PREPARED"
-    if head()!=sha:return "SUPERSEDED"
-    receipt_probe(url,tid,msg,marker)
-    atomic(receipt,"SUBMITTED")
-    clicked=call("send")
-    if clicked in ("NO_SEND","NO_VISIBLE_SEND","SEND_DISABLED","AMBIGUOUS_SEND","DRAFT_CHANGED","DRAFT_ATTACHMENT_UNVERIFIED","BUSY","NO_EDITOR","NO_COMPOSER","WRONG_TAB","WRONG_ROUTE"):
-        atomic(receipt,"PREPARED")
-        receipt_probe(url,tid,msg,marker,True)
-        return "PREPARED"
-    say("Gửi báo cáo:",clicked or "NO_RESPONSE","; chỉ xác nhận, không gửi trùng")
-    result=confirm_receipt(receipt,marker,sha,url,tid,msg)
-    return result
+    return deliver_v1351(receipt,marker,sha,sha,msg,saved,head)
 def make_report(data,marker=None):
     sha=data["source_sha"];marker=marker or "ASO-"+PROFILE+"-"+sha[:12]
     # Structured timings/status and bounded sanitized synthetic test/build diagnostics; no raw logs or private data.
@@ -1684,73 +1728,8 @@ def failure_signature(data):
 
 
 def resume_prepared_report(current_sha):
-    # Only recover the exact existing draft, never paste an old report.
-    try:binding=(ROOT/"chat-url").read_text().strip()
-    except OSError:return ""
-    url=active();tid=tabid()
-    if not tid or not project_of(binding) or project_of(url)!=project_of(binding):return ""
-    for state in sorted(ROOT.glob("ASO-"+PROFILE+"-*.state"),key=lambda p:p.stat().st_mtime,reverse=True)[:30]:
-        if stop:return ""
-        try:
-            if state.read_text().strip()!="PREPARED":continue
-        except OSError:continue
-        marker=state.stem
-        if not re.fullmatch(r"ASO-"+re.escape(PROFILE)+r"-[0-9a-f]{12}",marker):continue
-        for path in LOGS.glob("ASO-"+PROFILE+"-*.txt"):
-            try:
-                raw=path.read_text(encoding="utf-8")
-                if raw.splitlines()[0]!=marker:continue
-                data=json.loads(raw.splitlines()[1]);source=data["source_sha"]
-                if not re.fullmatch(r"[0-9a-f]{40}",source) or data.get("repo") not in (REPO,"trisanghy/"+REPO) or data.get("branch")!=BRANCH:continue
-            except (OSError,ValueError,IndexError,KeyError,TypeError):continue
-            msg=ack_request(raw,marker)
-            def call(action):
-                return js(url,tid,COMPOSER+"("+",".join(json.dumps(x,ensure_ascii=True) for x in (action,msg,marker))+")")
-            result=call("verify")
-            if result not in ("READY_TO_SEND","DELIVERED"):continue
-            if source!=current_sha:
-                with tempfile.TemporaryDirectory(prefix="iptv-resume-") as directory:
-                    if subprocess.run(["/usr/bin/git","init","-q",directory],capture_output=True,timeout=15).returncode!=0:return ""
-                    fetch=subprocess.run(["/usr/bin/git","-C",directory,"fetch","--quiet","--depth=1","--no-tags",REMOTE,source,current_sha],capture_output=True,timeout=120)
-                    if fetch.returncode!=0:return ""
-                    diff=subprocess.run(["/usr/bin/git","-C",directory,"diff","--name-only",source,current_sha],capture_output=True,text=True,timeout=30)
-                    if diff.returncode!=0 or any(x!="tools/SelfOptimize.command" for x in diff.stdout.splitlines()):return ""
-            if head()!=current_sha:return ""
-            if result=="DELIVERED":return confirm_receipt(state,marker,source,url,tid,msg)
-            if not omp_single_tab(url,tid) or call("verify")!="READY_TO_SEND":return ""
-            if stop or head()!=current_sha:return ""
-            receipt_probe(url,tid,msg,marker)
-            atomic(state,"SUBMITTED")
-            clicked=call("send")
-            say("RESUME_PREPARED_SUBMIT:",clicked or "NO_RESPONSE")
-            if clicked in ("NO_SEND","NO_VISIBLE_SEND","SEND_DISABLED","AMBIGUOUS_SEND","DRAFT_CHANGED","DRAFT_ATTACHMENT_UNVERIFIED","BUSY","NO_EDITOR","NO_COMPOSER","WRONG_TAB","WRONG_ROUTE"):
-                atomic(state,"PREPARED");return ""
-            return confirm_receipt(state,marker,source,url,tid,msg)
+    # Current report recovery is handled by the durable delivery state machine.
     return ""
-
-def measure_watched(sha):
-    global stop
-    done=threading.Event()
-    newer=[]
-    def watch():
-        global stop
-        while not done.wait(COMMIT_POLL_SECONDS):
-            if stop:return
-            remote=cmd(["/usr/bin/git","ls-remote","--exit-code",REMOTE,REF],8)
-            m=re.fullmatch(r"([0-9a-f]{40})\s+"+re.escape(REF),remote)
-            if m and m[1]!=sha and not done.is_set() and not manual_stop:
-                newer.append(m[1]);stop=True
-                say("SUPERSEDED:",sha[:12],"->",m[1][:12],"| dừng benchmark cũ, ưu tiên bản mới")
-                return
-    worker=threading.Thread(target=watch,name="aso-head-watch",daemon=True)
-    worker.start()
-    try:data=measure(sha)
-    finally:
-        done.set()
-        worker.join()
-        stop=manual_stop
-    if newer:return {"superseded_sha":newer[-1]}
-    return data
 
 def main():
     lock=open(ROOT/"runner.lock","a+")
