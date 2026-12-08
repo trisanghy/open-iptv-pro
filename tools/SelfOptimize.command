@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.20.5
+# ASO_RECEIPT_VERSION=13.20.6
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.20.5"
+RUNNER_VERSION="13.20.6"
 LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -800,7 +800,12 @@ COMPOSER=r"""((action,msg,marker)=>{
  // ProseMirror may represent line breaks as paragraphs and empty trailing blocks.
  // Preserve non-whitespace characters exactly; ignore layout-only whitespace.
  const canonical=x=>norm(x).replace(/\s+/g,' ');
- const same=()=>canonical(text())===canonical(msg)&&text().includes(marker);
+ const compact=x=>norm(x).replace(/\s/g,'');
+ const same=()=>{
+  const variants=[text(),e.textContent||''];
+  if(e.isContentEditable&&e.children.length)variants.push([...e.children].map(x=>x.innerText||x.textContent||'').join('\n'));
+  return variants.some(x=>x.includes(marker)&&(canonical(x)===canonical(msg)||compact(x)===compact(msg)));
+ };
  const attachments=[...form.querySelectorAll('button[aria-label],button[title],[data-testid]')].some(b=>visible(b)&&/remove (file|attachment)|delete attachment|xóa (tệp|tệp đính kèm)|gỡ tệp|file-attachment|pasted-text/i.test((b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.getAttribute('data-testid')||'')));
  if(action==='ready'){if(!attachments&&same())return 'MATCHING_DRAFT';return text().trim()||attachments?'DRAFT_EXISTS':'READY';}
  if(action==='insert'){
@@ -810,17 +815,27 @@ COMPOSER=r"""((action,msg,marker)=>{
   else{const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')?.set;if(!setter)return 'INSERT_FAILED';setter.call(e,msg);e.dispatchEvent(new Event('input',{bubbles:true}));}
   return 'INSERTED';
  }
- if(attachments||!same())return 'DRAFT_CHANGED';
- const label=b=>[b.getAttribute('aria-label'),b.title,b.getAttribute('data-testid')].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim().toLowerCase();
- const isSend=b=>b.matches('[data-testid="send-button"],#composer-submit-button,[data-testid="composer-send-button"]')||/^(send( prompt| message)?|gui( loi nhac| tin nhan| yeu cau)?)(\s|$)/.test(label(b));
+ if(attachments)return 'DRAFT_ATTACHMENT_UNVERIFIED';
+ if(!same())return 'DRAFT_CHANGED';
+ const normalize=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').trim().toLowerCase();
+ const exact='[data-testid="send-button"],#composer-submit-button,[data-testid="composer-send-button"],button[data-testid="send-message-button"]';
+ const labelMatch=b=>[b.getAttribute('aria-label'),b.getAttribute('title'),b.innerText].some(x=>/^(send( prompt| message)?|gui( loi nhac| tin nhan| yeu cau)?)(\s|$)/.test(normalize(x)));
  let button=null;
- for(let root=e.parentElement,n=0;root&&n<14&&root!==document.body&&root.tagName!=='MAIN';root=root.parentElement,n++){
-  if(root.querySelector('[data-message-author-role]'))break;
-  const candidates=[...root.querySelectorAll('button')].filter(b=>visible(b)&&isSend(b));
+ for(let root=e.parentElement,n=0;root&&n<16&&root!==document.body;n++,root=root.parentElement){
+  const wide=root.tagName==='MAIN'||!!root.querySelector('[data-message-author-role]');
+  const primary=[...root.querySelectorAll(exact)].filter(visible);
+  const candidates=primary.length||wide?primary:[...root.querySelectorAll('button,[role="button"]')].filter(b=>visible(b)&&labelMatch(b));
   if(candidates.length>1)return 'AMBIGUOUS_SEND';
   if(candidates.length===1){button=candidates[0];break;}
+  if(wide)break;
  }
- if(!button||button.disabled||button.matches(':disabled')||button.getAttribute('aria-disabled')==='true')return 'NO_SEND';
+ if(!button){
+  const candidates=[...document.querySelectorAll(exact)].filter(visible);
+  if(candidates.length>1)return 'AMBIGUOUS_SEND';
+  if(candidates.length===1)button=candidates[0];
+ }
+ if(!button)return 'NO_VISIBLE_SEND';
+ if(button.disabled||button.matches(':disabled')||button.getAttribute('aria-disabled')==='true')return 'SEND_DISABLED';
  if(action==='send'){button.click();return 'CLICKED';}
  return 'READY_TO_SEND';
 })"""
@@ -1199,19 +1214,26 @@ def delivery_locked(path,sha):
         say("Composer insert:",inserted or "NO_RESPONSE")
         if inserted!="INSERTED" and not omp_native_insert(url,tid,msg):return "PREPARED"
     else:say("Tiếp tục bản nháp khớp chính xác")
-    for _ in range(30):
+    deadline=time.monotonic()+180
+    last_verified=""
+    while time.monotonic()<deadline:
         if stop:return "PREPARED"
+        live=active()
+        if tabid()==tid and route_key(live)==route_key(url):url=live
         verified=call("verify")
         if verified=="DELIVERED":return confirm_receipt(receipt,marker,sha,url,tid,msg)
         if verified=="READY_TO_SEND":break
-        if _%5==0:say("Composer verify:",verified or "NO_RESPONSE")
-        time.sleep(.5)
+        if verified!=last_verified:
+            say("Composer verify:",verified or "NO_RESPONSE")
+            last_verified=verified
+        if verified in ("WRONG_TAB","WRONG_ROUTE"):return "PREPARED"
+        time.sleep(1)
     else:return "PREPARED"
     if head()!=sha:return "SUPERSEDED"
     receipt_probe(url,tid,msg,marker)
     atomic(receipt,"SUBMITTED")
     clicked=call("send")
-    if clicked in ("NO_SEND","AMBIGUOUS_SEND","DRAFT_CHANGED","BUSY","NO_EDITOR","NO_COMPOSER","WRONG_TAB","WRONG_ROUTE"):
+    if clicked in ("NO_SEND","NO_VISIBLE_SEND","SEND_DISABLED","AMBIGUOUS_SEND","DRAFT_CHANGED","DRAFT_ATTACHMENT_UNVERIFIED","BUSY","NO_EDITOR","NO_COMPOSER","WRONG_TAB","WRONG_ROUTE"):
         atomic(receipt,"PREPARED")
         receipt_probe(url,tid,msg,marker,True)
         return "PREPARED"
@@ -1247,6 +1269,52 @@ def cache_complete(data):
 def failure_signature(data):
     return [(x.get("name"),x.get("status"),x.get("exit")) for x in data.get("checks",[])],data.get("environment",{})
 
+
+def resume_prepared_report(current_sha):
+    # Only recover the exact existing draft, never paste an old report.
+    try:binding=(ROOT/"chat-url").read_text().strip()
+    except OSError:return ""
+    url=active();tid=tabid()
+    if not tid or not project_of(binding) or project_of(url)!=project_of(binding):return ""
+    for state in sorted(ROOT.glob("ASO-"+PROFILE+"-*.state"),key=lambda p:p.stat().st_mtime,reverse=True)[:30]:
+        if stop:return ""
+        try:
+            if state.read_text().strip()!="PREPARED":continue
+        except OSError:continue
+        marker=state.stem
+        if not re.fullmatch(r"ASO-"+re.escape(PROFILE)+r"-[0-9a-f]{12}",marker):continue
+        for path in LOGS.glob("ASO-"+PROFILE+"-*.txt"):
+            try:
+                raw=path.read_text(encoding="utf-8")
+                if raw.splitlines()[0]!=marker:continue
+                data=json.loads(raw.splitlines()[1]);source=data["source_sha"]
+                if not re.fullmatch(r"[0-9a-f]{40}",source) or data.get("repo") not in (REPO,"trisanghy/"+REPO) or data.get("branch")!=BRANCH:continue
+            except (OSError,ValueError,IndexError,KeyError,TypeError):continue
+            msg=ack_request(raw,marker)
+            def call(action):
+                return js(url,tid,COMPOSER+"("+",".join(json.dumps(x,ensure_ascii=True) for x in (action,msg,marker))+")")
+            result=call("verify")
+            if result not in ("READY_TO_SEND","DELIVERED"):continue
+            if source!=current_sha:
+                with tempfile.TemporaryDirectory(prefix="iptv-resume-") as directory:
+                    if subprocess.run(["/usr/bin/git","init","-q",directory],capture_output=True,timeout=15).returncode!=0:return ""
+                    fetch=subprocess.run(["/usr/bin/git","-C",directory,"fetch","--quiet","--depth=1","--no-tags",REMOTE,source,current_sha],capture_output=True,timeout=120)
+                    if fetch.returncode!=0:return ""
+                    diff=subprocess.run(["/usr/bin/git","-C",directory,"diff","--name-only",source,current_sha],capture_output=True,text=True,timeout=30)
+                    if diff.returncode!=0 or any(x!="tools/SelfOptimize.command" for x in diff.stdout.splitlines()):return ""
+            if head()!=current_sha:return ""
+            if result=="DELIVERED":return confirm_receipt(state,marker,source,url,tid,msg)
+            if not omp_single_tab(url,tid) or call("verify")!="READY_TO_SEND":return ""
+            if stop or head()!=current_sha:return ""
+            receipt_probe(url,tid,msg,marker)
+            atomic(state,"SUBMITTED")
+            clicked=call("send")
+            say("RESUME_PREPARED_SUBMIT:",clicked or "NO_RESPONSE")
+            if clicked in ("NO_SEND","NO_VISIBLE_SEND","SEND_DISABLED","AMBIGUOUS_SEND","DRAFT_CHANGED","DRAFT_ATTACHMENT_UNVERIFIED","BUSY","NO_EDITOR","NO_COMPOSER","WRONG_TAB","WRONG_ROUTE"):
+                atomic(state,"PREPARED");return ""
+            return confirm_receipt(state,marker,source,url,tid,msg)
+    return ""
+
 def main():
     lock=open(ROOT/"runner.lock","a+")
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -1267,6 +1335,13 @@ def main():
             for _ in range(15):
                 if stop:break
                 time.sleep(1)
+            continue
+        try:recovered=omp_shared_delivery(resume_prepared_report,sha)
+        except (OSError,subprocess.SubprocessError):recovered=""
+        if recovered in ("DELIVERED","UNCERTAIN"):
+            say("Khôi phục báo cáo đã dán:",recovered)
+            last=sha;pending=None
+            if "--once" in sys.argv:return 0 if recovered=="DELIVERED" else 2
             continue
         marker="ASO-"+PROFILE+"-"+sha[:12]
         existing=LOGS/(marker+".txt")
