@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.1
+# ASO_RECEIPT_VERSION=13.23.2
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.1"
+RUNNER_VERSION="13.23.2"
 LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -230,70 +230,115 @@ def native_failure_evidence(app,exe,pid,launch_wall,logdir):
     return result
 
 def native_smoke(src,env,logdir,target,identifier,probe):
-    global child
-    start=time.monotonic()
-    result={"name":"rust-native-launch","status":"FAIL","scope":"macOS main process and on-screen window","main_process_samples":[]}
+    result={"name":"rust-native-launch","status":"FAIL","scope":"macOS LaunchServices main process and on-screen window","main_process_samples":[]}
     bundles=list((src/"src-tauri"/"target"/target/"release"/"bundle"/"macos").glob("*.app"))
     if not bundles:
         bundles=list((src/"src-tauri"/"target"/"release"/"bundle"/"macos").glob("*.app"))
     if len(bundles)!=1:
         result["status"]="MISSING_OR_AMBIGUOUS_APP";return result
-    app=bundles[0]
+    app=bundles[0].resolve()
     try:
         with (app/"Contents/Info.plist").open("rb") as p:info=plistlib.load(p)
-        if info.get("CFBundleIdentifier")!=identifier:
+        if info.get("CFBundleIdentifier")!=identifier or not identifier.startswith("org.openiptvpro.selfoptimize.b"):
             result["status"]="WRONG_BUNDLE_ID";return result
         exe=app/"Contents/MacOS"/info["CFBundleExecutable"]
         if not exe.is_file() or not os.access(exe,os.X_OK):raise OSError("missing executable")
         result["binary_bytes"]=exe.stat().st_size
         result["bundle_name"]=app.name
-        say("Mở ứng dụng vừa build:",app.name)
-        launch_env=dict(env)
-        launch_env["CFFIXED_USER_HOME"]=env["HOME"]
-        launch_env["RUST_BACKTRACE"]="1"
-        launch_wall=time.time()
-        with (logdir/"rust-native-launch.log").open("wb") as log:
-            child=subprocess.Popen([str(exe)],cwd=app,env=launch_env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
-            pid=child.pid;first=None;next_sample=0
-            deadline=start+45
-            while child.poll() is None and not stop and time.monotonic()<deadline:
-                now=time.monotonic()
-                if probe and first is None:
-                    if cmd([str(probe),str(pid)],3)=="WINDOW":
-                        first=time.monotonic()
-                        result["window_observed_ms"]=round((first-start)*1000)
-                        say("Đã thấy cửa sổ native:",result["window_observed_ms"],"ms")
-                if now>=next_sample:
-                    fields=cmd(["/bin/ps","-p",str(pid),"-o","%cpu=,rss="],3).split()
-                    if len(fields)==2:
-                        try:result["main_process_samples"].append({"elapsed_s":round(now-start,2),"cpu_pct_ps":float(fields[0]),"rss_mib":round(int(fields[1])/1024,2)})
-                        except ValueError:pass
-                    next_sample=now+1
-                if first is not None and now-first>=10:break
-                time.sleep(.25)
-            if stop:result["status"]="STOP"
-            elif child.poll() is not None:result.update(status="EARLY_EXIT",exit=child.returncode)
-            elif first is None:result["status"]="WINDOW_NOT_VERIFIED"
-            else:result["status"]="PASS"
-            result["alive_s"]=round(time.monotonic()-start,3)
-        if result["status"]=="EARLY_EXIT":
-            result["failure_evidence"]=native_failure_evidence(app,exe,pid,launch_wall,logdir)
+        if not probe:
+            result["status"]="WINDOW_PROBE_UNAVAILABLE";return result
+        # Use a genuine bundle launch in the logged-in GUI session, not an
+        # executable subprocess with an artificial HOME/CFFIXED_USER_HOME.
+        # A unique bundle identifier keeps app data separate from the installed app.
+        result["launch_method"]="LaunchServices"
+        result["data_isolation"]="distinct_commit_bundle_identifier"
+        def lookup():
+            return cmd([str(probe),"--lookup",identifier,str(app)],5)
+        if lookup()!="NONE":
+            result["status"]="EXISTING_APP_OR_PROBE_ERROR";return result
+        sign=run("rust-native-adhoc-sign",["/usr/bin/codesign","--force","--sign","-","--timestamp=none",str(app)],src,env,logdir,120)
+        result["adhoc_sign"]=sign["status"]
+        verify=run("rust-native-sign-verify",["/usr/bin/codesign","--verify","--deep","--strict",str(app)],src,env,logdir,120)
+        result["signature_verify"]=verify["status"]
+        if sign["status"]!="PASS" or verify["status"]!="PASS":
+            result["status"]="SIGNATURE_FAILED";return result
+        def attempt(directory):
+            directory.mkdir(parents=True,exist_ok=True,mode=0o700)
+            out={"main_process_samples":[],"status":"FAIL"}
+            pid=None;first=None;next_sample=0
+            start=time.monotonic();launch_wall=time.time()
+            stderr=directory/"rust-native-launch.log"
+            stdout=directory/"rust-native-launch.stdout.log"
+            stderr.touch(mode=0o600);stdout.touch(mode=0o600)
+            try:
+                if lookup()!="NONE":
+                    out["status"]="EXISTING_APP_OR_PROBE_ERROR";return out
+                # open uses the real Aqua session environment and LaunchServices.
+                # No HOME override and no bypass of Gatekeeper.
+                with (directory/"launchservices.log").open("wb") as log:
+                    opened=subprocess.run(["/usr/bin/open","-n","--stdout",str(stdout),"--stderr",str(stderr),"-a",str(app)],stdout=log,stderr=subprocess.STDOUT,timeout=30)
+                out["open_exit"]=opened.returncode
+                if opened.returncode!=0:
+                    out["status"]="LAUNCHSERVICES_FAILED";return out
+                deadline=start+45
+                while not stop and time.monotonic()<deadline:
+                    now=time.monotonic()
+                    observed=lookup()
+                    if observed.isdigit():
+                        current=int(observed)
+                        if pid is None:pid=current
+                        elif current!=pid:
+                            out["status"]="EXTERNAL_REOPEN_DETECTED";break
+                    elif pid is not None and observed=="NONE":
+                        out["status"]="EARLY_EXIT";break
+                    if observed=="CONFLICT":
+                        out["status"]="EXISTING_APP_OR_PROBE_ERROR";break
+                    if pid is None and now-start>=12:
+                        out["status"]="NO_PROCESS_OBSERVED";break
+                    if pid is not None:
+                        if first is None and cmd([str(probe),str(pid)],3)=="WINDOW":
+                            first=time.monotonic()
+                            out["window_observed_ms"]=round((first-start)*1000)
+                            say("Đã thấy cửa sổ native:",out["window_observed_ms"],"ms")
+                        if now>=next_sample:
+                            fields=cmd(["/bin/ps","-p",str(pid),"-o","%cpu=,rss="],3).split()
+                            if len(fields)==2:
+                                try:out["main_process_samples"].append({"elapsed_s":round(now-start,2),"cpu_pct_ps":float(fields[0]),"rss_mib":round(int(fields[1])/1024,2)})
+                                except ValueError:pass
+                            next_sample=now+1
+                        if first is not None and now-first>=10:
+                            out["status"]="PASS";break
+                    time.sleep(.25)
+                if stop:out["status"]="STOP"
+                elif out["status"]=="FAIL":out["status"]="WINDOW_NOT_VERIFIED"
+                out["alive_s"]=round(time.monotonic()-start,3)
+                if out["status"] in ("EARLY_EXIT","NO_PROCESS_OBSERVED"):
+                    out["failure_evidence"]=native_failure_evidence(app,exe,pid or 0,launch_wall,directory)
+            except subprocess.TimeoutExpired:
+                out["status"]="LAUNCHSERVICES_TIMEOUT"
+            finally:
+                # Terminate only the exact application instance started by us.
+                if pid is not None and lookup()==str(pid):
+                    cmd([str(probe),"--terminate",identifier,str(app),str(pid)],5)
+                    deadline=time.monotonic()+8
+                    while time.monotonic()<deadline and lookup()==str(pid):time.sleep(.3)
+                    if lookup()==str(pid):cmd([str(probe),"--force-terminate",identifier,str(app),str(pid)],5)
+                samples=out["main_process_samples"]
+                if samples:
+                    out["main_peak_sampled_rss_mib"]=max(x["rss_mib"] for x in samples)
+                    out["main_median_cpu_pct_ps"]=round(statistics.median(x["cpu_pct_ps"] for x in samples),2)
+            return out
+        say("Mở .app bằng LaunchServices:",app.name)
+        first=attempt(logdir)
+        result.update(first)
+        if first["status"] in ("EARLY_EXIT","NO_PROCESS_OBSERVED") and not stop and lookup()=="NONE":
+            say("Khởi chạy lần đầu lỗi; thử Reopen một lần, không tính PASS lần đầu.")
+            second=attempt(logdir/"reopen-attempt")
+            result["first_launch"]=first
+            result["reopen_attempt"]=second
+            if second["status"]=="PASS":result["status"]="RECOVERED_ON_RETRY"
     except (OSError,ValueError,KeyError,plistlib.InvalidFileException) as e:
         result["status"]="LAUNCH_ERROR";result["error_type"]=type(e).__name__
-    finally:
-        if child is not None and child.poll() is None:
-            try:os.killpg(child.pid,signal.SIGTERM)
-            except ProcessLookupError:pass
-            try:child.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                try:os.killpg(child.pid,signal.SIGKILL)
-                except ProcessLookupError:pass
-                child.wait()
-        child=None
-    samples=result["main_process_samples"]
-    if samples:
-        result["main_peak_sampled_rss_mib"]=max(x["rss_mib"] for x in samples)
-        result["main_median_cpu_pct_ps"]=round(statistics.median(x["cpu_pct_ps"] for x in samples),2)
     say(json.dumps(result,ensure_ascii=False));return result
 
 def toolchain_path(fakehome):
@@ -583,7 +628,7 @@ def measure(sha):
                                 if build_ok and not stop:
                                     probe=temp/"window-probe"
                                     probe_src=temp/"window-probe.swift"
-                                    probe_src.write_text('import Foundation\nimport CoreGraphics\nlet pid = Int(CommandLine.arguments[1]) ?? -1\nlet rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []\nfor row in rows {\n  if (row[kCGWindowOwnerPID as String] as? Int) != pid { continue }\n  if (row[kCGWindowLayer as String] as? Int) != 0 { continue }\n  if let bounds = row[kCGWindowBounds as String] as? [String: Any], (bounds["Width"] as? Double ?? 0) >= 400, (bounds["Height"] as? Double ?? 0) >= 300 { print("WINDOW"); break }\n}\n',encoding="utf-8")
+                                    probe_src.write_text("import Foundation\nimport AppKit\nimport CoreGraphics\nlet args = CommandLine.arguments\nif args.count >= 4 && args[1].hasPrefix(\"--\") {\n    let expectedURL = URL(fileURLWithPath: args[3]).resolvingSymlinksInPath().standardizedFileURL\n    let apps = NSRunningApplication.runningApplications(withBundleIdentifier: args[2]).filter { !$0.isTerminated }\n    let exact = apps.filter { $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == expectedURL }\n    if args[1] == \"--lookup\" {\n        if apps.isEmpty { print(\"NONE\") }\n        else if apps.count == 1 && exact.count == 1 { print(exact[0].processIdentifier) }\n        else { print(\"CONFLICT\") }\n    } else if args.count == 5, let wanted = Int32(args[4]), exact.count == 1, exact[0].processIdentifier == wanted {\n        if args[1] == \"--terminate\" { print(exact[0].terminate() ? \"TERMINATING\" : \"FAILED\") }\n        else if args[1] == \"--force-terminate\" { print(exact[0].forceTerminate() ? \"TERMINATING\" : \"FAILED\") }\n    }\n    exit(0)\n}\nguard args.count == 2, let pid = Int(args[1]) else { exit(1) }\nlet rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []\nfor row in rows {\n    if (row[kCGWindowOwnerPID as String] as? Int) != pid { continue }\n    if (row[kCGWindowLayer as String] as? Int) != 0 { continue }\n    if let bounds = row[kCGWindowBounds as String] as? [String: Any], (bounds[\"Width\"] as? Double ?? 0) >= 400, (bounds[\"Height\"] as? Double ?? 0) >= 300 { print(\"WINDOW\"); break }\n}\n",encoding="utf-8")
                                     probe_ok=task("rust-window-probe-build",["/usr/bin/xcrun","swiftc",str(probe_src),"-o",str(probe)],src,180)
                                     native_launch=native_smoke(src,env,logdir,target,identifier,probe if probe_ok else None)
                                     checks.append(native_launch)
@@ -1416,7 +1461,7 @@ def cache_complete(data):
     if not data:return False
     checks={c.get("name"):c.get("status") for c in data["checks"]}
     return checks.get("rust-native-build") in ("PASS","FAIL","TIMEOUT") and (
-        checks.get("rust-native-build")!="PASS" or checks.get("rust-native-launch") in ("PASS","EARLY_EXIT","WINDOW_NOT_VERIFIED","LAUNCH_ERROR","MISSING_OR_AMBIGUOUS_APP","WRONG_BUNDLE_ID"))
+        checks.get("rust-native-build")!="PASS" or checks.get("rust-native-launch") in ("PASS","RECOVERED_ON_RETRY","EARLY_EXIT","WINDOW_NOT_VERIFIED","LAUNCH_ERROR","MISSING_OR_AMBIGUOUS_APP","WRONG_BUNDLE_ID","SIGNATURE_FAILED","LAUNCHSERVICES_FAILED","LAUNCHSERVICES_TIMEOUT","NO_PROCESS_OBSERVED","WINDOW_PROBE_UNAVAILABLE","EXISTING_APP_OR_PROBE_ERROR","EXTERNAL_REOPEN_DETECTED"))
 
 def failure_signature(data):
     return [(x.get("name"),x.get("status"),x.get("exit")) for x in data.get("checks",[])],data.get("environment",{})
