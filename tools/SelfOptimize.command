@@ -120,8 +120,8 @@ def measure(sha):
             for folder in ("studio","lite"):
                 task(folder+"-unit",[sys.executable,"-m","unittest","discover","-s","tests","-v"],src/folder,300)
         elif PROFILE=="iptv":
-            # The selector still fetches this launcher from experiment/self-optimize,
-            # but its sole source/commit target is the maintained Rust/Tauri branch.
+            # Both the launcher and tested Rust/Tauri snapshot live on experiment/self-optimize.
+            # The original experiment/rust-tauri-v2 is upstream only, never a write target.
             # Never benchmark nested main snapshots, Electron or Capacitor here.
             if not (src/"package.json").is_file() or not (src/"src-tauri/Cargo.toml").is_file():
                 checks.append({"name":"rust-source-layout","status":"MISSING_SUITE"})
