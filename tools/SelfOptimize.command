@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.0
+# ASO_RECEIPT_VERSION=13.23.1
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.0"
+RUNNER_VERSION="13.23.1"
 LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -154,6 +154,81 @@ def static_audit(src):
                 if not re.search(r"<title(?:\s|>)",p.read_text(encoding="utf-8",errors="replace"),re.I):missing_title+=1
         except (ValueError,UnicodeError,ET.ParseError,OSError):errors+=1
     return {"tracked_files":len(tracked),"asset_bytes":counts,"structured_parse_errors":errors,"html_files":html_count,"html_without_title":missing_title}
+def native_failure_evidence(app,exe,pid,launch_wall,logdir):
+    # Export bounded classifications only. Raw stderr and any crash report stay
+    # local in the private log directory; never upload paths, environment,
+    # exception messages, arbitrary stack symbols or other app data.
+    result={}
+    try:
+        with (logdir/"rust-native-launch.log").open("rb") as f:
+            f.seek(max(0,os.fstat(f.fileno()).st_size-262144))
+            raw=f.read().decode("utf-8",errors="replace")
+        rules={
+            "rust_panic":r"panicked at|thread .* panicked",
+            "tauri_setup_error":r"Unable to start Open IPTV Pro Rust Lab|error encountered during setup",
+            "dyld_missing_library":r"Library not loaded|image not found",
+            "dyld_symbol_missing":r"Symbol not found",
+            "objc_exception":r"uncaught exception|NSInternalInconsistencyException",
+            "sandbox_or_permission":r"Permission denied|Operation not permitted",
+            "appkit_thread_violation":r"main thread|main-thread|Main Thread Checker",
+            "webkit_process_failure":r"WebKit.*(?:crash|terminated|failed)|WKWebView.*(?:crash|failed)",
+            "network_runtime":r"no reactor running|within the context of a Tokio",
+            "code_signature":r"code signature|codesigning|invalid signature"
+        }
+        result["stderr_bytes"]= (logdir/"rust-native-launch.log").stat().st_size
+        result["stderr_classes"]=[name for name,pattern in rules.items() if re.search(pattern,raw,re.I)]
+        result["rust_source_locations"]=sorted(set(re.findall(r"\b((?:src-tauri/)?src/[A-Za-z0-9_/.-]+\.rs:\d+:\d+)",raw)))[:12]
+    except OSError:result["stderr_available"]=False
+    try:
+        check=subprocess.run(["/usr/bin/codesign","--verify","--strict",str(app)],capture_output=True,timeout=8)
+        result["bundle_signature_verify_exit"]=check.returncode
+    except (OSError,subprocess.TimeoutExpired):result["bundle_signature_verify_exit"]=None
+    # CrashReporter may finish a few seconds after waitpid. Match exact PID
+    # and a recent timestamp; never inspect unrelated process reports.
+    crash_dirs=[Path.home()/"Library/Logs/DiagnosticReports",Path("/Library/Logs/DiagnosticReports")]
+    deadline=time.monotonic()+8
+    safe=lambda value: value if isinstance(value,str) and re.fullmatch(r"[A-Za-z0-9_ .-]{1,80}",value) else None
+    while not stop and time.monotonic()<deadline:
+        for directory in crash_dirs:
+            try: candidates=list(directory.glob(exe.name+"*.ips"))+list(directory.glob("Open IPTV Pro*.ips"))
+            except OSError:continue
+            for path in candidates:
+                try:
+                    if path.stat().st_mtime<launch_wall-2 or path.stat().st_size>8000000:continue
+                    body=path.read_text(encoding="utf-8",errors="replace").lstrip()
+                    first,end=json.JSONDecoder().raw_decode(body)
+                    rest=body[end:].strip()
+                    obj=json.JSONDecoder().raw_decode(rest)[0] if rest else first
+                    if not isinstance(obj,dict) or obj.get("pid")!=pid:continue
+                    # PID + recent file + expected process identity.
+                    if obj.get("procName") not in (exe.name,app.stem):continue
+                    exception=obj.get("exception") or {};termination=obj.get("termination") or {}
+                    result["crash_report"]="MATCHED"
+                    result["exception_type"]=safe(exception.get("type"))
+                    result["signal"]=safe(exception.get("signal"))
+                    result["termination_namespace"]=safe(termination.get("namespace"))
+                    code=termination.get("code")
+                    if isinstance(code,int):result["termination_code"]=code
+                    # Keep only module identities from the faulting stack;
+                    # do not disclose addresses, UUIDs, arbitrary symbols or paths.
+                    idx=obj.get("faultingThread");threads=obj.get("threads") or [];images=obj.get("usedImages") or []
+                    if isinstance(idx,int) and 0<=idx<len(threads):
+                        modules=[]
+                        for frame in threads[idx].get("frames",[])[:24]:
+                            n=frame.get("imageIndex")
+                            if isinstance(n,int) and 0<=n<len(images):
+                                name=images[n].get("name","")
+                                if name==exe.name:module="APP"
+                                elif re.fullmatch(r"(?:AppKit|Foundation|CoreFoundation|WebKit|JavaScriptCore|dyld|libsystem_[A-Za-z0-9_]+\.dylib|libobjc\.A\.dylib|libdispatch\.dylib)",name):module=name
+                                else:module="OTHER"
+                                if not modules or modules[-1]!=module:modules.append(module)
+                        result["faulting_stack_modules"]=modules[:16]
+                    return result
+                except (OSError,ValueError,TypeError,AttributeError,IndexError):continue
+        time.sleep(.5)
+    result["crash_report"]="NOT_FOUND"
+    return result
+
 def native_smoke(src,env,logdir,target,identifier,probe):
     global child
     start=time.monotonic()
@@ -175,6 +250,8 @@ def native_smoke(src,env,logdir,target,identifier,probe):
         say("Mở ứng dụng vừa build:",app.name)
         launch_env=dict(env)
         launch_env["CFFIXED_USER_HOME"]=env["HOME"]
+        launch_env["RUST_BACKTRACE"]="1"
+        launch_wall=time.time()
         with (logdir/"rust-native-launch.log").open("wb") as log:
             child=subprocess.Popen([str(exe)],cwd=app,env=launch_env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             pid=child.pid;first=None;next_sample=0
@@ -199,6 +276,8 @@ def native_smoke(src,env,logdir,target,identifier,probe):
             elif first is None:result["status"]="WINDOW_NOT_VERIFIED"
             else:result["status"]="PASS"
             result["alive_s"]=round(time.monotonic()-start,3)
+        if result["status"]=="EARLY_EXIT":
+            result["failure_evidence"]=native_failure_evidence(app,exe,pid,launch_wall,logdir)
     except (OSError,ValueError,KeyError,plistlib.InvalidFileException) as e:
         result["status"]="LAUNCH_ERROR";result["error_type"]=type(e).__name__
     finally:
@@ -409,6 +488,16 @@ def ensure_locked_dependencies(src,target,env,logdir,task,checks):
         info["candidate_added_count"]=len(new-old)
         info["candidate_removed_count"]=len(old-new)
         info["candidate_committed"]=False
+        # The lock is public build metadata. Send an exact bounded diff only
+        # for allowlisted public dependency sources; keep private/unknown
+        # sources local. The reviewer must verify the SHA-256 before commit.
+        import difflib
+        sources=re.findall(r'^source = "([^"]+)"$',original+"\n"+candidate,re.M)
+        public=all(x in ("registry+https://github.com/rust-lang/crates.io-index","sparse+https://index.crates.io/") or re.fullmatch(r"git\+https://github\.com/ming030890/silero_vad_rust\?rev=[a-f0-9]{40}#[a-f0-9]{40}",x) for x in sources)
+        diff="".join(difflib.unified_diff(original.splitlines(keepends=True),candidate.splitlines(keepends=True),fromfile="a/src-tauri/Cargo.lock",tofile="b/src-tauri/Cargo.lock"))
+        if public and len(diff.encode("utf-8"))<=24000 and not re.search(r"(?i)(?:/Users/|/private/|file://|authorization|password\s*=|token\s*=)",diff):
+            info["candidate_diff"]=diff
+        else:info["candidate_diff_status"]="LOCAL_ONLY_REVIEW_REQUIRED"
         checks.append({"name":"rust-lockfile-candidate-source","status":"UNCOMMITTED_LOCKFILE","sha256":info["candidate_sha256"]})
         say("Cargo.lock ứng viên lưu tại:",saved,"| SHA-256:",info["candidate_sha256"])
         return task("rust-cargo-fetch-candidate",["cargo","fetch","--locked","--target",target,"--manifest-path","src-tauri/Cargo.toml"],src,1800)
