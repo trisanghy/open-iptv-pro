@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.8
+# ASO_RECEIPT_VERSION=13.23.9
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.8"
+RUNNER_VERSION="13.23.9"
 COMMIT_POLL_SECONDS=2
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
@@ -938,6 +938,29 @@ RECEIPT_JS=r"""((marker,msg,stop)=>{
     return /^[A-Za-z0-9_-]{1,128}$/.test(id)?id:'-';
   };
   const exact=new RegExp('(^|[^A-Za-z0-9_-])'+marker+'(?![A-Za-z0-9_-])');
+  // Long prompts may be converted into attachments, so full prompt text
+  // cannot be reconstructed. Accept the exact visible standalone ACK in the
+  // pinned conversation, but never a composer, quote, code or user turn.
+  const standaloneAck=()=>{
+    const root=document.querySelector('main,[role="main"]');
+    if(!root)return null;
+    for(const e of root.querySelectorAll('p,div,span')){
+      if(excluded(e)||!visible(e)||e.closest('pre,code,blockquote,[data-message-author-role="user"],[data-turn="user"],[data-testid="user-message"],[data-testid="conversation-turn-user"]'))continue;
+      // Do not match broad containers or substrings of the ACK instruction.
+      const raw=e.textContent||'';
+      if(raw.length>ack.length+64||flat(raw)!==ack||flat(content(e))!==ack)continue;
+      if([...e.children].some(c=>flat(c.textContent||'')===ack))continue;
+      const turn=e.closest('article,[data-testid^="conversation-turn-"],[data-turn],[data-message-id]');
+      if(turn){
+        const role=turn.getAttribute('data-message-author-role')||turn.getAttribute('data-turn');
+        if(role==='user'||turn.querySelector('[data-message-author-role="user"],[data-turn="user"]'))continue;
+        const heading=turn.querySelector('h5,h6,[role="heading"]');
+        if(heading&&/^(you (said|say)|bạn (đã nói|nói))$/i.test((heading.textContent||'').trim()))continue;
+      }
+      return e;
+    }
+    return null;
+  };
   const scan=()=>{
     const users=nodes('user');
     for(const e of users)if(!excluded(e)&&(exact.test(content(e))||exact.test(clean(e.textContent))))return 'USER_MESSAGE_VISIBLE~'+idOf(e);
@@ -949,6 +972,8 @@ RECEIPT_JS=r"""((marker,msg,stop)=>{
         if(!excluded(p)&&flat(p.innerText||p.textContent)===ack)return 'ASSISTANT_ACK~'+idOf(e);
       }
     }
+    const direct=standaloneAck();
+    if(direct)return 'ASSISTANT_ACK_STANDALONE~'+idOf(direct);
     const pair=transcriptPair();
     if(pair)return 'ASSISTANT_ACK_PAIR~'+idOf(pair);
     return 'NOT_YET';
@@ -1007,7 +1032,7 @@ end tell
 end run""",tid,url,code)
 def persist_receipt(receipt,marker,sha,url,result):
     method,_,message_id=result.partition("~")
-    if method not in ("USER_MESSAGE_VISIBLE","ASSISTANT_ACK","ASSISTANT_ACK_PAIR"):return False
+    if method not in ("USER_MESSAGE_VISIBLE","ASSISTANT_ACK","ASSISTANT_ACK_PAIR","ASSISTANT_ACK_STANDALONE"):return False
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}",message_id):message_id="-"
     data={"marker":marker,"source_sha":sha,"method":method,"message_id":message_id,"chat_url":url.split("?")[0].split("#")[0],"confirmed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}
     dest=receipt.with_suffix(".receipt.json")
