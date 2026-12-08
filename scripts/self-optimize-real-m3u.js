@@ -30,6 +30,10 @@
    const c=selected[i],start=performance.now();
    const item={name:'real-channel-'+(i+1),status:'FAIL'};
    const events={};
+   const streamStages=new Set();
+   const stageObserver=new MutationObserver(()=>recordStage());
+   const recordStage=()=>{const t=q('#streamInfo')?.textContent||'';const codes=[[/FFmpeg|tương thích/i,'compat'],[/Auto Failover|thử link/i,'failover'],[/Không phát được|Không thể phát/i,'terminal-error'],[/Đang kết nối/i,'connecting'],[/khởi tạo lại|thử lại/i,'retry']];for(const [pattern,code] of codes)if(pattern.test(t))streamStages.add(code);};
+   const info=q('#streamInfo');if(info)stageObserver.observe(info,{childList:true,characterData:true,subtree:true});
    const observed=['loadstart','loadedmetadata','loadeddata','playing','waiting','stalled','error','emptied','abort'];
    const observe=e=>{events[e.type]=(events[e.type]||0)+1;};
    for(const name of observed)v.addEventListener(name,observe);
@@ -65,6 +69,8 @@
     }
    }catch(e){item.error=['ROW_NOT_FOUND','SELECTION_TIMEOUT','PLAYBACK_TIMEOUT','NO_VIDEO_PROGRESS','PLAYBACK_STALLED','NO_DECODED_FRAMES'].includes(e?.message)?e.message:'OTHER';item.media_error_code=v.error?.code||null;}
    finally{
+    stageObserver.disconnect();recordStage();
+    item.player_stage_flags=[...streamStages];
     for(const name of observed)v.removeEventListener(name,observe);
     item.media_events=events;
     item.final_ready_state=v.readyState;

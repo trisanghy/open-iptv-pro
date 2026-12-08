@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.10
+# ASO_RECEIPT_VERSION=13.23.11
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.10"
+RUNNER_VERSION="13.23.11"
 COMMIT_POLL_SECONDS=2
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
@@ -442,6 +442,32 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
                         if ui_path:
                             ui=read_native_ui_result(ui_path,ui_token)
                             if ui is not None:
+                                # Phase timestamps are from the local fixture only. Align them
+                                # with ps samples, then discard absolute wall-clock timestamps.
+                                phase_trace=ui.pop("phase_trace",[])
+                                trace=[]
+                                if isinstance(phase_trace,list):
+                                    for point in phase_trace[:64]:
+                                        if not isinstance(point,dict):continue
+                                        name=point.get("phase","")
+                                        wall=point.get("wall_ms")
+                                        if not isinstance(name,str) or not re.fullmatch(r"[a-z0-9-]{1,64}",name) or not isinstance(wall,(int,float)):continue
+                                        elapsed=round(wall/1000-launch_wall,3)
+                                        if not 0<=elapsed<=time.monotonic()-start+2:continue
+                                        safe={"phase":name,"elapsed_s":elapsed}
+                                        if isinstance(point.get("watchflow_running"),bool):safe["watchflow_running"]=point["watchflow_running"]
+                                        for key in ("watchflow_processed","watchflow_total","channel_rows"):
+                                            value=point.get(key)
+                                            if isinstance(value,int) and 0<=value<=100000:safe[key]=value
+                                        trace.append(safe)
+                                if trace:
+                                    ui["phase_trace"]=trace
+                                    phases=[]
+                                    for i,point in enumerate(trace):
+                                        end=trace[i+1]["elapsed_s"] if i+1<len(trace) else time.monotonic()-start
+                                        samples=[x for x in out["main_process_samples"] if point["elapsed_s"]<=x["elapsed_s"]<end]
+                                        if samples:phases.append({"phase":point["phase"],"samples":len(samples),"peak_rss_mib":max(x["rss_mib"] for x in samples),"peak_cpu_pct_ps":max(x["cpu_pct_ps"] for x in samples)})
+                                    ui["phase_main_process_samples"]=phases
                                 out["ui_result"]=ui
                                 out["status"]="PASS" if first is not None and ui["status"]=="PASS" else "UI_FAILED"
                                 break

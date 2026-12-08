@@ -18,12 +18,20 @@
  const report={schema:'oiptv-native-ui-v1',token,fixture:'synthetic-1000-v1',scope:'native WKWebView; DOM events; local bundled video decode only',metrics:[],status:'FAIL',checks:[]};
  const $=q=>document.querySelector(q), rows=()=>document.querySelectorAll('#channelList .channel-item').length;
  const active=p=>$('#page-'+p)?.classList.contains('active-page')===true;
+ report.phase_trace=[];
+ function phase(name){
+  try{
+   const status=window.OpenIPTVWatchFlowAuto?.getLocalStatus?.(window)||{};
+   report.phase_trace.push({phase:name,wall_ms:Date.now(),watchflow_running:typeof status.running==='boolean'?status.running:null,watchflow_processed:Number.isInteger(status.processed)?status.processed:null,watchflow_total:Number.isInteger(status.total)?status.total:null,channel_rows:rows()});
+  }catch{}
+ }
  const click=q=>{const e=$(q);if(!e)throw Error('MISSING_ELEMENT');e.click();};
  const search=v=>{const e=$('#searchBox');if(!e)throw Error('MISSING_ELEMENT');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));};
  const pct=(arr,p)=>[...arr].sort((a,b)=>a-b)[Math.ceil(arr.length*p)-1];
  const round=n=>Math.round(n*1000)/1000;
  const safeError=e=>['FRAME_TIMEOUT','ASSERT_TIMEOUT','MISSING_ELEMENT','ASSERT_FAILED','VIDEO_TIMEOUT','VIDEO_NO_FRAMES','VIDEO_NO_PROGRESS'].includes(e?.message)?e.message:(e?.name==='NotAllowedError'?'AUTOPLAY_DENIED':'OTHER');
  async function metric(name,fn,check,n=5){
+  phase(name);
   const samples=[];
   try{
    for(let i=0;i<n+1;i++){
@@ -35,11 +43,13 @@
   }catch(e){report.metrics.push({name,status:'FAIL',error:safeError(e),samples_ms:samples});}
  }
  async function single(name,fn){
+  phase(name);
   try{const result=await fn();report.checks.push({name,status:'PASS',...(result||{})});}
   catch(e){report.checks.push({name,status:'FAIL',error:safeError(e)});}
  }
  async function nav(p){click('.nav[data-page="'+p+'"]');await wait(()=>active(p));}
  try{
+  phase('fixture-hydration');
   await wait(()=>document.documentElement.dataset.desktopRuntime==='tauri2-rust'&&persistence.nativeReady&&rows()===1000,25000);
   await paint();
   report.checks.push({name:'native-fixture-hydration',status:'PASS',channels:rows()});
@@ -51,6 +61,7 @@
   for(const p of ['sources','folders','settings','epg','fav']){
    await metric('navigate-'+p,async()=>{await nav('tv');await nav(p);},()=>active(p),3);
   }
+  phase('return-tv');
   await nav('tv');search('');await wait(()=>rows()===1000);
   await single('channel-list-scroll-raf',async()=>{
    const list=$('#channelList');let scroller=list;
@@ -81,6 +92,7 @@
   report.status=report.metrics.length===9&&report.checks.length===4&&[...report.metrics,...report.checks].every(x=>x.status==='PASS')?'PASS':'FAIL';
  }catch(e){report.checks.push({name:'suite',status:'FAIL',error:safeError(e)});}
  try{
+  phase('persistence-flush');
   await persistence.flush();
   const data=JSON.parse(await api.storeRead());
   if(data?.__aso_fixture?.token!==token||data.channels?.length!==1000||!data.channels.every(c=>c.sourceId==='aso-source'))return;
