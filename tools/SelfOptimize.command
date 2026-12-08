@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.0
+# ASO_RECEIPT_VERSION=13.23.1
 # trisanghy/open-iptv-pro experiment/tizen-self-optimize
 set -euo pipefail
 umask 077
@@ -381,7 +381,7 @@ def confirm_receipt(receipt,marker,sha,url,tid,msg):
             if found and (same_before_paste(url,live) or (not conversation_url(url) and conversation_url(live))):
                 url=live
             result=receipt_probe(url,tid,msg,marker)
-            print("Delivery check",str(i)+":",result or "NO_RESPONSE",flush=True)
+            print("Kiểm tra gửi báo cáo lần",str(i)+":",result or "NO_RESPONSE",flush=True)
             if persist_receipt(receipt,marker,sha,url,result):
                 if conversation_url(url):
                     atomic(ROOT/"chat-url",url)
@@ -462,7 +462,7 @@ def latest_project_route(binding):
     if not project:return "", ""
     live=active();tid=tabid()
     if tid and project_of(live)==project and "/c/" in route_key(live):
-        say("ChatGPT: dùng chat đang mở thuộc đúng project")
+        say("ChatGPT: dùng cuộc trò chuyện đang mở thuộc đúng dự án")
         return live,tid
     # Re-read the verified project list rather than reopening an old saved chat.
     home="https://chatgpt.com"+project
@@ -496,7 +496,7 @@ end run""",tid,live,candidate)
                     if stop:return "", ""
                     now=active()
                     if tabid()==target and route_key(now)==route_key(candidate):
-                        say("ChatGPT: dùng cuộc trò chuyện từ danh sách project hiện tại")
+                        say("ChatGPT: dùng cuộc trò chuyện từ danh sách dự án hiện tại")
                         return now,target
                     time.sleep(.5)
                 return "", ""
@@ -819,7 +819,7 @@ def delivery(path,sha):
     for attempt in range(3):
         if stop:return "STOP"
         result=omp_shared_delivery(delivery_locked,path,sha)
-        say("Handoff",attempt+1,result)
+        say("Chuyển báo cáo lần",attempt+1,result)
         # Only retry pre-paste failures, never uncertain draft or submit.
         if result not in ("NO_EDITOR","NO_COMPOSER","NO_LATEST_CHAT","TAB_CLEANUP_FAILED","WRONG_TAB","BUSY"):return result
         if attempt<2:time.sleep(5)
@@ -861,7 +861,7 @@ def delivery_locked(path,sha):
     else:return "UNCERTAIN"
     if head()!=sha:return "UNCERTAIN"
     clicked=call("send")
-    say("Submit:",clicked or "NO_RESPONSE","; confirmation only, no resend")
+    say("Gửi báo cáo:",clicked or "NO_RESPONSE","; chỉ xác nhận, không gửi trùng")
     result=confirm_receipt(receipt,marker,sha,url,tid,msg)
     return result
 def make_report(data):
@@ -888,7 +888,7 @@ def main():
             continue
         existing=LOGS/("ASO-"+PROFILE+"-"+sha[:12]+".txt")
         if not existing.is_file():
-            say("Đang đo commit",sha)
+            say("Đang đo hiệu năng phiên bản",sha)
             data=measure(sha)
             if stop:break
             if data is None:
