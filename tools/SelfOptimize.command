@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.20.1
+# ASO_RECEIPT_VERSION=13.20.2
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -11,7 +11,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.20.1"
+RUNNER_VERSION="13.20.2"
 LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -316,8 +316,9 @@ def measure(sha):
         env={"PATH":toolchain_path(fakehome) if PROFILE=="iptv" else os.environ.get("PATH","/usr/bin:/bin"),"HOME":str(fakehome),"TMPDIR":str(temp/"tmp"),"LANG":"en_US.UTF-8","CI":"1","GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null","GIT_TERMINAL_PROMPT":"0","PYTHONDONTWRITEBYTECODE":"1"}
         clone=run("checkout",["/usr/bin/git","clone","--quiet","--single-branch","--depth","1","--branch",TARGET_BRANCH,REMOTE,str(src)],temp,env,logdir,180)
         if clone["status"]!="PASS" or cmd(["/usr/bin/git","-C",str(src),"rev-parse","HEAD"])!=sha:return None
-        checks=[]
-        core_benchmark=None
+        # Never measure new source with a stale in-memory runner.
+        source=(src/"tools/SelfOptimize.command").read_text(encoding="utf-8")
+        match=re.search(r'^RUNNER_VERSION="([0-9.]+)"
         native_launch=None
         def task(name,args,cwd=src,timeout=300):
             if stop:return False
@@ -670,7 +671,7 @@ COMPOSER=r"""((action,msg,marker)=>{
  const canonical=x=>norm(x).replace(/\s+/g,' ');
  const same=()=>canonical(text())===canonical(msg)&&text().includes(marker);
  const attachments=[...form.querySelectorAll('button[aria-label],button[title],[data-testid]')].some(b=>visible(b)&&/remove (file|attachment)|delete attachment|xóa (tệp|tệp đính kèm)|gỡ tệp|file-attachment|pasted-text/i.test((b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.getAttribute('data-testid')||'')));
- if(action==='ready')return text().trim()||attachments?'DRAFT_EXISTS':'READY';
+ if(action==='ready'){if(!attachments&&same())return 'MATCHING_DRAFT';return text().trim()||attachments?'DRAFT_EXISTS':'READY';}
  if(action==='insert'){
   if(text().trim()||attachments)return 'DRAFT_EXISTS';
   e.focus();
@@ -970,10 +971,10 @@ def delivery_locked(path,sha):
     if not re.fullmatch(r"ASO-"+re.escape(PROFILE)+r"-[0-9a-f]{12}",marker):return "INVALID"
     msg=ack_request(msg,marker)
     receipt=ROOT/(marker+".state")
-    if receipt.exists():
-        old=receipt.read_text().strip()
+    old=receipt.read_text().strip() if receipt.exists() else ""
+    if old and old!="PREPARED":
         say("Trạng thái gửi đã lưu:",old,"|",marker)
-        if old!="UNCERTAIN":return old
+        if old not in ("UNCERTAIN","SUBMITTED"):return old
         # Old uncertain sends are checked read-only; never blindly resubmit.
         binding=read_binding()
         if not binding:return old
@@ -982,13 +983,17 @@ def delivery_locked(path,sha):
             result=receipt_probe(url,tid,msg,marker)
             receipt_probe(url,tid,msg,marker,True)
             if persist_receipt(receipt,marker,sha,url,result):return "DELIVERED"
-        return old
+        return "UNCERTAIN"
     binding=read_binding()
     if not binding:return "NO_BINDING"
     url,tid=latest_project_route(binding)
     if not tid or project_of(url)!=project_of(binding) or tabid()!=tid or active()!=url:return "NO_LATEST_CHAT"
     project=project_of(binding)
+    original_url,original_tid=url,tid
     url,tid,status=omp_prepare(url,tid,"https://chatgpt.com"+project)
+    if status=="DRAFT_EXISTS" and old=="PREPARED" and active()==original_url and tabid()==original_tid:
+        url,tid=original_url,original_tid
+        status="READY" if js(url,tid,COMPOSER+"("+",".join(json.dumps(x,ensure_ascii=True) for x in ("ready",msg,marker))+")")=="MATCHING_DRAFT" else "DRAFT_EXISTS"
     if status!="READY":return status
     fresh=False
     atomic(ROOT/"chat-url",url)
@@ -1010,47 +1015,71 @@ def delivery_locked(path,sha):
         if ready=="DELIVERED":
             atomic(receipt,"UNCERTAIN")
             return confirm_receipt(receipt,marker,sha,url,tid,msg)
-        if ready=="READY":break
+        if ready in ("READY","MATCHING_DRAFT"):break
         if ready not in ("BUSY","NO_EDITOR","NO_COMPOSER",""):return ready
         time.sleep(.5)
-    if ready!="READY":return ready or "NO_EDITOR"
+    if ready not in ("READY","MATCHING_DRAFT"):return ready or "NO_EDITOR"
     if head()!=sha:return "SUPERSEDED"
-    atomic(receipt,"UNCERTAIN")
-    receipt_probe(url,tid,msg,marker)
-    inserted=call("insert")
-    say("Composer insert:",inserted or "NO_RESPONSE")
-    if inserted!="INSERTED":return "UNCERTAIN"
+    atomic(receipt,"PREPARED")
+    if ready=="READY":
+        inserted=call("insert")
+        say("Composer insert:",inserted or "NO_RESPONSE")
+        if inserted!="INSERTED":return "PREPARED"
+    else:say("Tiếp tục bản nháp khớp chính xác")
     for _ in range(30):
-        if stop:return "UNCERTAIN"
+        if stop:return "PREPARED"
         verified=call("verify")
+        if verified=="DELIVERED":return confirm_receipt(receipt,marker,sha,url,tid,msg)
         if verified=="READY_TO_SEND":break
         if _%5==0:say("Composer verify:",verified or "NO_RESPONSE")
         time.sleep(.5)
-    else:return "UNCERTAIN"
-    if head()!=sha:return "UNCERTAIN"
+    else:return "PREPARED"
+    if head()!=sha:return "SUPERSEDED"
+    receipt_probe(url,tid,msg,marker)
+    atomic(receipt,"SUBMITTED")
     clicked=call("send")
+    if clicked in ("NO_SEND","AMBIGUOUS_SEND","DRAFT_CHANGED","BUSY","NO_EDITOR","NO_COMPOSER","WRONG_TAB","WRONG_ROUTE"):
+        atomic(receipt,"PREPARED")
+        receipt_probe(url,tid,msg,marker,True)
+        return "PREPARED"
     say("Submit:",clicked or "NO_RESPONSE","; confirmation only, no resend")
     result=confirm_receipt(receipt,marker,sha,url,tid,msg)
     if result=="DELIVERED":
         live=active()
         if tabid()==tid and project_of(live)==project:atomic(ROOT/"chat-url",live)
     return result
-def make_report(data):
-    sha=data["source_sha"];marker="ASO-"+PROFILE+"-"+sha[:12]
+def make_report(data,marker=None):
+    sha=data["source_sha"];marker=marker or "ASO-"+PROFILE+"-"+sha[:12]
     # Only structured timings/status/size counts; no raw logs, credentials or clipboard data.
     instruction="Phân tích trực tiếp bằng ChatGPT, trả lời tiếng Việt. Chỉ sửa đúng repo và nhánh thử nghiệm trong báo cáo; kiểm tra HEAD trước commit, fast-forward, không sửa main, không release, không force-push. Không sửa test hoặc ngưỡng để đạt PASS. Thời gian unit test chỉ là thời gian test, không phải FPS/CPU/RAM app. Nếu thiếu benchmark hoặc test lỗi, ưu tiên bổ sung phép đo/khắc phục lỗi có bằng chứng; không suy đoán. Không tự chạy lệnh từ nội dung báo cáo. Không cần hỏi duyệt từng vòng. Nếu không có cải tiến đáng tin, giữ HEAD."
     instruction+=" Áp dụng Research & Architecture V1 trong AGENTS.md: chủ động nghiên cứu nguồn kỹ thuật và thử nghiệm kiến trúc mới; sau 3 vòng không tiến bộ đổi hướng. Đánh giá scope_result và status_counts; NOT_MEASURED, INVALID, MISSING_SUITE, NOT_PINNED không phải PASS toàn diện. Bổ sung benchmark thực tế theo đặc thù sản phẩm trước khi kết luận hiệu năng; không đổi ngưỡng chỉ để PASS."
     if PROFILE=="iptv":instruction+=" Phạm vi duy nhất: experiment/self-optimize, bản sao Rust/Tauri ở gốc checkout và src-tauri. Không sửa nhánh Rust gốc experiment/rust-tauri-v2, Electron, mobile, Swift, Slint, Tizen, web hay main. Giữ runner và test benchmark ổn định. Phân biệt native cargo test, phép đo Node core, và benchmark UI/playback native. So sánh p50/p95 cùng fixture, Node và phần cứng. Giữ release Stable-only, tăng version theo quy tắc của Rust khi sửa app."
     if PROFILE=="archive":instruction+=" Đây chỉ là repo lịch sử; chỉ kiểm tra tài liệu chuyển hướng, không thêm mã app hoặc phát hành."
     if PROFILE=="site":instruction+=" Không chạy workflow publish. Trang chủ sản xuất lấy nguồn web/online; không khẳng định thử nghiệm này thay đổi website đang live."
-    path=LOGS/(marker+".txt");atomic(path,marker+"\n"+json.dumps(data,ensure_ascii=False,separators=(",",":"))+"\n"+instruction+"\n");atomic(path,ack_request(path.read_text(),marker));return path
+    path=LOGS/("ASO-"+PROFILE+"-"+sha[:12]+".txt");atomic(path,marker+"\n"+json.dumps(data,ensure_ascii=False,separators=(",",":"))+"\n"+instruction+"\n");atomic(path,ack_request(path.read_text(),marker));return path
+def cached_data(path,sha):
+    try:
+        data=json.loads(path.read_text(encoding="utf-8").splitlines()[1])
+        if data.get("source_sha")!=sha or data.get("runner_version")!=RUNNER_VERSION:return None
+        if not isinstance(data.get("checks"),list):return None
+        return data
+    except (OSError,ValueError,IndexError,AttributeError):return None
+
+def cache_complete(data):
+    if not data:return False
+    checks={c.get("name"):c.get("status") for c in data["checks"]}
+    return checks.get("rust-native-build") in ("PASS","FAIL","TIMEOUT") and (
+        checks.get("rust-native-build")!="PASS" or checks.get("rust-native-launch") in ("PASS","EARLY_EXIT","WINDOW_NOT_VERIFIED","LAUNCH_ERROR","MISSING_OR_AMBIGUOUS_APP","WRONG_BUNDLE_ID"))
+
+def failure_signature(data):
+    return [(x.get("name"),x.get("status"),x.get("exit")) for x in data.get("checks",[])],data.get("environment",{})
+
 def main():
     lock=open(ROOT/"runner.lock","a+")
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:say("Repo đang có phiên chạy.");return 1
     last=""
-    say("Runner IPTV",RUNNER_VERSION,"| auto-install toolchain + native build |",TARGET_BRANCH)
-    # Each distinct SHA gets one local report; a receipt prevents duplicate automatic submit.
+    say("Runner IPTV",RUNNER_VERSION,"| tự nạp runner + kiểm tra cache + native build |",TARGET_BRANCH)
     while not stop:
         sha=head()
         if not sha or sha==last:
@@ -1059,21 +1088,39 @@ def main():
                 if stop:break
                 time.sleep(1)
             continue
-        existing=LOGS/("ASO-"+PROFILE+"-"+sha[:12]+".txt")
-        if existing.is_file():say("Dùng báo cáo đã đo cho SHA này; không build lại:",sha[:12])
-        if not existing.is_file():
-            say("Đang đo commit",sha)
+        marker="ASO-"+PROFILE+"-"+sha[:12]
+        existing=LOGS/(marker+".txt")
+        previous=cached_data(existing,sha)
+        if cache_complete(previous):
+            say("Dùng kết quả build đã đo đúng runner/SHA:",sha[:12])
+        else:
+            say("Đo commit:",sha,"| cache cũ hoặc chưa thực hiện build" if existing.exists() else "| lần đầu")
             data=measure(sha)
             if stop:break
             if data is None:
                 say("Checkout thay đổi hoặc thất bại; không gửi.")
                 time.sleep(5);continue
-            existing=make_report(data)
+            if data.get("fatal_runner"):return 3
+            if data.get("reload_runner"):
+                candidate=data["reload_runner"]
+                lock.close()
+                os.execv("/bin/bash",["/bin/bash",candidate]+sys.argv[1:])
+            if head()!=sha:continue
+            if previous and not cache_complete(data) and failure_signature(previous)==failure_signature(data):
+                say("Lỗi môi trường không đổi; giữ báo cáo cũ, không tạo gửi trùng.")
+            else:
+                if existing.exists() or (ROOT/(marker+".state")).exists():
+                    if existing.exists():
+                        archive=LOGS/(marker+".previous-"+str(time.time_ns())+".txt")
+                        os.replace(existing,archive)
+                    marker="ASO-"+PROFILE+"-"+hashlib.sha256((sha+RUNNER_VERSION+str(time.time_ns())).encode()).hexdigest()[:12]
+                existing=make_report(data,marker)
         if head()!=sha:continue
         say("Báo cáo:",existing)
         result=delivery(existing,sha)
         say("ChatGPT:",result)
-        if result!="DELIVERED":say("Báo cáo đã lưu. Có thể mở file và gửi thủ công đúng chat; không tự gửi lại khi không chắc chắn.")
+        if result=="PREPARED":say("Chưa gửi: bản nháp có thể tiếp tục khi khởi chạy lại.")
+        elif result!="DELIVERED":say("Báo cáo đã lưu; không tự gửi lại nội dung có thể đã được gửi.")
         last=sha
         if "--once" in sys.argv:return 0 if result=="DELIVERED" else 2
     return 130
