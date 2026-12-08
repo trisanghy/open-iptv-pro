@@ -84,6 +84,7 @@
   await persistence.flush();
   const data=JSON.parse(await api.storeRead());
   if(data?.__aso_fixture?.token!==token||data.channels?.length!==1000||!data.channels.every(c=>c.sourceId==='aso-source'))return;
+  try{localStorage.setItem('watchflow:auto-discovery-enabled','false');}catch{}
   data.__aso_ui_result=report;
   await api.storeWrite(JSON.stringify(data));
  }catch{}

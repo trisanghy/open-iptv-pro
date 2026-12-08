@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.3
+# ASO_RECEIPT_VERSION=13.23.4
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,8 +15,8 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.3"
-LIMITATIONS="Rust/Tauri snapshot: locked build, native launch smoke, instrumented native WKWebView DOM interaction benchmark on 1000 synthetic channels and bundled local video decode. DOM events are not physical input; local decode is not IPTV relay/HLS channel switching. Main-process CPU/RSS excludes WebKit/GPU process trees."
+RUNNER_VERSION="13.23.4"
+LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
 REMOTE="https://github.com/trisanghy/"+REPO+".git"
@@ -237,11 +237,15 @@ def prepare_native_ui(src,env,task,checks):
     if not task("rust-native-ui-script-syntax",["node","--check",str(script)],src,30):return False
     renderer=src/"renderer"
     shutil.copyfile(script,renderer/"aso-native-ui.js")
+    real=src/"scripts/self-optimize-real-m3u.js"
+    if not real.is_file():checks.append({"name":"rust-real-m3u-script","status":"MISSING_SUITE"});return False
+    if not task("rust-real-m3u-script-syntax",["node","--check",str(real)],src,30):return False
+    shutil.copyfile(real,renderer/"aso-real-m3u.js")
     html=renderer/"index.html"
     source=html.read_text(encoding="utf-8")
     if source.count("</body>")!=1:
         checks.append({"name":"rust-native-ui-fixture","status":"INVALID"});return False
-    html.write_text(source.replace("</body>",'<script src="aso-native-ui.js"></script></body>'),encoding="utf-8")
+    html.write_text(source.replace("</body>",'<script src="aso-native-ui.js"></script><script src="aso-real-m3u.js"></script></body>'),encoding="utf-8")
     ffmpeg=src/"src-tauri/resources/ffmpeg"
     if not ffmpeg.is_file():
         checks.append({"name":"rust-native-ui-video-fixture","status":"MISSING_TOOL"});return False
@@ -266,12 +270,39 @@ def synthetic_ui_seed(identifier):
     atomic(path,json.dumps(fixture,separators=(",",":")))
     return path,token
 
+def real_m3u_seed(src,env,path,previous_token,logdir):
+    # Only explicitly designated files or the known playlist filename; never scan
+    # arbitrary personal files, browser storage or installed app databases.
+    candidates=[ROOT/"real-test.m3u",ROOT/"real-test.m3u8",
+        Path.home()/"Downloads"/"VTV_gop_2_nguon(1).m3u",
+        Path.home()/"Downloads"/"VTV_gop_2_nguon (1).m3u",
+        Path.home()/"Desktop"/"VTV_gop_2_nguon(1).m3u"]
+    configured=next((p for p in candidates if p.is_file() and not p.is_symlink()),None)
+    if not configured:return {"status":"MISSING_REAL_PLAYLIST"},None
+    if configured.stat().st_size>16*1024*1024:return {"status":"INVALID_PLAYLIST_SIZE"},None
+    old=json.loads(path.read_text(encoding="utf-8"))
+    if path.is_symlink() or old.get("__aso_fixture",{}).get("token")!=previous_token or not all(c.get("sourceId")=="aso-source" for c in old.get("channels",[])):
+        return {"status":"FIXTURE_ISOLATION_FAILED"},None
+    # Use the app's actual M3U parser. No network requests or URL output.
+    parser="""const fs=require('fs');const core=require('./src/core.cjs');const list=core.parseM3U(fs.readFileSync(process.argv[1],'utf8'),'aso-real-source');const channels=list.filter(c=>{try{const u=new URL(c.url);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}).map(c=>({...c,logo:'',catchup:'',catchupSource:'',catchupDays:''}));process.stdout.write(JSON.stringify({total:list.length,channels}));"""
+    try:
+        p=subprocess.run(["node","-e",parser,str(configured)],cwd=src,env=env,capture_output=True,text=True,timeout=60)
+        if p.returncode!=0:return {"status":"M3U_PARSE_FAILED"},None
+        parsed=json.loads(p.stdout)
+        channels=parsed["channels"]
+        if not channels or len(channels)>10000:return {"status":"INVALID_CHANNEL_COUNT"},None
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired):return {"status":"M3U_PARSE_FAILED"},None
+    token="aso-"+os.urandom(10).hex()
+    fixture={"sources":[{"id":"aso-real-source","name":"ASO real M3U","type":"file","enabled":True}],"channels":channels,"favorites":[],"snapshots":{},"folders":[],"groupOrder":[],"channelOrder":{},"collapsedGroups":[],"current":"","volume":0,"videoFit":"contain","autoRefreshM3UOnStart":False,"checkerVersion":3,"__aso_fixture":{"schema":"oiptv-real-m3u-v1","token":token}}
+    atomic(path,json.dumps(fixture,ensure_ascii=False,separators=(",",":")))
+    return {"status":"READY","parsed_channels":parsed["total"],"eligible_channels":len(channels),"excluded_channels":parsed["total"]-len(channels)},token
+
 def read_native_ui_result(path,token):
     try:
-        if path.is_symlink() or path.stat().st_size>8000000:return None
+        if path.is_symlink() or path.stat().st_size>64000000:return None
         data=json.loads(path.read_text(encoding="utf-8"))
         result=data.get("__aso_ui_result")
-        if not isinstance(result,dict) or result.get("token")!=token or result.get("schema")!="oiptv-native-ui-v1":return None
+        if not isinstance(result,dict) or result.get("token")!=token or result.get("schema") not in ("oiptv-native-ui-v1","oiptv-real-m3u-v1"):return None
         if result.get("status") not in ("PASS","FAIL") or not isinstance(result.get("metrics"),list) or not isinstance(result.get("checks"),list):return None
         if len(result["metrics"])>15 or len(result["checks"])>10:return None
         result=dict(result);result.pop("token",None)
@@ -311,7 +342,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
         result["signature_verify"]=verify["status"]
         if sign["status"]!="PASS" or verify["status"]!="PASS":
             result["status"]="SIGNATURE_FAILED";return result
-        def attempt(directory,ui_path=None,ui_token=None):
+        def attempt(directory,ui_path=None,ui_token=None,real=False):
             directory.mkdir(parents=True,exist_ok=True,mode=0o700)
             out={"main_process_samples":[],"status":"FAIL"}
             pid=None;first=None;next_sample=0
@@ -329,7 +360,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
                 out["open_exit"]=opened.returncode
                 if opened.returncode!=0:
                     out["status"]="LAUNCHSERVICES_FAILED";return out
-                deadline=start+(180 if ui_path else 45)
+                deadline=start+(300 if real else 180 if ui_path else 45)
                 while not stop and time.monotonic()<deadline:
                     now=time.monotonic()
                     observed=lookup()
@@ -399,6 +430,15 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
                 ui_attempt=attempt(logdir/"native-ui",ui_path,ui_token)
                 result["native_ui"]={**ui_attempt.get("ui_result",{}),"status":ui_attempt["status"],"main_process_samples":ui_attempt["main_process_samples"],"main_peak_sampled_rss_mib":ui_attempt.get("main_peak_sampled_rss_mib"),"main_median_cpu_pct_ps":ui_attempt.get("main_median_cpu_pct_ps"),"window_observed_ms":ui_attempt.get("window_observed_ms")}
                 atomic(logdir/"native-ui-result.json",json.dumps(result["native_ui"],ensure_ascii=False,indent=2))
+                if ui_attempt["status"]=="PASS" and not stop and lookup()=="NONE":
+                    seed_info,real_token=real_m3u_seed(src,env,ui_path,ui_token,logdir)
+                    result["real_m3u"]=seed_info
+                    if real_token:
+                        say("Kiểm thử M3U thật:",seed_info["eligible_channels"],"kênh | không gửi tên/URL")
+                        attempt_real=attempt(logdir/"real-m3u",ui_path,real_token,real=True)
+                        result["real_m3u"]={**seed_info,**attempt_real.get("ui_result",{}),"status":attempt_real["status"],"main_peak_sampled_rss_mib":attempt_real.get("main_peak_sampled_rss_mib"),"main_median_cpu_pct_ps":attempt_real.get("main_median_cpu_pct_ps")}
+                        atomic(logdir/"real-m3u-result.json",json.dumps(result["real_m3u"],ensure_ascii=False,indent=2))
+                    else:say("M3U thật:",seed_info["status"],"| đặt real-test.m3u trong thư mục profile IPTV")
             except (OSError,ValueError,TypeError,AttributeError):result["native_ui"]={"status":"FIXTURE_SEED_FAILED"}
     except (OSError,ValueError,KeyError,plistlib.InvalidFileException) as e:
         result["status"]="LAUNCH_ERROR";result["error_type"]=type(e).__name__
@@ -697,6 +737,7 @@ def measure(sha):
                                     native_launch=native_smoke(src,env,logdir,target,identifier,probe if probe_ok else None,ui_ready)
                                     checks.append(native_launch)
                                     checks.append({"name":"rust-native-ui","status":native_launch.get("native_ui",{}).get("status","BLOCKED_BY_LAUNCH_OR_FIXTURE")})
+                                    checks.append({"name":"rust-real-m3u","status":native_launch.get("real_m3u",{}).get("status","BLOCKED_BY_UI_OR_LAUNCH")})
                                 else:checks.append({"name":"rust-native-launch","status":"BLOCKED_BY_BUILD"})
                             if rust_ok and sdk_ok and any(c["name"] in ("rust-cargo-fetch","rust-cargo-fetch-candidate") and c["status"]=="PASS" for c in checks):task("rust-native-tests",["cargo","test","--locked","--manifest-path","src-tauri/Cargo.toml"],src,2400)
         elif PROFILE=="tizen":
@@ -728,7 +769,7 @@ def measure(sha):
             for name in ("index.html","robots.txt","sitemap.xml","projects.json"):
                 checks.append({"name":"exists-"+name,"status":"PASS" if (src/name).is_file() else "FAIL"})
         if PROFILE=="iptv":
-            for label in ("rust-native-build","rust-native-launch","rust-native-ui"):
+            for label in ("rust-native-build","rust-native-launch","rust-native-ui","rust-real-m3u"):
                 if not any(c["name"]==label for c in checks):
                     checks.append({"name":label,"status":"BLOCKED_BY_PREREQUISITES"})
         audit=static_audit(src)
@@ -740,7 +781,7 @@ def measure(sha):
         scope_result="PASS_CHECKS_ONLY" if checks and all(c["status"]=="PASS" for c in checks) else "INCOMPLETE_OR_FAILED"
         data={"repo":"trisanghy/"+REPO,"branch":TARGET_BRANCH,"runner_branch":BRANCH,"source_sha":sha,"profile":PROFILE,"checks":checks,"static":audit,"limitations":LIMITATIONS,
               "runner_version":RUNNER_VERSION,"audit_policy":"v2.0","check_scope_result":scope_result,"status_counts":counts,
-              "core_benchmark":core_benchmark,"native_launch":native_launch,"performance_result":"CORE_AND_NATIVE_UI_PARTIAL" if native_launch and native_launch.get("native_ui",{}).get("status")=="PASS" and core_benchmark else "CORE_AND_NATIVE_SMOKE" if native_launch and native_launch["status"]=="PASS" and core_benchmark else "CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"UI_FIXTURE_ONLY" if native_launch and native_launch.get("native_ui",{}).get("status")=="PASS" and not any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "CANDIDATE_LOCK_SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" and any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" else "NOT_MEASURED",
+              "core_benchmark":core_benchmark,"native_launch":native_launch,"performance_result":"CORE_UI_AND_REAL_M3U_PARTIAL" if native_launch and native_launch.get("real_m3u",{}).get("status")=="PASS" and core_benchmark else "CORE_AND_NATIVE_UI_PARTIAL" if native_launch and native_launch.get("native_ui",{}).get("status")=="PASS" and core_benchmark else "CORE_AND_NATIVE_SMOKE" if native_launch and native_launch["status"]=="PASS" and core_benchmark else "CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"REAL_M3U_SAMPLE_ONLY" if native_launch and native_launch.get("real_m3u",{}).get("status")=="PASS" and not any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "UI_FIXTURE_ONLY" if native_launch and native_launch.get("native_ui",{}).get("status")=="PASS" and not any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "CANDIDATE_LOCK_SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" and any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" else "NOT_MEASURED",
               "environment":{"platform":sys.platform,"architecture":os.uname().machine,"python":sys.version.split()[0],"node":cmd(["node","--version"],8,env),"npm":cmd(["npm","--version"],8,env)}}
         atomic(logdir/"result.json",json.dumps(data,ensure_ascii=False,indent=2))
         say("Kết quả cục bộ:",logdir)
@@ -1525,7 +1566,7 @@ def cached_data(path,sha):
 def cache_complete(data):
     if not data:return False
     checks={c.get("name"):c.get("status") for c in data["checks"]}
-    if "rust-native-ui" not in checks:return False
+    if "rust-native-ui" not in checks or "rust-real-m3u" not in checks:return False
     return checks.get("rust-native-build") in ("PASS","FAIL","TIMEOUT") and (
         checks.get("rust-native-build")!="PASS" or checks.get("rust-native-launch") in ("PASS","RECOVERED_ON_RETRY","EARLY_EXIT","WINDOW_NOT_VERIFIED","LAUNCH_ERROR","MISSING_OR_AMBIGUOUS_APP","WRONG_BUNDLE_ID","SIGNATURE_FAILED","LAUNCHSERVICES_FAILED","LAUNCHSERVICES_TIMEOUT","NO_PROCESS_OBSERVED","WINDOW_PROBE_UNAVAILABLE","EXISTING_APP_OR_PROBE_ERROR","EXTERNAL_REOPEN_DETECTED"))
 
