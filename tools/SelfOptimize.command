@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.18.1
+# ASO_RECEIPT_VERSION=13.18.2
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -8,13 +8,14 @@ umask 077
 command -v python3 >/dev/null || { echo 'Python 3 required'; exit 2; }
 exec python3 - "$@" <<'ASO_PY'
 REPO="open-iptv-pro"
-BRANCH="experiment/rust-tauri-v2"
+BRANCH="experiment/self-optimize"
+TARGET_BRANCH="experiment/rust-tauri-v2"
 PROFILE="iptv"
 LIMITATIONS="Rust/Tauri only: pinned JavaScript compatibility and current regression suite, bridge audit, renderer preparation, locked Rust native unit tests on macOS. No real playback, compositor FPS, CPU/RSS or Windows certification."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,xml.etree.ElementTree as ET
 from pathlib import Path
 REMOTE="https://github.com/trisanghy/"+REPO+".git"
-REF="refs/heads/"+BRANCH
+REF="refs/heads/"+TARGET_BRANCH
 ROOT=Path.home()/"Library/Application Support/AllSelfOptimize"/"profiles"/PROFILE
 ROOT.mkdir(parents=True,exist_ok=True,mode=0o700)
 LOGS=Path.home()/"Library/Logs/AllSelfOptimize"/PROFILE
@@ -108,7 +109,7 @@ def measure(sha):
     with tempfile.TemporaryDirectory(prefix="aso-"+PROFILE+"-") as temp:
         temp=Path(temp);src=temp/"source";fakehome=temp/"home";fakehome.mkdir();(temp/"tmp").mkdir()
         env={"PATH":os.environ.get("PATH","/usr/bin:/bin"),"HOME":str(fakehome),"TMPDIR":str(temp/"tmp"),"LANG":"en_US.UTF-8","CI":"1","GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null","GIT_TERMINAL_PROMPT":"0","PYTHONDONTWRITEBYTECODE":"1"}
-        clone=run("checkout",["/usr/bin/git","clone","--quiet","--single-branch","--depth","1","--branch",BRANCH,REMOTE,str(src)],temp,env,logdir,180)
+        clone=run("checkout",["/usr/bin/git","clone","--quiet","--single-branch","--depth","1","--branch",TARGET_BRANCH,REMOTE,str(src)],temp,env,logdir,180)
         if clone["status"]!="PASS" or cmd(["/usr/bin/git","-C",str(src),"rev-parse","HEAD"])!=sha:return None
         checks=[]
         def task(name,args,cwd=src,timeout=300):
@@ -177,7 +178,7 @@ def measure(sha):
         for check in checks:counts[check["status"]]=counts.get(check["status"],0)+1
         # PASS is limited to the explicitly executed checks, never app performance.
         scope_result="PASS_CHECKS_ONLY" if checks and all(c["status"]=="PASS" for c in checks) else "INCOMPLETE_OR_FAILED"
-        data={"repo":"trisanghy/"+REPO,"branch":BRANCH,"source_sha":sha,"profile":PROFILE,"checks":checks,"static":audit,"limitations":LIMITATIONS,
+        data={"repo":"trisanghy/"+REPO,"branch":TARGET_BRANCH,"runner_branch":BRANCH,"source_sha":sha,"profile":PROFILE,"checks":checks,"static":audit,"limitations":LIMITATIONS,
               "audit_policy":"v2.0","check_scope_result":scope_result,"status_counts":counts,
               "performance_result":"NOT_MEASURED","native_device_certification":"NOT_MEASURED",
               "environment":{"platform":sys.platform,"architecture":os.uname().machine,"python":sys.version.split()[0],"node":cmd(["node","--version"]),"npm":cmd(["npm","--version"])}}
