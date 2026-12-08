@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.6
+# ASO_RECEIPT_VERSION=13.23.7
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,8 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.6"
+RUNNER_VERSION="13.23.7"
+COMMIT_POLL_SECONDS=2
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -1629,7 +1630,7 @@ def main():
     last=""
     pending=None
     retry_at=0.0
-    say("Runner IPTV",RUNNER_VERSION,"| tự nạp runner + kiểm tra cache + native build |",TARGET_BRANCH)
+    say("Runner IPTV",RUNNER_VERSION,"| kiểm tra commit mỗi",COMMIT_POLL_SECONDS,"giây khi rảnh |",TARGET_BRANCH)
     while not stop:
         sha=head()
         if sha and sha==last and real_m3u_path() is not None:
@@ -1645,7 +1646,7 @@ def main():
                 say("Kiểm tra lại gửi báo cáo:",result)
                 if result=="DELIVERED":pending=None
                 retry_at=time.monotonic()+60
-            for _ in range(15):
+            for _ in range(COMMIT_POLL_SECONDS):
                 if stop:break
                 time.sleep(1)
             continue
