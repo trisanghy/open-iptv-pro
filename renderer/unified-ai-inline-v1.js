@@ -68,9 +68,9 @@
       || document.getElementById('rustSubtitleOptionsButton');
     if (existingCC) existingCC.setAttribute('title', 'Tuỳ chỉnh phụ đề (CC)');
     setOpen(false);
-    // Async video-enhancement tool is anchored to this button.
+    // Notify separately loaded enhancement tools that their anchor now exists.
     document.dispatchEvent(new Event('openiptv:unified-ai-ready'));
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, {once:true});
-  else initialize();
+  // Rust modules load asynchronously from app-entry; attach after all modules finish.
+  document.addEventListener('openiptv:renderer-ready', initialize, {once:true});
 })();

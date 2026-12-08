@@ -88,15 +88,19 @@
     // Cancellation prevents starting another check but keeps completed results.
     // Do not overwrite a channel which was deleted/refreshed during a scan.
     if(!ctx.getChannels().includes(ch)){done++;if(done%5===0||done===candidates.length||stop)tick();continue;}
-    const positive=res.status==='alive'&&res.positiveEvidence===true;
-    const confirmedDead=res.status==='dead'&&res.confirmedDead===true;
-    ch.status=positive?'alive':confirmedDead?'dead':'uncertain';
-    ch.checkedAt=now();ch.reason=res.reason||'Không đủ bằng chứng xác minh video';
+    if(window.IPTVHealthEvidence?.applyProbe){res=window.IPTVHealthEvidence.applyProbe(ch,res);}
+    else { // The standalone Doctor UI can also be exercised without the full Tauri bootstrap.
+     const validAlive=res.status==='alive'&&res.positiveEvidence===true;
+     const validDead=res.status==='dead'&&res.confirmedDead===true;
+     ch.status=validAlive?'alive':validDead?'dead':'uncertain';
+     ch.checkedAt=now();ch.reason=res.reason||'Không đủ bằng chứng xác minh video';
+    }
+    const positive=ch.status==='alive',confirmedDead=ch.status==='dead';
     try{window.IPTVProAdvanced?.onCheck?.(ch,{...res,status:ch.status,positiveEvidence:positive,confirmedDead});}
     catch(e){if(!healthErrorReported){healthErrorReported=true;ctx.toast('Không lưu được nhật ký Doctor: '+(e.message||e),'warn');}}
     if(ch.status==='alive')alive++;else if(ch.status==='dead')dead++;
     done++;
-    if(done%5===0||done===candidates.length||stop){ctx.save();tick();}
+    if(done%40===0||done===candidates.length||stop){ctx.save();tick();}
     if(done%25===0)await new Promise(resolve=>setTimeout(resolve,0));
    }
   }

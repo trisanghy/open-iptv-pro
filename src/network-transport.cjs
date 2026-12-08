@@ -29,23 +29,4 @@ function makeDesktopFetcher(chromiumFetch,nodeFetch){
   }
  };
 }
-/** Restore the low-overhead Node streaming route used by earlier fast desktop builds.
- * Chromium remains a failover for OS proxy/TLS environments; never retry an
- * explicit HTTP denial. All calls keep the same request headers and signal.
- */
-function makeStreamFetcher(nodeFetch,chromiumFetch){
- if(typeof nodeFetch!=='function'||typeof chromiumFetch!=='function')throw TypeError('Both stream transports are required');
- return async function streamFetch(url,init={}){
-  try{return await nodeFetch(url,init);}
-  catch(primaryError){
-   if(init.signal?.aborted||primaryError?.name==='AbortError')throw primaryError;
-   try{return await chromiumFetch(url,init);}
-   catch(secondaryError){
-    if(init.signal?.aborted||secondaryError?.name==='AbortError')throw secondaryError;
-    const err=new Error(`Kết nối nguồn lỗi: Node ${errorCode(primaryError)}, Chromium ${errorCode(secondaryError)}`);
-    err.code='UPSTREAM_CONNECT_FAILED';err.cause=secondaryError;throw err;
-   }
-  }
- };
-}
-module.exports={makeDesktopFetcher,makeStreamFetcher,errorCode};
+module.exports={makeDesktopFetcher,errorCode};

@@ -13,9 +13,9 @@ function createTimeshift({baseDir,ffmpegPath,logger=()=>{}}){
   stop();fs.mkdirSync(base,{recursive:true,mode:0o700});
   const id=randomBytes(12).toString('hex'),folder=path.join(base,id);fs.mkdirSync(folder,{recursive:true,mode:0o700});
   const playlist=path.join(folder,'rolling.m3u8');
-  const args=['-hide_banner','-nostdin','-loglevel','error','-fflags','+genpts+discardcorrupt','-rw_timeout','10000000','-i',url,
-  '-map','0:v:0','-map','0:a:0?','-c','copy','-max_muxing_queue_size','512','-muxdelay','0','-muxpreload','0','-f','hls','-hls_time','5',
-  '-hls_list_size',String(replayMinutes*12),'-hls_delete_threshold','3','-hls_flags','delete_segments+append_list+omit_endlist',
+  const args=['-hide_banner','-nostdin','-loglevel','error','-rw_timeout','10000000','-i',url,
+  '-map','0:v:0','-map','0:a:0?','-c','copy','-f','hls','-hls_time','5',
+  '-hls_list_size',String(replayMinutes*12),'-hls_delete_threshold','3','-hls_flags','delete_segments+omit_endlist',
   '-hls_segment_filename',path.join(folder,'segment_%06d.ts'),playlist];
   let proc;try{proc=spawn(ffmpegPath,args,{windowsHide:true,stdio:['ignore','ignore','pipe']});}catch(e){clean(folder);throw e;}
   let error='';proc.stderr.on('data',chunk=>{error=(error+chunk.toString()).slice(-500);});

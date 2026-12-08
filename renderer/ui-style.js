@@ -51,7 +51,6 @@
   if(!Object.hasOwn(STYLES,style))return false;
   current=style;
   root.dataset.uiStyle=style;
-  document.dispatchEvent(new CustomEvent('openiptv:stylechange',{detail:{style}}));
   for(const input of group.querySelectorAll('input[name="uiStyle"]'))input.checked=input.value===style;
   saveFailed=false;
   if(store){try{localStorage.setItem(KEY,style);}catch{saveFailed=true;}}

@@ -6,7 +6,7 @@
  const dark=!!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
  document.documentElement.dataset.theme=mode==='auto'?(dark?'dark':'light'):mode;
  document.documentElement.dataset.appearance=mode;
- try {const cfg=JSON.parse(localStorage.getItem(key)||'{}');document.documentElement.dataset.navLayout='sidebar';document.documentElement.dataset.sidebarVisible=cfg.sidebarVisible===false?'false':'true';}catch{document.documentElement.dataset.navLayout='sidebar';document.documentElement.dataset.sidebarVisible='true';}
+ try {const cfg=JSON.parse(localStorage.getItem(key)||'{}');document.documentElement.dataset.navLayout=cfg.uiNavLayout==='compact'?'compact':'sidebar';}catch{document.documentElement.dataset.navLayout='sidebar';}
  try { const cfg=JSON.parse(localStorage.getItem(key)||'{}'); document.documentElement.dataset.customAccent=cfg.accentCustom===true?'true':'false'; if(cfg.accentCustom && /^#[0-9a-f]{6}$/i.test(cfg.accent||''))document.documentElement.style.setProperty('--accent',cfg.accent); } catch {}
  try {
   const saved=localStorage.getItem('open-iptv-pro-ui-style-v1');

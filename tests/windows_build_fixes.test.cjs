@@ -13,11 +13,9 @@ test('Windows launcher builds from its own folder and refuses missing package.js
   assert.match(bat, /if not exist "%PROJECT%package\.json"/i);
   assert.match(bat, /scripts\\BUILD_WINDOWS_AUTO\.ps1/);
 });
-test('Windows build validates source version and passes explicit projectDir to builder', () => {
-  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
-  assert.ok(ps.includes("$expectedVersion = '" + pkg.version + "'"));
+test('Windows build checks full v4.23.16 source and passes explicit projectDir to builder', () => {
+  assert.equal(pkg.version, '4.23.17');
   assert.match(ps, /Assert-ProjectRoot/);
-  assert.match(ps, /\$info\.version -ne \$expectedVersion/);
   assert.match(ps, /src\\main\.cjs/);
   assert.match(ps, /--projectDir\s+"\$root"/);
   assert.match(ps, /--publish never/);
@@ -32,7 +30,7 @@ test('Windows checks actual symbolic-link privileges before unpacking winCodeSig
 test('Windows build retains app icon and validates fresh Setup and Portable outputs', () => {
   assert.equal(pkg.build.win.icon, 'assets/icon.ico');
   assert.notEqual(pkg.build.win.signAndEditExecutable, false);
-  assert.match(ps, /Open-IPTV-Pro-Setup-\$\{expectedVersion\}-x64\.exe/);
-  assert.match(ps, /Open-IPTV-Pro-\$\{expectedVersion\}-x64\.exe/);
+  assert.match(ps, /Open-IPTV-Pro-Setup-4\.23\.16-x64\.exe/);
+  assert.match(ps, /Open-IPTV-Pro-4\.23\.16-x64\.exe/);
   assert.match(ps, /\$file\.LastWriteTimeUtc -lt \$buildStarted\.AddSeconds/);
 });

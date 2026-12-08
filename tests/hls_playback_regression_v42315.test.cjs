@@ -62,7 +62,7 @@ test('helpful HTTP diagnosis never labels blocked upstream as successful playbac
 });
 test('HLS.js waits for parsed manifest instead of starting play before media is attached',()=>{
  const js=fs.readFileSync(path.join(root,'renderer','app.js'),'utf8');
- assert.match(js,/H\.Events\.MANIFEST_PARSED,\(\)=>\{if\(isCurrent\(\)\)\{playbackStartStage='manifest-ready';startPlaying\(\);\}\}/);
+ assert.match(js,/H\.Events\.MANIFEST_PARSED,\(\)=>\{if\(isCurrent\(\)\)startPlaying\(\);\}/);
  assert.match(js,/recoverPlayback\(generation,reason,attempt\)/);
  const ux=fs.readFileSync(path.join(root,'renderer','player-ux.js'),'utf8');
  assert.match(ux,/\['event','vod','timeshift','catchup'\]\.includes\(media\.mode\)/);

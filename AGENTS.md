@@ -2,10 +2,6 @@
 
 Applies to ALL branches and ALL future commits, generated workflows, agents, CI, releases and patch cycles.
 
-## Equal primary desktop editions
-- Rust/Tauri Desktop and Electron Desktop are equal primary product lines. Product status is independent from the release maturity of each build. Preserve existing branch names, identifiers and historical tags.
-- Public documentation and websites present both editions equally with distinct source and verified artifacts. Never label an unverified Rust build Stable or invent benchmark numbers.
-
 ## The Releases page is STABLE ONLY
 - GitHub Releases in `trisanghy/open-iptv-pro` are repository-wide, not branch-scoped.
 - Publish a GitHub Release ONLY for a tested, official Stable version from `main` with a semantic version tag (e.g. `v4.23.76`). Existing legitimate stable versions must remain available.

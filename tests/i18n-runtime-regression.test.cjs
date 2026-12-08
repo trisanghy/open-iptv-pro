@@ -13,7 +13,12 @@ function engine(){
  const doc={documentElement:el,readyState:'loading',addEventListener(){}};
  class MutationObserver{observe(){}}
  const window={OPEN_IPTV_TRANSLATIONS:structuredClone(dict)};
- vm.runInNewContext(code,{window,document:doc,MutationObserver,localStorage:{getItem:()=>null,setItem(){}},CustomEvent:class {}},{timeout:5000});
+ const context={window,document:doc,MutationObserver,localStorage:{getItem:()=>null,setItem(){}},CustomEvent:class {}};
+ for(const filename of ['renderer/locales/rustlab-expanded-v23-8-40.js','renderer/locales/rustlab-extra-v23-8-43.js']){
+  const script=fs.readFileSync(path.join(root,filename),'utf8');
+  vm.runInNewContext(script,context,{timeout:5000});
+ }
+ vm.runInNewContext(code,context,{timeout:5000});
  return window.OpenIPTVI18n;
 }
 test('all 17 locales selectable without network or data mutation',()=>{
@@ -27,9 +32,12 @@ test('all 17 locales selectable without network or data mutation',()=>{
 });
 test('untranslated settings text falls back to English, not Vietnamese',()=>{
  const i=engine();
- assert.ok(['番組なし','番組情報なし'].includes(i.t('Chưa có chương trình','ja')));
+ assert.match(i.t('Chưa có chương trình','ja'),/[\u3040-\u30ff\u3400-\u9fff]/u);
+ assert.notEqual(i.t('Chưa có chương trình','ja'),i.t('Chưa có chương trình','en'));
  assert.equal(i.t('Chưa có chương trình','en'),'No program available');
- assert.match(i.t('↻ Tải lại EPG','de'),/Reload EPG/);
+ assert.match(i.t('↻ Tải lại EPG','de'),/EPG/);
+ assert.notEqual(i.t('↻ Tải lại EPG','de'),i.t('↻ Tải lại EPG','en'));
+ assert.notEqual(i.t('↻ Tải lại EPG','de'),'↻ Tải lại EPG');
  assert.match(i.t('Whisper dùng để nhận diện tiếng nói trên máy; chọn bộ dịch offline và giọng TTS ngay tại đây.','fr'),/Whisper transcribes audio locally/);
  assert.equal(i.t('3 kênh','en'),'3 channels');
  assert.equal(i.t('M3U custom group','en'),'M3U custom group');

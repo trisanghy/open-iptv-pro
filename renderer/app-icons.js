@@ -7,8 +7,6 @@
  document.querySelectorAll('.sidebar .nav').forEach(el=>{
   const name=el.id==='exportNav'?'export':map[el.dataset.page];if(!name)return;
   const old=el.querySelector('span');if(!old)return;
-  const label=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent.trim()).filter(Boolean).join(' ').replace(/\s+/g,' ');
-  if(label){el.dataset.navTooltip=label;el.setAttribute('aria-label',label);if(!el.title)el.title=label;}
   old.innerHTML=svg(name);old.classList.add('macos-nav-symbol');
   el.style.setProperty('--nav-rgb',colors[name]||'165,178,203');
  });

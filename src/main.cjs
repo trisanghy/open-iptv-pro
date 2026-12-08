@@ -1,7 +1,6 @@
 'use strict';
 const {app,BrowserWindow,dialog,ipcMain,shell,nativeTheme,net} = require('electron');
 const path=require('node:path');
-const os=require('node:os');
 const {pathToFileURL}=require('node:url');
 const fs=require('node:fs');
 const http=require('node:http');
@@ -12,40 +11,26 @@ const {pipeContinuousResponse}=require('./stream-response.cjs');
 const {inspectMedia}=require('./media-inspection.cjs');
 const {fetchStream,browserUserAgent}=require('./hls-relay.cjs');
 const {relayStream}=require('./stream-proxy.cjs');
-const {makeDesktopFetcher,makeStreamFetcher}=require('./network-transport.cjs');
+const {makeDesktopFetcher}=require('./network-transport.cjs');
 const {Readable}=require('node:stream');
 const {rewriteHls}=require('./core.cjs');
 const {fetchGuide,readGuideFile}=require('./epg.cjs');
 const {UpdateManager}=require('./update-manager.cjs');
-const {openVerifiedInstaller}=require('./update-install-flow.cjs');
 const {listPublicPlaylists}=require('./repo-sources.cjs');
 const smartDiscovery=require('./smart-discovery.cjs');
 const {createTimeshift}=require('./timeshift.cjs');
-const {createPlaybackFallback}=require('./playback-fallback.cjs');
 const {createRecordingScheduler}=require('./recording-scheduler.cjs');
 const {CastService}=require('./cast-service.cjs');
 const {discoverAirplay}=require('./airplay-discovery.cjs');
 const backupService=require('./backup-service.cjs');
-const {createLiveCaptionService}=require('./live-caption-service.cjs');
-const {createHyMTService}=require('./hymt-service.cjs');
-const {translateWithInstalledFallback}=require('./ai-translation-fallback.cjs');
-const {createLocalModelStorage}=require('./local-ai-storage.cjs');
-const {createVideoGPUService}=require('./video-gpu-service.cjs');
-let localHyMT=null,localAIStorage=null;
-const {createLocalSpeechService}=require('./local-tts-service.cjs');
-const {createAutoModelInstaller}=require('./local-ai-autoinstall.cjs');
-const {resolveBundledFFprobe}=require('./local-audio-toolchain.cjs');
-const {createCaptionTranslator,isValidTarget}=require('./caption-translator.cjs');
-const {createWhisperAutoInstaller}=require('./whisper-autoinstall.cjs');
 const secret=randomBytes(20).toString('hex');
-let webWindow, server, port, timeshift, playbackFallback, updates, dvr;
-let pendingBackup=null, pendingRestore=null, liveCaptionService=null, localTTS=null, localModelInstaller=null, whisperModelInstaller=null, captionTranslator=null;
+let webWindow, server, port, timeshift, updates, dvr;
+let pendingBackup=null, pendingRestore=null;
 const castService=new CastService();
 const mediaKindCache=new Map();
 // Chromium uses the operating system proxy/DNS/TLS configuration. Node fetch
 // is only a connection-error fallback, never an HTTP 401/403 bypass.
 const desktopFetch=makeDesktopFetcher((url,options)=>net.fetch(url,options),fetch);
-const desktopStreamFetch=makeStreamFetcher(fetch,(url,options)=>net.fetch(url,options));
 const MAX_PLAYLIST=25*1024*1024;
 function urlOK(raw){const u=new URL(raw);if(!['http:','https:'].includes(u.protocol))throw new Error('Chỉ hỗ trợ URL http/https.');return u;}
 function fileSafeName(s){return String(s).replace(/[^\p{L}\p{N}_.-]+/gu,'_').slice(0,80)||'channel';}
@@ -75,20 +60,6 @@ async function handleStream(req,res){
       fs.createReadStream(filename).pipe(res);return;
     }catch{res.writeHead(404);res.end();return;}
   }
-  if(local.pathname==='/playback-fallback'){
-    try{
-     const id=local.searchParams.get('id')||'',file=local.searchParams.get('file')||'';
-     const item=playbackFallback.read(id,file);let data=item.data;
-     if(file==='index.m3u8'){
-      const lines=data.toString('utf8').split(/\r?\n/).map(line=>{
-       const part=line.trim();
-       return /^segment_\d{6}\.ts$/.test(part)?`http://127.0.0.1:${port}/playback-fallback?key=${secret}&id=${encodeURIComponent(id)}&file=${part}`:line;
-      });data=Buffer.from(lines.join('\n'));
-     }
-     res.writeHead(200,{'Content-Type':item.contentType,'Content-Length':data.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
-     res.end(data);return;
-    }catch(e){res.writeHead(404,{'Cache-Control':'no-store'});res.end('FFmpeg: '+String(e.message||e).slice(0,120));return;}
-  }
   if(local.pathname==='/buffer'){
     try{
      const id=local.searchParams.get('id')||'',file=local.searchParams.get('file')||'';
@@ -104,7 +75,7 @@ async function handleStream(req,res){
   }
   if(local.pathname!=='/stream'){res.writeHead(404);res.end();return;}
   const url=local.searchParams.get('url');urlOK(url);
-  await relayStream({req,res,url,proxyUrl,fetcher:desktopStreamFetch});
+  await relayStream({req,res,url,proxyUrl,fetcher:desktopFetch});
  }catch(e){if(!res.headersSent)res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8'});res.end('Không thể tải luồng: '+String(e.message||e).slice(0,200));}
 }
 async function startProxy(){
@@ -138,13 +109,6 @@ function ffmpegPath(){
  }
  resolvedFfmpeg=null;return null;
 }
-let resolvedFFprobe;
-function ffprobePath(){
- if(resolvedFFprobe!==undefined)return resolvedFFprobe;
- resolvedFFprobe=resolveBundledFFprobe();
- if(!resolvedFFprobe)console.warn('Bundled FFprobe missing; VietVoice/TTS decoding may fail.');
- return resolvedFFprobe;
-}
 function requireFfmpeg(){
  const found=ffmpegPath();
  if(!found)throw Error('Không tìm thấy FFmpeg tích hợp. Hãy cài lại bản Open IPTV Pro Full đúng kiến trúc của máy.');
@@ -170,106 +134,6 @@ async function makeSnapshot(url,label){
  });
 }
 function setupIPC(){
-  let lastFallbackNotice=0;
-  // Video GPU tools use the FFmpeg binary already bundled in full releases.
-  // Missing/unsupported drivers and AI models are never installed silently.
-  const gpuService=createVideoGPUService({dataDir:app.getPath('userData'),getFFmpeg:ffmpegPath});
-  ipcMain.handle('video:gpuPrepare',()=>gpuService.prepare());
-  ipcMain.handle('video:gpuBenchmark',()=>gpuService.benchmark());
-  ipcMain.handle('video:gpuStorage',()=>gpuService.storage());
-  ipcMain.handle('video:gpuDelete',(_event,id)=>gpuService.remove(id));
-  liveCaptionService=createLiveCaptionService({
-   dataDir:app.getPath('userData'),getFFmpeg:ffmpegPath,
-   notify:data=>{if(webWindow&&!webWindow.isDestroyed())webWindow.webContents.send('caption:event',data);},
-   translateText:(text,target,source,options)=>{
-    const engine=resolveAIEngine(options?.engine,options?.resourceMode);
-    return translateWithInstalledFallback({
-     engine,text,target,source,options,mlx:localHyMT,argos:captionTranslator,
-     onFallback:({engine,reason})=>{
-      if(Date.now()-lastFallbackNotice<30000)return;
-      lastFallbackNotice=Date.now();
-      if(webWindow&&!webWindow.isDestroyed())
-       webWindow.webContents.send('caption:event',{
-        type:'status',message:'Bộ dịch '+engine+' bị lỗi · tạm dùng Argos đã cài: '+reason
-       });
-     }
-    });
-   }
-  });
-  localModelInstaller=createAutoModelInstaller({dataDir:app.getPath('userData'),audioTools:{ffmpeg:ffmpegPath(),ffprobe:ffprobePath()},notify:data=>{if(webWindow&&!webWindow.isDestroyed())webWindow.webContents.send('tts:event',data);}});
-  localHyMT=createHyMTService({dataDir:app.getPath('userData'),installer:localModelInstaller,notify:data=>{if(webWindow&&!webWindow.isDestroyed())webWindow.webContents.send('ai:event',data);}});
-  localAIStorage=createLocalModelStorage({dataDir:app.getPath('userData'),onBeforeDelete:async id=>{
-   if(localModelInstaller?.state('vi')?.installing)throw Error('Đang cài mô hình AI; không thể xóa lúc này');
-   if(Object.hasOwn(localHyMT.MODELS,id)&&localHyMT?.state(id)?.installing)throw Error('Mô hình đang tải, không thể xóa');
-   try{await liveCaptionService?.stop();}catch{}
-   try{await localTTS?.stop();}catch{}try{await localTTS?.shutdown?.();}catch{}
-   try{await localHyMT?.stop();}catch{}
-  }});
-  captionTranslator=createCaptionTranslator({installer:localModelInstaller});
-  localTTS=createLocalSpeechService({dataDir:app.getPath('userData'),managed:localModelInstaller.paths(),audioTools:{ffmpeg:ffmpegPath(),ffprobe:ffprobePath()},translateText:(text,target,source)=>captionTranslator.translateText(text,target,source),notify:data=>{if(webWindow&&!webWindow.isDestroyed())webWindow.webContents.send('tts:event',data);}});
-  ipcMain.handle('tts:status',(_e,lang,voice)=>({...localTTS.availability(lang,voice),install:localModelInstaller.state(lang,voice)}));
-  ipcMain.handle('tts:install',(_e,lang,voice)=>localModelInstaller.install(lang,voice));
-  ipcMain.handle('tts:reference:choose',async(_e,transcript,consent)=>{
-   if(consent!==true)throw Error('Cần xác nhận có quyền sử dụng giọng nói của người trong mẫu');
-   if(typeof transcript!=='string'||transcript.trim().length<5||transcript.length>500)
-    throw Error('Nhập chính xác lời nói trong đoạn âm thanh mẫu (5–500 ký tự)');
-   const chosen=await dialog.showOpenDialog(webWindow,{
-    title:'Chọn giọng mẫu có sự đồng ý (WAV, khoảng 3–15 giây)',
-    properties:['openFile'],
-    filters:[{name:'Âm thanh WAV',extensions:['wav']}]
-   });
-   if(chosen.canceled||!chosen.filePaths?.length)return {canceled:true};
-   return localTTS.setReference(chosen.filePaths[0],transcript);
-  });
-  ipcMain.handle('tts:synthesize',(_e,params)=>localTTS.synthesize(params));
-  ipcMain.handle('tts:stop',()=>localTTS.stop());
-  whisperModelInstaller=createWhisperAutoInstaller({dataDir:app.getPath('userData'),notify:event=>{if(webWindow&&!webWindow.isDestroyed())webWindow.webContents.send('caption:event',event);}});
-  ipcMain.handle('caption:install',async()=>{
-    const result=await whisperModelInstaller.install();
-    liveCaptionService.setFile('binary',result.binary);
-    liveCaptionService.setFile('model',result.model);
-    return {...result,caption:liveCaptionService.status()};
-  });
-  ipcMain.handle('caption:testTranslation',async(_e,target)=>{
-   if(!isValidTarget(target))throw Error('Ngôn ngữ dịch thử không hợp lệ');
-   const translatedText=await captionTranslator.translateEnglish('Good morning, how are you today?',target);
-   return {target,translatedText};
-  });
-  ipcMain.handle('caption:languageStatus',(_e,target)=>captionTranslator.status(target));
-  ipcMain.handle('caption:installLanguage',(_e,target)=>captionTranslator.install(target));
-  const resolveAIEngine=(choice,mode)=>{
-   const engine=choice==='auto'||choice==='argos'||Object.hasOwn(localHyMT.MODELS,choice)?choice:'auto';
-   const profile=['balanced','saver','quality'].includes(mode)?mode:'balanced';
-   if(engine!=='auto')return engine;
-   if(profile==='saver'||process.platform!=='darwin'||process.arch!=='arm64')return 'argos';
-   if(profile==='quality')for(const key of ['hymt7q8','hymt7','qwen8','qwen4','hymt18q8'])if(localHyMT.state(key).installed)return key;
-   for(const key of ['hymt18','hymt18q8','qwen17','qwen06','qwen4'])if(localHyMT.state(key).installed)return key;
-   return 'argos';
-  };
-  ipcMain.handle('ai:modelStatus',()=>({supported:process.platform==='darwin'&&process.arch==='arm64',
-    hardware:{platform:process.platform,arch:process.arch,ramGB:Math.round(os.totalmem()/1073741824),cpuThreads:os.cpus().length},
-   storage:localAIStorage.inspect(),models:Object.fromEntries(Object.keys(localHyMT.MODELS).map(k=>[k,localHyMT.state(k)])),hyMT:{hymt18:localHyMT.state('hymt18'),hymt7:localHyMT.state('hymt7')}}));
-  ipcMain.handle('ai:install',(_e,key)=>{if(!Object.hasOwn(localHyMT.MODELS,key))throw Error('Invalid AI model');return localHyMT.install(key);});
-  ipcMain.handle('ai:delete',(_e,id)=>localAIStorage.remove(id));
-  ipcMain.handle('ai:testTranslation',async(_e,target,choice,mode)=>{
-   if(!isValidTarget(target))throw Error('Invalid translation target');
-   const engine=resolveAIEngine(choice,mode);
-   const source='en',text='Good morning, how are you today?';
-   return {target,engine,translatedText:target==='en'?text:
-     engine==='argos'?await captionTranslator.translateText(text,target,source):
-     await localHyMT.translate(text,target,source,engine)};
-  });
-  ipcMain.handle('caption:status',()=>liveCaptionService.status());
-  ipcMain.handle('caption:start',(_e,options)=>{if(options?.translate===true&&!isValidTarget(options?.target||'en'))throw Error('Ngôn ngữ đích không hợp lệ');return liveCaptionService.start(options);});
-  ipcMain.handle('caption:stop',()=>liveCaptionService.stop());
-  ipcMain.handle('caption:chooseFile',async(_e,kind)=>{
-    if(!['binary','model'].includes(kind))throw Error('Invalid caption setting');
-    const options={title:kind==='binary'?'Chọn whisper-cli':'Chọn mô hình Whisper GGML',properties:['openFile']};
-    if(kind==='model')options.filters=[{name:'Whisper GGML',extensions:['bin']}];
-    const out=await dialog.showOpenDialog(webWindow,options);
-    if(out.canceled||!out.filePaths?.[0])return {canceled:true};
-    return {canceled:false,...liveCaptionService.setFile(kind,out.filePaths[0])};
-  });
  ipcMain.handle('cast:discover',async()=>castService.discover());
  ipcMain.handle('airplay:discover',async()=>discoverAirplay());
  ipcMain.handle('cast:play',async(_e,deviceId,url,title)=>castService.play(deviceId,url,title));
@@ -285,13 +149,6 @@ function setupIPC(){
    });
   });
  });
- ipcMain.handle('playback:fallback:start',async(_e,url)=>{
-   urlOK(url);const ffmpeg=requireFfmpeg();
-   const {id}=await playbackFallback.start(url);
-   return {id,url:`http://127.0.0.1:${port}/playback-fallback?key=${secret}&id=${encodeURIComponent(id)}&file=index.m3u8`};
- });
- ipcMain.handle('playback:fallback:stop',(_e,id)=>playbackFallback.stop(id));
- ipcMain.handle('playback:fallback:status',()=>playbackFallback.status());
  ipcMain.handle('timeshift:start',(_e,url,minutes=10)=>{
    urlOK(url);requireFfmpeg();const {id}=timeshift.start(url,minutes);
    return {id,url:`http://127.0.0.1:${port}/buffer?key=${secret}&id=${id}&file=rolling.m3u8`};
@@ -316,12 +173,10 @@ function setupIPC(){
   return readGuideFile(result.filePaths[0]);
  });
  ipcMain.handle('update:check',async()=>await updates.checkForUpdates());
- ipcMain.handle('update:versions',async()=>updates.listVersions());
- ipcMain.handle('update:selectVersion',async(_event,tag)=>updates.chooseVersion(tag));
  ipcMain.handle('update:status',()=>updates.snapshot());
  ipcMain.handle('update:download',async()=>await updates.download());
  ipcMain.handle('update:install',()=>updates.install());
- ipcMain.handle('update:openDownloaded',async()=>openVerifiedInstaller({platform:process.platform,phase:updates.snapshot().phase,downloadedPath:updates.downloadedPath,openPath:filename=>shell.openPath(filename),quit:()=>app.quit()}));
+ ipcMain.handle('update:openDownloaded',async()=>{if(updates.snapshot().phase!=='manual-ready'||!updates.downloadedPath)throw Error('Chưa có bộ cài đã xác minh');return shell.openPath(updates.downloadedPath);});
  ipcMain.handle('update:openRelease',async()=>shell.openExternal('https://github.com/trisanghy/open-iptv-pro/releases/latest'));
  ipcMain.handle('update:openReleases',async()=>shell.openExternal('https://github.com/trisanghy/open-iptv-pro/releases'));
  ipcMain.handle('app:capabilities',()=>({native:true,platform:process.platform,ffmpegExists:!!ffmpegPath(),snapshotBase:`http://127.0.0.1:${port}/snapshot?key=${secret}&file=`,version:app.getVersion()}));
@@ -337,13 +192,13 @@ function setupIPC(){
  ipcMain.handle('source:readUrl',async(_e,url)=>({content:await readURL(url)}));
  ipcMain.handle('media:proxy',(_e,url)=>{urlOK(url);return proxyUrl(url);});
  ipcMain.handle('media:kind',async(_e,url)=>{
-   urlOK(url);const cached=mediaKindCache.get(url);if(cached&&Date.now()-cached.at<15*60_000)return cached.value;const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),2200);
+   urlOK(url);const cached=mediaKindCache.get(url);if(cached&&Date.now()-cached.at<15*60_000)return cached.value;const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),5000);
    try{
      // Request complete manifests; retry media probes without Range if rejected.
-     const r=await fetchStream(desktopStreamFetch,url,{range:'bytes=0-65535',userAgent:browserUserAgent(),signal:ctrl.signal});
+     const r=await fetchStream(desktopFetch,url,{range:'bytes=0-65535',userAgent:browserUserAgent(),signal:ctrl.signal});
      if(!r.ok)throw Error('HTTP '+r.status);
-     const ct=r.headers.get('content-type')||'';let sample=Buffer.alloc(0);
-     if(r.body){const rd=r.body.getReader();const part=await rd.read();if(part.value)sample=Buffer.from(part.value).subarray(0,65536);await rd.cancel();}
+     const ct=r.headers.get('content-type')||'';let sample='';
+     if(r.body){const rd=r.body.getReader();const part=await rd.read();if(part.value)sample=Buffer.from(part.value).subarray(0,65536).toString('utf8');await rd.cancel();}
      const value=inspectMedia({url:r.url,contentType:ct,sample,acceptRanges:r.headers.get('accept-ranges')||''});
      if(mediaKindCache.size>150)mediaKindCache.clear();mediaKindCache.set(url,{at:Date.now(),value});return value;
    }catch{return {hls:false};}finally{clearTimeout(t);}
@@ -399,29 +254,15 @@ function setupIPC(){
  ipcMain.handle('system:openVLC',()=>shell.openExternal('https://www.videolan.org/vlc/'));
 }
 function createWindow(){
- webWindow=new BrowserWindow({width:1360,height:850,minWidth:980,minHeight:640,backgroundColor:nativeTheme.shouldUseDarkColors?'#080e15':'#f3f6fb',title:`Open IPTV Pro ${app.getVersion()}`,icon:path.join(__dirname,'../assets/icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,backgroundThrottling:false}});
+ webWindow=new BrowserWindow({width:1360,height:850,minWidth:980,minHeight:640,backgroundColor:nativeTheme.shouldUseDarkColors?'#080e15':'#f3f6fb',title:`Open IPTV Pro ${app.getVersion()}`,icon:path.join(__dirname,'../assets/icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}});
  webWindow.loadFile(path.join(__dirname,'../renderer/index.html'));
  webWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  const appEntry=pathToFileURL(path.join(__dirname,'../renderer/index.html')).href;
  webWindow.webContents.on('will-navigate',(event,url)=>{if(url!==appEntry)event.preventDefault();});
- // Native events detect minimize/app switching even when document visibility is unchanged.
- // Electron injects userGesture=true so Chromium accepts requestPictureInPicture().
- const triggerPiP=kind=>{
-  if(!webWindow||webWindow.isDestroyed()||webWindow.webContents.isDestroyed()||
-     webWindow.webContents.isLoading())return;
-  const script='window.OpenIPTVAutoPiP?.onNativeEvent("'+kind+'")';
-  void webWindow.webContents.executeJavaScript(script,true).catch(e=>{
-   console.debug('Native PiP event rejected:',kind,String(e.message||e).slice(0,110));
-  });
- };
- webWindow.on('minimize',()=>triggerPiP('minimize'));
- webWindow.on('blur',()=>triggerPiP('blur'));
- webWindow.on('focus',()=>triggerPiP('focus'));
 }
 app.whenReady().then(async()=>{
  const dataDir=app.getPath('userData');
  timeshift=createTimeshift({baseDir:dataDir,ffmpegPath:ffmpegPath()||'ffmpeg',logger:()=>{}});
- playbackFallback=createPlaybackFallback({baseDir:dataDir,ffmpegPath:ffmpegPath()||'ffmpeg',logger:msg=>console.warn('Playback:',msg)});
  dvr=createRecordingScheduler({baseDir:dataDir,ffmpegPath:ffmpegPath()||'ffmpeg',logger:msg=>console.warn('DVR:',msg)});
  dvr.startMonitoring();
  const {powerMonitor}=require('electron');powerMonitor.on('resume',()=>dvr.tick());
@@ -432,4 +273,4 @@ app.whenReady().then(async()=>{
  setupIPC();createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});}).catch(e=>{dialog.showErrorBox('Open IPTV Pro lỗi khởi chạy',String(e.stack||e));app.quit();});
 // Closing the red macOS window button also quits instead of leaving an invisible app.
 app.on('window-all-closed',()=>app.quit());
-app.on('before-quit',()=>{try{localHyMT?.stop();}catch{}try{localTTS?.stop();}catch{}try{localTTS?.shutdown?.();}catch{}try{localModelInstaller?.cancel();}catch{}try{whisperModelInstaller?.cancel();}catch{}try{liveCaptionService?.stop();}catch{}try{dvr?.shutdown();}catch(e){console.warn('DVR shutdown',e);}castService.stop().catch(()=>{});try{timeshift?.stop();}catch{}try{playbackFallback?.stop();}catch{}try{server.close();}catch{}});
+app.on('before-quit',()=>{try{dvr?.shutdown();}catch(e){console.warn('DVR shutdown',e);}castService.stop().catch(()=>{});try{timeshift?.stop();}catch{}try{server.close();}catch{}});

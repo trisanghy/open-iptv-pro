@@ -1,304 +1,293 @@
 'use strict';
-// v4.23.46 - durable Live Caption + multilingual offline Live Translate UI.
-// Checkbox intent stays selected after setup/network failures, with visible retry.
+// v23.8: shared recognition, repaired Argos and selectable native MLX translate engines.
 (()=>{
  const $=id=>document.getElementById(id),api=window.streamleaf,ctx=window.IPTVState;
- const caption=$('liveCaptionToggle'),translate=$('liveTranslateToggle'),lang=$('liveTranslateTarget');
- const status=$('liveCaptionStatus'),out=$('liveCaptionOutput'),video=$('video');
- const setup=$('liveCaptionSetup'),setupPanel=$('liveCaptionSetupPanel');
- const chooseBinary=$('captionChooseBinary'),chooseModel=$('captionChooseModel'),retry=$('captionRetry'),testTranslate=$('captionTestTranslate');
- if(!caption||!translate||!lang||!status||!out||!video)return;
- const LANGUAGE_NAMES={en:'English',vi:'Tiếng Việt',fr:'Français',es:'Español',de:'Deutsch',
-   zh:'中文',ja:'日本語',ko:'한국어',pt:'Português',it:'Italiano',ru:'Русский',
-   id:'Indonesia',ar:'العربية',hi:'हिन्दी',th:'ไทย'};
- const selectPersistKey='openiptv:live-translate-target';
- try{
-  const saved=localStorage.getItem(selectPersistKey);
-  if(saved&&Object.hasOwn(LANGUAGE_NAMES,saved))lang.value=saved;
- }catch{}
- if(!lang.value||!Object.hasOwn(LANGUAGE_NAMES,lang.value))lang.value='vi';
- let activeId=0,activeUrl='',activeSignature='',busy=false,queued=false,epoch=0,track=null,oldCue=null;
- let lastError='',lastLang=lang.value,lastTranslationFailureAt=0,lastShownSequence=0;
- const message=(s,isError=false)=>{
-  status.textContent=String(s||'').slice(0,200);
-  status.title=status.textContent;
-  status.dataset.error=isError?'true':'false';
-  status.setAttribute('aria-label',status.textContent);
-  lastError=isError?status.textContent:'';
-  if(retry)retry.hidden=!isError;
+ const caption=$('liveCaptionToggle'),translate=$('liveTranslateToggle'),status=$('liveCaptionStatus');
+ const box=$('liveCaptionOutput'),video=$('video'),target=$('liveTranslateTarget');
+ const setup=$('liveCaptionSetup'),panel=$('liveCaptionSetupPanel');
+ const pickWhisper=$('captionChooseBinary'),pickModel=$('captionChooseModel');
+ const installTranslation=$('captionTranslationInstall'),retry=$('captionRetry');
+ const testTranslate=$('captionTestTranslate');
+ if(!api?.captionStart||!caption||!translate||!status||!box||!video||!target)return;
+ let activeId=0,currentURL='',busy=false,queued=false,lastTranslate=false,lastTarget='',lastDetected='';
+ let requestedModelId='',startingModelName='',runningModelName='';
+ let installingPair='',failedPair='',lifecycle=0;
+ const mediaActive=()=>!video.paused&&!video.ended&&!!video.currentSrc;
+ const preference='rustlab:live-translate-target';
+ try{const saved=localStorage.getItem(preference);if([...target.options].some(o=>o.value===saved))target.value=saved;}catch{}
+ const setStatus=(s,error=false)=>{
+  status.textContent=String(s||'').slice(0,200);status.title=status.textContent;
+  status.dataset.error=error?'true':'false';
+  if(retry)retry.hidden=!error;
  };
- const selectedUrl=()=>{
-  const channel=ctx?.getCurrent?.();
-  if(!channel)return '';
-  const manuallySelected=$('manualStreamSelect')?.value;
-  // Use the link the player actually selected before stale per-channel history.
-  const url=String(manuallySelected||channel.lastPlayableUrl||channel.url||'');
-  return /^https?:\/\//i.test(url)?url:'';
+ const preferredURL=()=>{
+  const c=ctx?.getCurrent?.(),manual=$('manualLinkSelect');
+  const link=manual?.value&&/^https?:\/\//i.test(manual.value)?manual.value:
+   (c&&String(c.lastPlayableUrl||c.url||'')||'');
+  return /^https?:\/\//i.test(link)?link:'';
  };
- const videoCaptions=window.OpenIPTVVideoCaptions?.createVideoCaptionRenderer?.({video,doc:document});
- // Read-only CC snapshot; PiP mirrors pixels without touching Whisper/TTS.
- if(videoCaptions?.getPiPState)window.OpenIPTVCaptionSurface=videoCaptions;
- const ccPreferences=window.OpenIPTVSubtitlePreferences?.attach?.({doc:document,storage:localStorage,renderer:videoCaptions});
- videoCaptions?.setOriginalVisible?.(caption.checked);
- const mediaActive=()=>!video.paused&&!video.ended&&video.readyState>=2&&!!selectedUrl();
- const outputWords=(txt,target,translated,sourceText='')=>{
-  const text=String(txt||'').trim();
-  if(!text)return;
-  out.hidden=true;out.textContent='';
-  if(!videoCaptions){message('Không tải được bộ hiển thị phụ đề trên video',true);return;}
-  try{videoCaptions.show(text,target,{translated,sourceText});}
-  catch(e){message('Lỗi phụ đề trên video: '+String(e.message||e).slice(0,100),true);}
- };
- const clearOutput=()=>{
-  out.hidden=true;out.textContent='';
-  videoCaptions?.clear();
- };
- async function stopCurrent(){
-  activeId=0;activeUrl='';activeSignature='';clearOutput();
-  try{await api?.captionStop?.();}catch(e){message('Không dừng được tiến trình phụ đề: '+e.message,true);}
+ function hideWords(){
+  document.dispatchEvent(new CustomEvent('rustlab:caption-clear'));
+  box.hidden=true;box.textContent='';
+  // The shared CC controller clears its own native video text track via the
+  // rustlab:caption-clear event above. Never create a competing track here.
  }
- async function getWhisper(){
-  if(!api?.captionStatus)throw Error('Bản web không có bộ nhận diện giọng nói desktop');
-  let info=await api.captionStatus();
-  if(info.available)return info;
-  if(!api.captionAutoInstall)throw Error(info.reason||'Chưa cài Whisper; mở ⚙ để thiết lập');
-  message('Đang tự cài Whisper: '+(info.reason||'tải mô hình…'));
-  const installed=await api.captionAutoInstall();
-  info=await api.captionStatus();
-  if(!info.available||!installed?.installed)throw Error(info.reason||'Không khởi động được bộ nhận diện Whisper');
-  return info;
+ function showWords(value,translated,language){
+  const cleaned=String(value||'').trim();if(!cleaned)return;
+  box.hidden=!!translate.checked;
+  const label=[...target.options].find(o=>o.value===language)?.textContent||language||'';
+  box.textContent=(translated?'Dịch '+label+': ':'Phụ đề: ')+cleaned;
+  // Native fullscreen/PiP cues are rendered by the unified CC controller;
+  // it knows original/translated/bilingual settings and handles transitions.
  }
- async function getTranslationLanguage(target){
-  if(target==='en')return;
-  if(!api?.captionLanguageStatus||!api?.captionInstallLanguage)
-   throw Error('Phiên bản này chưa hỗ trợ dịch phụ đề nhiều ngôn ngữ');
-  const ready=await api.captionLanguageStatus(target);
-  if(ready?.ready)return;
-  message('Đang tự cài Argos English → '+LANGUAGE_NAMES[target]+' (chỉ tải lần đầu)…');
-  await api.captionInstallLanguage(target);
-  const checked=await api.captionLanguageStatus(target);
-  if(!checked?.ready)throw Error(checked?.reason||'Không cài được mô hình dịch '+LANGUAGE_NAMES[target]);
+ async function stop(){
+  activeId=0;currentURL='';hideWords();
+  try{await api.captionStop();}catch(e){setStatus('Không dừng được Whisper: '+String(e.message||e),true);}
  }
- const signature=()=>selectedUrl()+'|'+(translate.checked?'translate':'caption')+'|'+lang.value;
+ async function refreshState(){
+  try{
+   const data=await api.captionStatus();
+   if(data?.available){
+    const catalog=api.captionModelCatalog?await api.captionModelCatalog().catch(()=>null):null;
+    setStatus('Nhận diện sẵn sàng · '+(catalog?.activeName||data.modelName||'offline'));
+    return true;
+   }
+   setStatus((data?.reason||'Chưa có Whisper')+' · bật phụ đề để tự cài hoặc nhấn ⚙');
+   return false;
+  }catch(e){setStatus('Lỗi trạng thái Whisper: '+String(e.message||e),true);return false;}
+ }
  async function reconcile(force=false){
   if(busy){queued=true;return;}
-  const hasIntent=caption.checked||translate.checked;
-  if(!hasIntent){
-   ++epoch;
-   await stopCurrent();
-   message('Đã tắt phụ đề');
-   return;
-  }
-  const url=selectedUrl();
-  if(!url){
-   message('Chưa có URL phát. Hãy chọn một kênh IPTV trước.',true);
-   return;
-  }
-  if(!mediaActive()){
-   ++epoch;
-   if(activeId)await stopCurrent();
-   else clearOutput();
-   message('Video đã dừng · phụ đề tạm ngừng');
-   return;
-  }
-  const wanted=signature();
-  if(!force&&activeId&&wanted===activeSignature)return;
+  const want=caption.checked||translate.checked;
+  const ticket=lifecycle;
+  const url=preferredURL(),lang=translate.checked?target.value:'auto';
+  if(!want){if(activeId||currentURL)await stop();else hideWords();setStatus('Đã tắt phụ đề');return;}
+  if(!mediaActive()){if(activeId||currentURL)await stop();else hideWords();setStatus('Video đã tạm dừng · phụ đề ngắt');return;}
+  if(!url){setStatus('Chưa có URL phát, chọn kênh có tiếng trước',true);return;}
+  if(!force&&activeId&&currentURL===url&&lastTranslate===translate.checked&&lastTarget===lang)return;
   busy=true;
-  const seq=++epoch;
   try{
-   if(activeId)await stopCurrent();
-   message('Đang kiểm tra công cụ nhận diện…');
-   await getWhisper();
-   if(seq!==epoch||!mediaActive()||!(caption.checked||translate.checked))return;
-   // Let Whisper detect source before choosing a direct source→target Argos model.
-   if(seq!==epoch||!mediaActive()||!(caption.checked||translate.checked))return;
-   const res=await api.captionStart({
-    url:selectedUrl(),translate:translate.checked,target:translate.checked?lang.value:'auto',engine:window.AISettings?.getEngine?.()||'auto',resourceMode:window.AISettings?.getMode?.()||'balanced'
-   });
-   if(seq!==epoch||!mediaActive()||!(caption.checked||translate.checked)){
-    await api.captionStop();
-    return;
+   if(activeId||currentURL)await stop();
+   let ready=await api.captionStatus();
+   if(ticket!==lifecycle||!mediaActive())return;
+   if(!ready?.available){
+    if(!api.captionAutoInstall)throw Error(ready?.reason||'Thiếu Whisper local');
+    setStatus('Đang tự cài Whisper offline (chỉ tải lần đầu)…');
+    const installed=await api.captionAutoInstall();
+    ready=await api.captionStatus();
+    if(ticket!==lifecycle||!mediaActive())return;
+    if(!installed?.installed||!ready?.available)throw Error(ready?.reason||'Cài Whisper chưa hoàn chỉnh');
    }
-   activeId=res?.id||0;activeUrl=url;activeSignature=signature();lastLang='';lastShownSequence=0;
-   message(translate.checked?'Đang xác định ngôn ngữ → ưu tiên dịch trực tiếp '+LANGUAGE_NAMES[lang.value]:'Đang nghe để tạo phụ đề…');
+   if(!(caption.checked||translate.checked)||ticket!==lifecycle||!mediaActive())return;
+   const actual=preferredURL(),selected=translate.checked?target.value:'auto';
+   if(!actual){setStatus('Kênh hiện tại không có URL âm thanh',true);return;}
+   const result=await api.captionStart({url:actual,translate:translate.checked,target:selected,
+    engine:window.AISettings?.getEngine?.()||'auto',
+    resourceMode:window.AISettings?.getMode?.()||'balanced'});
+   if(!(caption.checked||translate.checked)||ticket!==lifecycle||!mediaActive()){await api.captionStop();return;}
+   if(requestedModelId&&result.modelId!==requestedModelId){
+    // Do not leave an untracked FFmpeg/Whisper worker alive after mismatch.
+    await api.captionStop();
+    throw Error('Đã chọn '+requestedModelId+' nhưng phiên nhận diện đang dùng '+(result.modelId||'mô hình không rõ'));
+   }
+   activeId=result.id;currentURL=actual;lastTranslate=translate.checked;lastTarget=selected;
+   startingModelName=String(result.modelName||result.modelId||'mô hình chưa xác định');
+   runningModelName='';
+   setStatus('Đang khởi động '+startingModelName+' · chờ cụm lời nói để xác nhận mô hình chạy thực tế…');
   }catch(e){
-   // Don't silently untick user's choices. Show reason with retry.
-   activeId=0;activeSignature='';activeUrl='';
-   message('Không bật được: '+String(e.message||e).slice(0,150),true);
+   activeId=0;currentURL='';
+   if(ticket!==lifecycle||!mediaActive())return;
+   // Do not silently clear checkboxes; error and explicit retry match Electron behavior.
+   setStatus('Không bật được: '+String(e.message||e).slice(0,150),true);
   }finally{
    busy=false;
    if(queued){queued=false;void reconcile(true);}
   }
  }
+ const halt=()=>{
+  lifecycle++;activeId=0;currentURL='';lastDetected='';queued=false;hideWords();
+  void api.captionStop().catch(error=>console.warn('Pause: Whisper cancellation',error));
+  setStatus('Video tạm dừng · nhận diện và dịch đã ngắt');
+ };
+ let stallTimer=null;
+ const clearStall=()=>{if(stallTimer){clearTimeout(stallTimer);stallTimer=null;}};
+ const scheduleStall=()=>{
+  clearStall();
+  // Short HLS buffering spikes should not restart Whisper. Cancel only when
+  // no future frames have arrived for 1400ms.
+  stallTimer=setTimeout(()=>{
+   stallTimer=null;
+   if(!video.paused&&!video.ended&&video.readyState<3)halt();
+  },1400);
+ };
+ for(const event of ['pause','ended','emptied','seeking'])
+  video.addEventListener(event,()=>{clearStall();halt();});
+ for(const event of ['waiting','stalled'])video.addEventListener(event,scheduleStall);
+ video.addEventListener('playing',()=>{clearStall();if(caption.checked||translate.checked)void reconcile(true);});
+ video.addEventListener('seeked',()=>{if(mediaActive()&&(caption.checked||translate.checked))void reconcile(true);});
+ // HLS can resume from a short stall without emitting another 'playing'.
+ let lastHlsRecovery=0;
+ video.addEventListener('timeupdate',()=>{
+  if(!mediaActive()||activeId||busy||!(caption.checked||translate.checked))return;
+  const now=Date.now();
+  if(now-lastHlsRecovery<2500)return;
+  lastHlsRecovery=now;void reconcile(true);
+ });
+ // Keep legacy all-OFF shortcut; an active Caption can drive TTS without Translate.
+ const tts=$('liveTtsToggle');
  const changed=event=>{
-  // When ALL THREE switches are on, turning off Live Caption is the
-  // explicit master-off shortcut. Turn off TTS first to stop speech NOW,
-  // then Translate to stop the recognition worker. Other combinations
-  // remain independently controllable.
-  const tts=$('liveTtsToggle');
-  if(event?.target===caption&&!caption.checked&&translate.checked&&tts?.checked){
-   videoCaptions?.setOriginalVisible?.(false);
+  if(event?.target===caption&&!caption.checked){
+   const wasTranslated=translate.checked,wasSpeaking=!!tts?.checked;
+   // Set all values before sending events so observers/localStorage see the
+   // final consistent OFF state and TTS audio is stopped immediately.
+   translate.checked=false;
+   if(tts)tts.checked=false;
+   if(wasSpeaking)tts.dispatchEvent(new Event('change',{bubbles:true}));
+   if(wasTranslated)translate.dispatchEvent(new Event('change',{bubbles:true}));
+   document.dispatchEvent(new CustomEvent('rustlab:caption-visibility-changed',{detail:{enabled:false}}));
+   if(!wasTranslated)void reconcile(true);
+   return;
+  }
+  // When Translate is already running, showing original captions is a visual
+  // change only: don't restart the Whisper stream.
+  if(event?.target===caption&&translate.checked){
+   document.dispatchEvent(new CustomEvent('rustlab:caption-visibility-changed',{detail:{enabled:caption.checked}}));
+   return;
+  }
+  // No recognition source remains only when BOTH switches are off.
+  if(event?.target===translate&&!translate.checked&&!caption.checked&&tts?.checked){
    tts.checked=false;
    tts.dispatchEvent(new Event('change',{bubbles:true}));
-   translate.checked=false;
-   translate.dispatchEvent(new Event('change',{bubbles:true}));
-   clearOutput();
-   message('Đã tắt Live Caption, Live Translate và TTS');
-   return;
   }
-  // In every other state, toggling Caption only changes source visibility.
-  if(event?.target===caption&&translate.checked){
-   videoCaptions?.setOriginalVisible?.(caption.checked);
-   message(caption.checked?'Phụ đề gốc bật · dịch vẫn hoạt động':'Đã ẩn phụ đề gốc · dịch vẫn hoạt động');
-   return;
-  }
-  if(!caption.checked&&!translate.checked)clearOutput();
   void reconcile(true);
  };
- caption.addEventListener('change',changed);
- translate.addEventListener('change',changed);
- lang.addEventListener('change',()=>{
-  if(!Object.hasOwn(LANGUAGE_NAMES,lang.value)){lang.value='vi';}
-  try{localStorage.setItem(selectPersistKey,lang.value);}catch{}
+ caption.addEventListener('change',changed);translate.addEventListener('change',changed);
+ tts?.addEventListener('change',()=>{
+  if(!tts.checked)return;
+  // From an existing Caption or Translate mode, do not change the source.
+  if(!caption.checked&&!translate.checked){
+   caption.checked=true;translate.checked=true;
+   caption.dispatchEvent(new Event('change',{bubbles:true}));
+   translate.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+ });
+ target.addEventListener('change',()=>{
+  try{localStorage.setItem(preference,target.value);}catch{}
+  failedPair='';lastDetected='';
   if(translate.checked)void reconcile(true);
-  else message('Ngôn ngữ dịch: '+LANGUAGE_NAMES[lang.value]);
+  else setStatus('Ngôn ngữ đích: '+(target.selectedOptions?.[0]?.textContent||target.value));
  });
- retry?.addEventListener('click',()=>void reconcile(true));
- testTranslate?.addEventListener('click',async()=>{
-  if(!api?.captionTestTranslation){message('Ứng dụng chưa hỗ trợ kiểm tra dịch mẫu',true);return;}
-  testTranslate.disabled=true;
-  try{
-   const target=lang.value;
-   await getTranslationLanguage(target);
-   const engine=window.AISettings?.getEngine?.()||'auto';
-   const sample=api.aiTestTranslation?await api.aiTestTranslation(target,engine,window.AISettings?.getMode?.()||'balanced'):await api.captionTestTranslation(target);
-   if(!sample?.translatedText)throw Error('Bộ dịch không tạo văn bản');
-   message('Dịch thử thành công: '+sample.translatedText);
-  }catch(e){message('Dịch thử thất bại: '+String(e.message||e),true);}
-  finally{testTranslate.disabled=false;}
- });
+ retry?.addEventListener('click',()=>{failedPair='';void reconcile(true);});
  setup?.addEventListener('click',async()=>{
-  if(setupPanel){
-   setupPanel.hidden=!setupPanel.hidden;
-   setup.setAttribute('aria-expanded',String(!setupPanel.hidden));
-  }
-  try{
-   const s=await api.captionStatus();
-   if(!s.available){message(s.reason||'Whisper chưa sẵn sàng',true);return;}
-   if(!['auto','argos'].includes(window.AISettings?.getEngine?.()||'auto')){message('Đã chọn mô hình MLX · mở quản lý mô hình để kiểm tra/cài');return;}
-   const t=await api?.captionLanguageStatus?.(lang.value);
-   message(lang.value==='en'?'Whisper sẵn sàng · Dịch English trực tiếp':
-     'Whisper sẵn sàng · Argos '+LANGUAGE_NAMES[lang.value]+': '+(t?.ready?'đã kiểm tra':'cần cài/kiểm tra'));
-  }
-  catch(e){message('Lỗi kiểm tra Whisper: '+e.message,true);}
+  panel.hidden=!panel.hidden;setup.setAttribute('aria-expanded',String(!panel.hidden));
+  if(!panel.hidden)await refreshState();
  });
  async function choose(kind){
-  if(!api?.captionChooseFile)return;
   try{
    const result=await api.captionChooseFile(kind);
    if(result?.canceled)return;
-   const state=await api.captionStatus();
-   message(state.available?'Whisper đã sẵn sàng':state.reason||'Chưa chọn đủ tệp',!state.available);
-   if(caption.checked)void reconcile(true);
-  }catch(e){message('Lỗi thiết lập: '+e.message,true);}
+   await refreshState();
+   if(kind==='model')window.dispatchEvent(new CustomEvent('rustlab:caption-model-changed'));
+   else if(caption.checked||translate.checked)void reconcile(true);
+  }catch(e){setStatus('Thiết lập Whisper lỗi: '+String(e.message||e),true);}
  }
- chooseBinary?.addEventListener('click',()=>void choose('binary'));
- chooseModel?.addEventListener('click',()=>void choose('model'));
- if(api?.captionOnEvent)api.captionOnEvent(ev=>{
-  if(!ev)return;
-  if(ev.type==='setup-progress'){message(ev.message||'Đang cài Whisper…');return;}
-  if(ev.id!==activeId||!activeId)return;
-  // A running FFmpeg/Whisper worker can finish an old 10s window after Pause.
-  // Never resurrect captions while the actual video element isn't playing.
-  if(!mediaActive()){clearOutput();return;}
-  if(ev.type==='segment'){
-   const order=Number(ev.sequence)||0;
-   if(order&&order<lastShownSequence)return;
-   if(translate.checked){
-    const target=lang.value;
-    // Whisper's raw/interim segments drive audio but are never shown to viewers.
-    if(!ev.translated||ev.language!==target){
-     if(order&&order>lastShownSequence){
-      lastShownSequence=order;
-      clearOutput();
-     }
-     return;
-    }
-    if(order)lastShownSequence=order;
-    outputWords(ev.text,target,true,ev.sourceText||'');
-    message('Đã dịch → '+(LANGUAGE_NAMES[target]||target));
-    return;
+ pickWhisper?.addEventListener('click',()=>void choose('binary'));
+ pickModel?.addEventListener('click',()=>void choose('model'));
+ installTranslation?.addEventListener('click',async()=>{
+  const to=target.value,from=lastDetected&&lastDetected!==to?lastDetected:(to==='en'?'vi':'en');
+  if(lastDetected===to){setStatus('Cùng ngôn ngữ, không cần bộ dịch');return;}
+  installTranslation.disabled=true;
+  try{
+   setStatus('Đang cài Argos '+from+' → '+to+' (tải một lần)…');
+   const result=await api.captionTranslationInstall(to,from);
+   if(!result?.ready)throw Error('Không cài được cặp ngôn ngữ');
+   failedPair='';setStatus('Sẵn sàng '+from+' → '+to+' ('+(result.route||'offline')+')');
+   if(translate.checked)void reconcile(true);
+  }catch(e){setStatus('Cài dịch lỗi: '+String(e.message||e).slice(0,150),true);}
+  finally{installTranslation.disabled=false;}
+ });
+ testTranslate?.addEventListener('click',async()=>{
+  if(!api.captionTestTranslation)return setStatus('Chưa có chức năng kiểm tra',true);
+  testTranslate.disabled=true;
+  try{
+   const engine=window.AISettings?.getEngine?.()||'auto';
+   setStatus('Đang chạy bản dịch thử với '+engine+' offline…');
+   const result=await api.captionTestTranslation(target.value,engine,
+    window.AISettings?.getMode?.()||'balanced');
+   if(!result?.translatedText)throw Error('Không có văn bản đầu ra');
+   setStatus('Dịch mẫu thành công ('+result.sourceLanguage+' → '+target.value+'): '+result.translatedText);
+  }catch(e){setStatus('Dịch mẫu lỗi: '+String(e.message||e).slice(0,140),true);}
+  finally{testTranslate.disabled=false;}
+ });
+ window.OpenIPTVCaptionSpeechSession=e=>!!activeId&&e?.id===activeId&&mediaActive()&&currentURL===preferredURL()&&lastTranslate===translate.checked&&(!translate.checked||lastTarget===target.value);
+ if(api.captionOnEvent)api.captionOnEvent(e=>{
+  if(!e||!activeId||e.id!==activeId||!mediaActive())return;
+  if(e.type==='model-applied'){
+   const name=String(e.modelName||e.modelId||'mô hình chưa rõ');
+   runningModelName=name;
+   setStatus('Đang chạy '+name+' · '+(e.modelEngine||'nhận diện offline')+' · Silero VAD');
+   window.dispatchEvent(new CustomEvent('rustlab:asr-runtime-applied',{
+    detail:{id:e.modelId,name,engine:e.modelEngine,sessionId:e.id}
+   }));
+  }
+  if(e.type==='segment'){
+   lastDetected=String(e.sourceLanguage||'');
+   status.dataset.sourceLanguage=lastDetected;
+   if(e.route==='mlx-error'){
+    hideWords();setStatus('MLX chưa dịch được · mở ⚙ và tải/sửa mô hình đã chọn',true);return;
    }
-   if(order)lastShownSequence=order;
-   outputWords(ev.text,ev.language||lang.value,false);
-   message('Live Caption đang nhận diện');
+   showWords(e.text,e.translated,e.language);
+   document.dispatchEvent(new CustomEvent('rustlab:caption-segment',{detail:{text:e.text,originalText:e.originalText,translated:e.translated,language:e.language,sourceLanguage:e.sourceLanguage}}));
+   setStatus(e.route==='same'&&translate.checked?'Đang nói tiếng '+lastDetected+' · không cần dịch':
+    e.translated?'Live Translate · '+lastDetected+' → '+(e.target||target.value)+' ('+(e.route||'offline')+')':
+    'Live Caption · '+lastDetected+(runningModelName?' · '+runningModelName:''));
   }
-  if(ev.type==='status'&&Date.now()-lastTranslationFailureAt>20000)message(ev.message||'Đang xử lý âm thanh…');
-  if(ev.type==='translation-error'){
-   clearOutput();
-   lastTranslationFailureAt=Date.now();
-   message('Live Translate: '+String(ev.message||'mô hình dịch lỗi').slice(0,180),true);
+  if(e.type==='needs-model'){
+   const engine=window.AISettings?.getEngine?.()||'auto';
+   if(engine!=='auto'&&engine!=='argos'){
+    setStatus('Mô hình MLX đã chọn chưa hoạt động; mở ⚙ để cài/sửa',true);return;
+   }
+   const from=String(e.sourceLanguage||'').toLowerCase(),to=String(e.target||target.value).toLowerCase();
+   if(!from||!to||from===to)return;
+   lastDetected=from;status.dataset.sourceLanguage=from;
+   const key=from+'→'+to;
+   if(installingPair===key||failedPair===key)return;
+   const auto=$('autoInstallTranslation');
+   if(auto&&!auto.checked){setStatus('Cần mô hình '+key+' · mở ⚙ để cài',true);return;}
+   installingPair=key;setStatus('Đang cài Argos '+key+' theo ngôn ngữ gốc thực tế…');
+   Promise.resolve(api.captionTranslationInstall(to,from)).then(result=>{
+    if(!result?.ready)throw Error('Bộ dịch chưa sẵn sàng');
+    installingPair='';failedPair='';
+    if(translate.checked&&target.value===to)void reconcile(true);
+   }).catch(err=>{
+    installingPair='';failedPair=key;
+    setStatus('Cài bộ dịch '+key+' lỗi: '+String(err.message||err).slice(0,110),true);
+   });
   }
-  if(ev.type==='error'){
-   activeId=0;activeSignature='';
-   message('Lỗi nhận diện: '+String(ev.message||'không rõ').slice(0,155),true);
-   // Preserve user intent; allow retry. No infinite automatic restart.
+  if(e.type==='status'){
+   if(e.modelName)runningModelName=String(e.modelName);
+   setStatus(e.message||'');
   }
-  if(ev.type==='stopped'&&ev.id===activeId){activeId=0;activeSignature='';}
+  if(e.type==='error'){activeId=0;setStatus(e.message||'Lỗi nhận diện',true);}
+  if(e.type==='stopped'&&e.id===activeId)activeId=0;
  });
- if(api?.ttsOnEvent)api.ttsOnEvent(ev=>{
-  if(ev?.type==='progress'&&busy&&translate.checked&&ev.target===lang.value)
-   message(ev.message||'Đang cài gói dịch offline…');
- });
- let lastSource='';
- let stallTimer=null;
- const clearStall=()=>{if(stallTimer!==null){clearTimeout(stallTimer);stallTimer=null;}};
- const haltMedia=()=>{
-  clearStall();++epoch;lastShownSequence=0;
-  clearOutput();
-  // The checkbox is a saved preference; pausing media must not uncheck it.
-  void stopCurrent();
- };
- const resumeMedia=()=>{clearStall();if(mediaActive()&&(caption.checked||translate.checked))void reconcile(true);};
- for(const event of ['pause','ended','emptied','seeking'])
-  video.addEventListener(event,haltMedia);
- for(const event of ['playing','seeked','canplay'])video.addEventListener(event,resumeMedia);
- for(const event of ['waiting','stalled'])video.addEventListener(event,()=>{
-  clearStall();
-  stallTimer=setTimeout(()=>{stallTimer=null;if(!video.paused&&!video.ended&&video.readyState<3)haltMedia();},1500);
- });
- const sourceWatcher=setInterval(()=>{
-  const url=selectedUrl();
-  if(url===lastSource)return;
-  lastSource=url;
+ let observed='';
+ setInterval(()=>{
+  const url=preferredURL();
+  if(url!==observed){observed=url;if(mediaActive()&&(caption.checked||translate.checked))void reconcile(true);else if(activeId)void stop();}
+ },1400);
+ window.addEventListener('rustlab:ai-settings-changed',()=>{if(translate.checked)void reconcile(true);});
+ // The ASR loop snapshots the model on caption:start. Hot-swap the recognition
+ // session only, preserving the player, the desktop app and selected voice.
+ window.addEventListener('rustlab:caption-model-changed',event=>{
+  requestedModelId=String(event?.detail?.id||'');
+  startingModelName=String(event?.detail?.name||'');
+  runningModelName='';
+  lastDetected='';
   if(caption.checked||translate.checked)void reconcile(true);
-  else if(activeId)void stopCurrent();
- },1600);
- window.addEventListener('openiptv:ai-translate-settings-changed',()=>{if(translate.checked)void reconcile(true);});
- window.addEventListener('pagehide',()=>{
-  clearStall();
-  clearInterval(sourceWatcher);
-  void stopCurrent();
+  else void refreshState();
  });
- document.addEventListener('openiptv:media-info',()=>{
-  if(!ctx?.getCurrent?.()&&activeId)void stopCurrent();
- });
- if(!api?.captionStatus){
-  caption.disabled=true;translate.disabled=true;
-  message('Phụ đề AI yêu cầu bản desktop (Electron)',true);
- }else{
-  api.captionStatus().then(s=>{
-   // Don't overwrite an active recognition/setup status with a generic prompt.
-   if(busy||activeId)return;
-   const restored=caption.checked||translate.checked;
-   if(restored)message(s.available
-    ?'Đã khôi phục Live Caption/Translate · tự chạy khi video phát'
-    :(s.reason||'Whisper chưa sẵn sàng')+' · lựa chọn đã được giữ',!s.available);
-   else message(s.available?'Whisper sẵn sàng · chọn Live Caption/Translate':s.reason+' · bật để tự cài');
-  }).catch(e=>message('Lỗi: '+e.message,true));
-  // A running channel can be restored before the AI scripts initialize.
-  // Start detection immediately in that case; otherwise the 'playing' event
-  // already registered above will start it when video playback resumes.
-  if((caption.checked||translate.checked)&&mediaActive())void reconcile(true);
- }
+ window.addEventListener('pagehide',()=>{clearStall();halt();});
+ document.addEventListener('openiptv:media-info',()=>{if(!ctx?.getCurrent?.()&&activeId)void stop();});
+ void refreshState();
 })();

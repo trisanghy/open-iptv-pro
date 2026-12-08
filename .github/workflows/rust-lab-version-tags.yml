@@ -1,0 +1,206 @@
+name: Rust Lab - commit-scoped desktop build artifacts
+
+on:
+  push:
+    branches:
+      - experiment/rust-tauri-v2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-lab-release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Identify experimental build without modifying immutable tags
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.freeze.outputs.publish }}
+      release_number: ${{ steps.freeze.outputs.release }}
+    steps:
+      - name: Use unique commit identity for preview artifacts
+        id: freeze
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "release=preview-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
+
+  ffmpeg-arm64:
+    name: Build Apple Silicon FFmpeg resource
+    needs: tag
+    if: needs.tag.outputs.publish == 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Export arm64 FFmpeg to merge into universal DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$(node -p 'require("ffmpeg-static")')"
+          lipo "$binary" -verify_arch arm64
+          mkdir -p prepared
+          cp "$binary" prepared/ffmpeg-arm64
+          chmod +x prepared/ffmpeg-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-rustlab-arm64
+          path: prepared/ffmpeg-arm64
+          retention-days: 1
+          if-no-files-found: error
+
+  macos:
+    name: Build macOS Universal DMG (Intel + Apple Silicon)
+    needs: [tag, ffmpeg-arm64]
+    if: needs.tag.outputs.publish == 'true'
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - run: npm install --no-audit --no-fund
+      - name: Fast renderer regression tests
+        run: npm run test:quick
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-rustlab-arm64
+          path: prepared
+      - name: Combine FFmpeg resources for both Mac architectures
+        shell: bash
+        run: |
+          set -euo pipefail
+          intel="$(node -p 'require("ffmpeg-static")')"
+          lipo "$intel" -verify_arch x86_64
+          lipo prepared/ffmpeg-arm64 -verify_arch arm64
+          mkdir -p src-tauri/resources
+          lipo -create "$intel" prepared/ffmpeg-arm64 -output src-tauri/resources/ffmpeg
+          chmod +x src-tauri/resources/ffmpeg
+          lipo src-tauri/resources/ffmpeg -verify_arch arm64 x86_64
+      # Build the app first and only package a DMG after successful compilation.
+      - name: Priority 1 — compile macOS Universal application (no DMG yet)
+        shell: bash
+        env:
+          IPTV_FFMPEG_UNIVERSAL: '1'
+        run: |
+          set -euo pipefail
+          npm run build -- --target universal-apple-darwin --no-bundle --ci --no-sign
+      - name: Verify compiled macOS Universal executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$(find src-tauri/target/universal-apple-darwin/release -maxdepth 1 -type f -perm -111 -print -quit)"
+          test -n "$binary" && test -s "$binary"
+          lipo "$binary" -verify_arch arm64 x86_64
+      - name: Priority 2 — package verified Universal application into DMG
+        shell: bash
+        env:
+          IPTV_FFMPEG_UNIVERSAL: '1'
+        run: |
+          set -euo pipefail
+          npx tauri bundle --target universal-apple-darwin --bundles dmg --ci --no-sign
+      - name: Verify finished DMG contains Apple Silicon + Intel app and FFmpeg
+        shell: bash
+        env:
+          RELEASE_NO: ${{ needs.tag.outputs.release_number }}
+        run: |
+          set -euo pipefail
+          # Tauri 2 deletes the staging .app after producing a DMG. Validate the
+          # finished, read-only disk image instead of the removed staging path.
+          dmg="$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+          test -n "$dmg" && test -s "$dmg"
+          mount="$(mktemp -d "$RUNNER_TEMP/rustlab-dmg.XXXXXX")"
+          attached=0
+          cleanup() {
+            if [[ "$attached" == 1 ]]; then
+              hdiutil detach "$mount" -quiet || true
+            fi
+            rmdir "$mount" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          hdiutil attach -readonly -nobrowse -quiet -mountpoint "$mount" "$dmg"
+          attached=1
+          app="$(find "$mount" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$app" && test -s "$app/Contents/Info.plist"
+          exe="$(find "$app/Contents/MacOS" -maxdepth 1 -type f -print -quit)"
+          test -n "$exe" && test -s "$exe"
+          lipo "$exe" -verify_arch arm64 x86_64
+          resource="$(find "$app/Contents/Resources" -type f -name ffmpeg -print -quit)"
+          test -n "$resource" && test -s "$resource"
+          lipo "$resource" -verify_arch arm64 x86_64
+          hdiutil detach "$mount" -quiet
+          attached=0
+          mkdir -p dist
+          cp "$dmg" "dist/OpenIPTVPro-RustLab-v${RELEASE_NO}-mac-universal.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustlab-macos
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Build Windows x64 installer and portable ZIP
+    needs: tag
+    if: needs.tag.outputs.publish == 'true'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: npm install --no-audit --no-fund
+      - name: Fast renderer regression tests
+        run: npm run test:quick
+      - name: Rust DNS / redirect SSRF unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml safe_network::tests --lib
+      - name: Priority 1 — compile Windows x64 application without packaging
+        run: npm run build -- --no-bundle --ci
+      - name: Verify compiled Windows application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = @(Get-ChildItem src-tauri/target/release -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 1000000 })
+          if ($exe.Count -eq 0) { throw 'No compiled Windows application. Installer creation is blocked.' }
+      - name: Priority 2 — package verified x64 application into NSIS EXE
+        run: npx tauri bundle --bundles nsis --ci
+      - name: Stage Setup and portable folder (includes FFmpeg)
+        shell: pwsh
+        env:
+          RELEASE_NO: ${{ needs.tag.outputs.release_number }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'Missing NSIS installer' }
+          Copy-Item $setup.FullName "dist/OpenIPTVPro-RustLab-v$env:RELEASE_NO-Windows-Setup-x64.exe"
+          $binary = Get-ChildItem src-tauri/target/release -Filter '*.exe' | Where-Object { $_.Name -notmatch 'setup|uninstall' } | Select-Object -First 1
+          if (-not $binary) { throw 'Missing portable application binary' }
+          if (-not (Test-Path src-tauri/resources/ffmpeg.exe)) { throw 'Missing bundled ffmpeg.exe' }
+          New-Item -ItemType Directory -Force -Path dist/portable/resources | Out-Null
+          Copy-Item $binary.FullName 'dist/portable/Open IPTV Pro Rust Lab.exe'
+          Copy-Item src-tauri/resources/ffmpeg.exe dist/portable/resources/ffmpeg.exe
+          Compress-Archive -Path dist/portable/* -DestinationPath "dist/OpenIPTVPro-RustLab-v$env:RELEASE_NO-Windows-Portable-x64.zip" -Force
+          Remove-Item dist/portable -Recurse -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustlab-windows
+          path: |
+            dist/*Setup*.exe
+            dist/*Portable*.zip
+          if-no-files-found: error
+          retention-days: 14
+

@@ -1,9 +1,8 @@
-# Open IPTV Pro v4.23.76 Full Desktop - Windows build (Setup + Portable).
+# Open IPTV Pro v4.23.16 Full Desktop - Windows build repair 2026-11-10.
 # This script always builds from its own project root, never from the caller's folder.
 # Windows symlink permissions are checked before downloading any dependencies.
 # No signing, release publishing, or system-wide installs are performed.
 $ErrorActionPreference = 'Stop'
-$expectedVersion = '4.23.76'
 $root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $projectFile = Join-Path $root 'package.json'
 $logDir = Join-Path $root 'build-logs'
@@ -11,11 +10,11 @@ $hasTranscript = $false
 
 function Assert-ProjectRoot {
   if (-not (Test-Path -LiteralPath $projectFile -PathType Leaf)) {
-    throw "Khong tim thay package.json trong: $root. Giai nen dung ZIP v$expectedVersion, chay BUILD_WINDOWS.bat o thu muc goc (khong chay trong scripts hay ban experiment)."
+    throw "Khong tim thay package.json trong: $root. Giai nen dung ZIP v4.23.16, chay BUILD_WINDOWS.bat o thu muc goc (khong chay trong scripts hay ban experiment)."
   }
   $info = Get-Content -LiteralPath $projectFile -Raw -Encoding UTF8 | ConvertFrom-Json
-  if ($info.name -ne 'open-iptv-pro' -or $info.version -ne $expectedVersion) {
-    throw "Sai ma nguon: can open-iptv-pro v$expectedVersion, hien co $($info.name) v$($info.version). Khong ghi de du an cu."
+  if ($info.name -ne 'open-iptv-pro' -or $info.version -ne '4.23.16') {
+    throw "Sai ma nguon: can open-iptv-pro v4.23.16, hien co $($info.name) v$($info.version). Khong ghi de du an cu."
   }
   if (-not (Test-Path -LiteralPath (Join-Path $root 'src\main.cjs'))) {
     throw 'Thieu src/main.cjs. Tep ZIP co the bi giai nen thieu.'
@@ -45,13 +44,13 @@ function Test-SymlinkPrivilege {
 
 try {
   Write-Host '====================================================='
-  Write-Host " OPEN IPTV PRO $expectedVersion - WINDOWS 64-BIT / BUILD FIX"
+  Write-Host ' OPEN IPTV PRO 4.23.16 - WINDOWS 64-BIT / BUILD FIX'
   Write-Host '====================================================='
   if (-not [Environment]::Is64BitOperatingSystem) { throw 'Can Windows 64-bit (x64).' }
   Assert-ProjectRoot
   Set-Location -LiteralPath $root
   Write-Host "PROJECT: $root"
-  Write-Host "TEST: package.json v$expectedVersion - OK"
+  Write-Host 'TEST: package.json v4.23.16 - OK'
 
   New-Item -Path $logDir -ItemType Directory -Force | Out-Null
   try {
@@ -150,8 +149,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "electron-builder fail: $LASTEXITCODE" }
 
   $dist = Join-Path $root 'dist'
-  $setupFile = Join-Path $dist "Open-IPTV-Pro-Setup-${expectedVersion}-x64.exe"
-  $portableFile = Join-Path $dist "Open-IPTV-Pro-${expectedVersion}-x64.exe"
+  $setupFile = Join-Path $dist 'Open-IPTV-Pro-Setup-4.23.16-x64.exe'
+  $portableFile = Join-Path $dist 'Open-IPTV-Pro-4.23.16-x64.exe'
   foreach ($item in @($setupFile, $portableFile)) {
     if (-not (Test-Path -LiteralPath $item -PathType Leaf)) { throw "Thieu file EXE: $item" }
     $file = Get-Item -LiteralPath $item
@@ -161,7 +160,7 @@ try {
     }
   }
   Write-Host '=====================================================' -ForegroundColor Green
-  Write-Host 'BUILD WINDOWS THANH CONG - Open IPTV Pro v$expectedVersion' -ForegroundColor Green
+  Write-Host 'BUILD WINDOWS THANH CONG - Open IPTV Pro v4.23.16' -ForegroundColor Green
   Write-Host "Setup:    $setupFile" -ForegroundColor Green
   Write-Host "Portable: $portableFile" -ForegroundColor Green
   Write-Host 'Luu y: EXE chua ky so; Windows SmartScreen co the hien canh bao.'

@@ -8,39 +8,36 @@ const {rewriteDashManifest}=require('../src/stream-proxy.cjs');
 const {headersForStream}=require('../src/hls-relay.cjs');
 const html=read('renderer/index.html');
 
-test('4.23.22 appearance and accent are one card immediately after styles',()=>{
+test('4.23.17 appearance and accent are one card immediately after styles',()=>{
  const stylePos=html.indexOf('id="uiStyleSettings"'),appearancePos=html.indexOf('id="appearanceSettings"'),backupPos=html.indexOf('id="backupSettings"');
  assert.ok(stylePos>0&&appearancePos>stylePos&&backupPos>appearancePos);
  assert.equal((html.match(/id="appearanceSettings"/g)||[]).length,1);
+ assert.equal((html.match(/id="themePicker"/g)||[]).length,1);
+ assert.doesNotMatch(html,/id="colorWheel"/);
+ assert.match(html,/id="accentSidebar"/);
+ assert.match(html,/name="uiNavLayout" value="sidebar"/);
+ assert.match(html,/name="uiNavLayout" value="compact"/);
  for(const value of ['light','dark','amoled','auto'])assert.match(html,new RegExp('name="appearanceMode" value="'+value+'"'));
- assert.match(html,/id="colorWheel"/);
- assert.match(html,/id="wheelHole"/);
- assert.match(html,/id="wheelShadeIndicator"/);
- assert.match(html,/id="themePicker"/);
- assert.doesNotMatch(html,/id="appearanceAccentSettings"/);
- assert.doesNotMatch(html,/id="accentColorSlider"/);
- assert.doesNotMatch(html,/name="uiNavLayout"/);
- assert.doesNotMatch(html,/id="appearanceModeSlider"/);
- const features=read('renderer/features.js');
- assert.match(features,/function wheelPick\(/);
- assert.match(features,/config\.sidebarVisible/);
- assert.match(features,/sidebarToggleBtn/);
- assert.match(read('renderer/styles.css'),/\.topbar\{display:none!important\}/);
- assert.match(html,/id="sidebarToggleBtn"/);
+ for(const color of ['#bc7cff','#51a7ff','#ff4545'])assert.ok(html.includes('data-color="'+color+'"'));
+ assert.match(read('renderer/features.js'),/config\.uiNavLayout=e\.target\.value/);
+ assert.match(read('renderer/settings-v42317.css'),/data-nav-layout="compact"/);
 });
 
-test('check/Snapshot dropdowns synchronize with existing worker selectors',()=>{
+test('check/Snapshot independent presets synchronize with existing worker selectors',()=>{
  const app=read('renderer/app.js');
- for(const field of ['checkConcurrencySelect','snapshotConcurrencySelect']){
-  assert.ok(html.includes('id="'+field+'"'));
-  const pos=html.indexOf('id="'+field+'"');const tail=html.slice(pos,html.indexOf('</select>',pos));
-  for(const value of ['1','4','8','16','32'])assert.ok(tail.includes('value="'+value+'"'));
+ for(const field of ['checkConcurrencyChoice','snapshotConcurrencyChoice']){
+  const start=html.indexOf('<select id="'+field+'"');
+  const end=html.indexOf('</select>',start);
+  assert.ok(start>0&&end>start,field+' must be a native dropdown');
+  const select=html.slice(start,end);
+  for(let value=1;value<=32;value++)assert.ok(select.includes('<option value="'+value+'">'+value+'</option>'),field+': '+value);
+  assert.ok(!html.includes('type="radio" name="'+field+'"'));
   assert.ok(app.includes(field));
  }
  assert.match(app,/store\[key\]=n;controls\.forEach/);
  assert.match(html,/id="checkConcurrencyState"/);
  assert.match(html,/id="snapshotConcurrencyState"/);
- assert.doesNotMatch(html,/data-nav-to="shots"/);
+ assert.doesNotMatch(html, /data-nav-to="shots"/);
 });
 
 test('FFmpeg timeshift minutes are validated and mapped to real rolling segments',()=>{

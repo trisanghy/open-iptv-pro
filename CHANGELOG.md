@@ -1,189 +1,127 @@
-## 2026-12-06 — Web Online · Borderless
+## Rust Lab v23.8.142 — Tra cứu Internet chủ động ở mọi chế độ, hoàn tất kiểm thử (PRERELEASE)
 
-Cập nhật riêng nhánh `web/online`: gradient tối liền mạch, các khối không viền vẫn phân biệt theo sắc độ, khoảng cách desktop 6 px, ô kênh có nền nhẹ, sao chưa đánh dấu chỉ hiện khi hover/focus trên máy dùng chuột; ghim kênh yêu thích trước phân trang. Giữ nguyên nguồn M3U, EPG, dữ liệu, engine phát và các bộ cài Desktop. Không tạo GitHub Release hay sửa tag Stable. [Ghi chú Web](https://github.com/trisanghy/open-iptv-pro/blob/web/online/WEB_UPDATE_2026-12-06.md) · [Thông báo Web](https://trisanghy.github.io/open-iptv-pro/cap-nhat-web.html).
+- Sửa thiếu sót tự động tìm kênh: quét Wikipedia/Wikidata theo từng đợt ở cả Standard và Smart, không yêu cầu người dùng phải chuyển sang Intelligence để nghiên cứu Internet. Tôn trọng công tắc tắt Internet, tối đa 6 tên mỗi lượt, 72 tên mỗi ngày và tự tiếp tục sau khoảng 2 phút đến khi hết ngân sách.
+- Hiển thị số tên kênh thực đã tra, số nguồn khớp, số lỗi và số lượt còn lại ngay trên bảng trạng thái WatchFlow trong cả ba chế độ. Bản Qwen3 vẫn tự đọc dữ kiện mới khi được chọn mà không tải lại trọng số.
+- Sửa bài kiểm thử cũ dùng sai khóa không dấu `son la` thay vì tên `sơn la` trong cache thật. Bổ sung kiểm thử bắt buộc quét nền mọi chế độ và trạng thái Internet công khai.
+- Tiếp tục giữ Wikidata+Wikipedia fallback, loại bỏ khớp sai với tỉnh/nhạc không phải kênh, nút Tìm Internet tiếp, hàng trăm kênh chưa rõ ưu tiên trong báo cáo. Giữ nguyên playlist/player/EPG/PiP/TTS/CC và kết quả đã phân loại.
+- Chỉ nhánh Rust Lab, prerelease/tag bất biến, không đổi main, Stable, Latest hoặc nhánh khác.
 
-## 19/11/2026 — Danh sách kênh vừa xem (mã nguồn)
+## Rust Lab v23.8.141 — Sửa tra cứu Internet 0/69 khớp, báo nguồn thật trong bảng 560 kênh (PRERELEASE)
 
-## 2026-12-02 — Desktop editions
+- Nguyên nhân người dùng thấy 69/560 đã tra nhưng 0 khớp: ứng dụng chỉ gọi Wikidata tiếng Việt, buộc mục kết quả giống tên và có mô tả TV, lại giữ cả kết quả rỗng 48h. Nhiều kênh địa phương/âm nhạc/radio không có metadata đầy đủ ở nguồn này. Không giả lập kết quả.
+- Tìm Internet theo tên kênh công khai: kiểm tra Wikidata, và nếu không có danh tính kênh phù hợp thì tra cứu Wikipedia tiếng Việt qua API có CORS. Phân biệt radio và truyền hình; chỉ chấp nhận tiêu đề khớp và mô tả cho biết đài/kênh phát sóng, URL thuộc nguồn Wikimedia đã xác minh. Không tìm/chuyển URL phát, thông tin đăng nhập hoặc link M3U.
+- Tự nâng cấp các kết quả rỗng cũ (chỉ Wikidata) để có thể tra lại bằng Wikipedia, ưu tiên trước danh sách mới, giữ quota giới hạn tối đa 6 tên một lượt và 72 tên mỗi ngày; kết quả không tìm thấy mới thử lại sau 2h và truy vấn lỗi có thể thử lại sau 5 phút. Chặn 2 lượt tra cứu đồng thời ghi đè ngân sách.
+- Trong cửa sổ Kiểm tra 3 nguồn, mặc định xếp kênh chưa rõ lên trước; thêm nút Tìm Internet tiếp (tối đa 6), sắp xếp kênh có bằng chứng Internet trước, báo riêng có nguồn / không tìm thấy / lỗi / chưa tìm, cập nhật bảng theo mỗi lượt và dẫn link nguồn.
+- Khi có mô tả Wikipedia hoặc Wikidata khớp tên thật, chuyển thông tin đã lọc sang Qwen3 phân loại và thêm vào kết quả nguồn. Chỉ sửa Rust Lab, giữ nguyên player, EPG import, smart ONNX, PiP, CC/TTS, chế độ độc quyền v23.8.140, Stable và Latest.
+- Kiểm thử Node mô phỏng Wikimedia thật, so khớp danh tính, từ chối trang không phải kênh, quota/opt-out, click UI và tải bộ nhớ; Chromium kiểm tra 6 kiểu sắp xếp. Release vẫn là prerelease và tag bất biến.
 
-Rust/Tauri Desktop promoted to equal primary product status alongside Electron Desktop; Rust Preview and Electron Stable remain separate release channels. Documentation only. [Desktop editions](docs/DESKTOP_EDITIONS.md).
+## Rust Lab v23.8.140 — Thu gọn từng nhóm AI và kết nối Qwen3 với nghiên cứu Internet (PRERELEASE)
 
+- Ba nút Tiêu chuẩn/Smart/Intelligence nay là accordion độc quyền: chọn chế độ nào thì chỉ mở nhóm mô hình đó. Giữ đủ năm lựa chọn Smart và danh mục Qwen3/Hy-MT2 có thật.
+- Khi chọn Qwen3 trong bộ chọn native, WatchFlow chuyển sang Intelligence và bắt đầu tra cứu tên kênh công khai (trừ khi đã tắt Internet trong Tùy chọn nâng cao). Không coi chọn mô hình là đã có Internet hoặc đã cài trọng số.
+- Thực hiện tra cứu tên/mô tả kênh trên Wikidata theo từng đợt 6 truy vấn, giữ giới hạn 72 truy vấn/ngày và tiếp tục trong nền nếu còn hạn mức. Cache tối đa 900 mục thay vì 80 để phù hợp playlist 560 kênh; phân biệt kết quả tra thành công, chưa tra và lỗi CORS/mạng, báo số lượng/lỗi ngay trong Intelligence.
+- Khi có mô tả Wikidata xác minh đúng tên kênh và nhận diện đúng loại kênh truyền hình, chuyển thông tin đã lọc cho Qwen3 cục bộ phân loại; dữ liệu mới làm cập nhật cache AI đúng kênh đó, không gọi lại Qwen3 vì thay đổi EPG thông thường. Qwen3 xử lý nhiều nhất 24 kênh mỗi đợt và tự tiếp tục.
+- Không tra hoặc nhập URL phát; không gửi M3U hay thông tin xác thực lên Internet. Giữ CSP WASM v23.8.135, player/PiP/TTS/CC và toàn bộ kết quả phân loại đã có.
+- Thêm test Node về bằng chứng Internet, quota, sai tên, opt-out và kết quả Qwen3; test Chromium chuyển qua kiểm tra độc quyền từng mode. Chỉ phát hành prerelease mới, không sửa Stable/Latest/main.
 
-- Đồng bộ bộ lọc ◷ Vừa xem lên main từ Electron `12351a640550`, Rust `87dfb16f1211` và Web `81421ff4a289`.
-- Electron/Rust ghi sau khi xác nhận giải mã thành công; Web ghi khi chuyển kênh. Lịch sử được giới hạn, loại trùng, lưu cùng trạng thái kênh.
-- Không thay thế hoặc ghi đè tag v4.23.70, và không nhận bản cài cũ là bản có tính năng mới.
+## Rust Lab v23.8.139 — Sửa nút “Kiểm tra phân loại” không hiện báo cáo với playlist lớn (PRERELEASE)
 
-## v4.23.70 — 18/11/2026 — Bản phát hành mới có cảnh báo bản quyền trong file cài đặt Electron
+- Sửa UX báo cáo bị khuất/không thấy bên dưới phần quản lý hàng loạt mô hình: mở một dialog lớn ở top layer ngay khi bấm, có nút Đóng và Esc, nền tối để phân biệt báo cáo với trang.
+- Đọc trực tiếp toàn bộ playlist hiện có (560+ kênh), hiển thị tối đa 50 dòng đầu và tổng số kênh ngay lập tức từ cache đang có TRƯỚC khi bắt đầu quét EPG và tra cứu Wikidata; bảng tiếp tục cập nhật khi dữ liệu nguồn đổi.
+- Giữ 5 cột nguồn bằng chứng: kênh, tên/nhóm, EPG, Internet và kết quả cuối; tìm kiếm, sắp xếp, phân trang, không sửa playlist. Internet tuân thủ quota và không gán nhãn giả cho kênh chưa kiểm tra.
+- Sửa thiếu sót kiểm thử v23.8.138: bổ sung browser test thật giả lập 560 kênh có EPG, kiểm tra dialog nhìn thấy trên viewport, có 50 dòng, lọc được kênh 0560. Chụp ảnh UI báo cáo có kênh tại CI (dữ liệu fixture ghi rõ).
+- Không đổi nhánh main/Electron, không cập nhật Stable/Latest; tạo prerelease và tag bất biến theo quy tắc.
 
-- **Electron 4.23.70 (Mac ARM64/Intel, Windows Setup/Portable):** build lại installer từ source chứa cảnh báo quyền sử dụng trước file/link M3U, xác nhận hai điều khoản trước Smart Discovery và xác nhận lại khi nhập kênh. Phiên bản gói v4.23.69 trước đó dùng binary Electron cũ v4.23.68, chỉ có cảnh báo trong source/README.
-- **Trách nhiệm nội dung và dữ liệu:** cảnh báo nêu rõ phần mềm là dự án cá nhân không cung cấp kênh, tài khoản hay giấy phép; người dùng tự chịu trách nhiệm về nguồn, nội dung nhập/xem, bản ghi hình và dữ liệu. Miễn trừ trách nhiệm tác giả trong phạm vi pháp luật cho phép.
-- **Rust Lab v23.8.30 (Beta):** tiếp tục dùng bộ cài đã có hai xác nhận Smart Discovery, nhập M3U và rút lại đồng ý. Không ghi đè tag.
-- **Web Online:** snapshot mới nhất có quyền sử dụng nguồn và cảnh báo Smart Discovery.
-- **Đóng gói:** cả 4 installer Electron được build mới, không sao chép từ v4.23.68; ZIP Web, ZIP Full Source, README, bản quyền, Release Notes, hướng dẫn, SHA256SUMS và checksum Rust được phát hành cùng nhau.
-- **Tính toàn vẹn:** GitHub Actions kiểm tra test, nguồn trong ASAR, checksum, kiến trúc Mac, file Windows và danh sách asset trước khi đánh dấu Latest. Giữ Release cũ để kiểm tra lịch sử.
+## Rust Lab v23.8.138 — Nút kiểm tra kết quả phân loại kênh, EPG và Internet (PRERELEASE)
 
-Xem [Release Notes v4.23.70](RELEASE_NOTES_V4_23_70.md) · [Thông báo bản quyền](COPYRIGHT_NOTICE_V4_23_70.md).
+- Thêm nút “✓ Kiểm tra phân loại” ngay cạnh Quét lại trong WatchFlow. Bấm nút sẽ đọc danh sách kênh thật đang tải và EPG thực tế, hiển thị bảng kết quả với 5 cột: kênh, tên/nhóm, EPG, Internet/Wikidata và kết quả phân loại cuối.
+- Tự đối chiếu bằng chứng từ EPG, danh sách kênh và tra cứu Internet thực (tối đa 6 truy vấn công khai/lượt theo hạn mức hiện hành, sử dụng cache 48 giờ); ghi rõ chưa tra cứu, không khớp hoặc Internet tắt, không dựng thông tin giả và không đụng tới URL phát.
+- Hỗ trợ sắp xếp theo chủ đề, số nguồn có bằng chứng, tên kênh hoặc kênh đang phát; tìm kiếm và xem thêm 50 kênh/lượt; tóm tắt số kênh có EPG và số đối chiếu Internet.
+- Trình bày responsive Light/Dark/AMOLED, không đụng tới phát video, mô hình AI, PiP hay playlist. Bổ sung kiểm thử Node và Chromium thật, ảnh chụp artifact.
+- Chỉ sửa nhánh experiment/rust-tauri-v2, tag bất biến, mọi phát hành đều prerelease và không cập nhật Stable/Latest.
 
----
+## Rust Lab v23.8.137 — Đồng bộ kiểm thử danh mục AI, ảnh 3 nhóm riêng (PRERELEASE)
 
-## Gói tổng hợp v4.23.69 — 18/11/2026
+- Sửa 2 kiểm thử Windows còn bắt buộc nhãn Intelligence cũ sau khi hiển thị đầy đủ Standard/Smart/Intelligence v23.8.136. Giữ kiểm tra đúng nhãn mới và khả năng tái sử dụng Qwen3; không thay đường xử lý AI thật hoặc nguồn phát.
+- Bộ kiểm thử Chromium chụp thêm 3 ảnh thật riêng cho Standard, cả 5 mô hình Smart và Intelligence để so sánh dễ dàng; toàn bộ cùng xuất trong artifact.
+- Không ghi đè tag bất biến, không chỉnh main/Electron hay Stable/Latest, giữ CSP sửa WebAssembly và prerelease-only.
 
-- Tập hợp ba nhánh đã kiểm thử trên `main`: Electron Desktop **v4.23.68** (`6ea66b51bd99`), Rust Lab Beta **v23.8.30** (`bfd03e86c643`), và Web Online (`713509deab7b`).
-- Giữ nguyên bộ cài Electron v4.23.68; đưa Rust Lab v23.8.30 Windows/Mac và mã Web mới vào release chung với checksum và full-source ZIP.
-- Đồng bộ cảnh báo bản quyền M3U / quyền sử dụng Smart Discovery ở ba bản theo hành vi từng nền tảng; riêng Rust Lab bao gồm bảo vệ DNS/redirect SSRF.
-- Không thay các tag/release cũ, không đổi nhánh Electron, Rust hoặc Web. `v4.23.69` là phiên bản gói tổng hợp, không thay phiên bản ứng dụng Electron.
+## Rust Lab v23.8.136 — Không ẩn các lựa chọn AI theo chế độ (PRERELEASE)
 
-## v4.23.68 — 18/11/2026: Electron Stable / Rust Beta / Web Online
+- Sửa nguyên nhân gốc: Standard tự ẩn 5 mô hình Smart và kho Intelligence khiến người dùng thấy chỉ 2 lựa chọn. Bây giờ hiển thị đủ ba nhóm mô hình cùng lúc trong Mô hình AI & dung lượng, viền nhấn nhóm đang sử dụng.
+- Smart có 5 mô hình hiển thị sẵn với ưu điểm, tình trạng tải và lựa chọn trong dropdown; chỉ 2 ONNX có thể tải, 3 mẫu chưa đủ dữ liệu được ghi rõ. Intelligence giữ bộ quản lý native Qwen3/Hy-MT2, Standard Naive Bayes không cần tải. Không phát hành bản chưa có trọng số giả.
+- Thêm kiểm thử Node và Chromium chụp thật 3 nhóm mô hình cùng lúc; không ảnh hưởng CSP ONNX v23.8.135, playlist, trình phát, TTS, PiP hay Stable/Latest.
 
-- **Electron:** Lưu và tự khôi phục ba công tắc Live Caption/Translate/TTS; CC dài tự xuống dòng, màu/cỡ chữ/vị trí/viền/nền; hiển thị CC trong fullscreen và PiP ghép hình khi nguồn cho phép; giảm trễ và đồng bộ phụ đề/TTS với video.
-- **Phát lại:** nút Tạm dừng giữ hình, ngừng tải HLS.js/DASH phù hợp; nút Dừng ngắt luồng và giải phóng PiP; ngăn các lỗi/sự kiện tải muộn tự phát lại; mở lại đúng kênh sau Stop.
-- **Giao diện:** sửa ảnh Snapshot/logo/monogram ở TV/Yêu thích/Cinema/Broadcast/Bento; sửa nền Bento và AMOLED; bỏ banner chào mừng; Công cụ nhanh luôn mở; panel Kênh hiện tại ẩn/hiện, tự lưu và mở rộng video.
-- **Rust Lab v23.8.26 (Beta):** CSS responsive theo chiều rộng player; nút phát/âm lượng/Cast/PiP/EPG/TTS không đè lên nhau ở màn hình hẹp; giữ ba hộp chọn 1–32 và trạng thái đã lưu.
-- **Web Online:** giữ đúng website đã triển khai và Cloud Sync tùy cấu hình; đóng gói source/static build đúng nhánh web/online.
-- **Release:** bộ cài Electron mới được build từ nguồn 4.23.68 trên main; file Rust Lab 23.8.26 đã công bố được xác minh SHA-256 trước khi đưa vào Release tổng hợp; kèm Web ZIP, Full Source, hướng dẫn và SHA-256; bảo tồn tất cả tag và release cũ.
+## Rust Lab v23.8.135 — Sửa tận gốc ONNX Smart WebAssembly bị CSP chặn (PRERELEASE)
 
-Nguồn Electron: c8a18e83f242246c7f93d4445765ee1f040b8f10. Rust: 04b0fd2e6110e3165bef62fb9b7155651f9dd4c9. Web: 787c73a00b1be51fd5970a204d50d8bc9fcfad91.
+- Nguyên nhân gốc: thẻ `Content-Security-Policy` trong renderer/index.html có script-src nhưng thiếu `'wasm-unsafe-eval'`, khiến WebView từ chối WebAssembly.compile trước khi khởi tạo ONNX, báo no available backend / Refused to create a WebAssembly object.
+- Bổ sung đúng `script-src 'wasm-unsafe-eval'` (không thêm `'unsafe-eval'` và không tắt CSP), giữ nguyên chính sách Tauri csp:null vì HTML meta vẫn có hiệu lực.
+- ONNX Smart kiểm tra WebAssembly trước khi tải mô hình, hiện thông báo tiếng Việt chính xác nếu WebView còn chặn.
+- Bổ sung test Node + kiểm thử Chromium thật: WebAssembly.compile thành công trên trang CSP thật, biên dịch chính file WASM ONNX đã đóng gói, JS eval vẫn bị chặn.
+- Chỉ nhánh Rust Lab, prerelease bất biến, giữ Standard/Smart/Intelligence, trình phát, EPG, PiP, TTS, Stable và Latest.
 
-Xem [Release notes chi tiết](RELEASE_NOTES_V4_23_68.md).
+## Rust Lab v23.8.134 — Chọn AI trực tiếp, không cần mở cài đặt (PRERELEASE)
 
----
+Đưa ba nút Tiêu chuẩn / Smart / Intelligence và mô tả ra phần đầu WatchFlow; khi chọn Smart/Intelligence tự kiểm tra, tải nếu cần và chạy. Các cấu hình mô hình, tải/xóa thủ công được giữ trong phần Nâng cao cho người có kinh nghiệm. Giữ nguyên trình phát và các kiểm thử hồi quy.
 
-## v4.23.39 — 2026-11-16 — Full-width adaptive video frame
+## Rust Lab v23.8.133 — Sửa bốn bài test lỗi nhãn Smart cũ (PRERELEASE)
 
-- **Fix:** Bỏ giới hạn chiều rộng `min(100%, calc(clamp(...) * aspect-ratio))` gây dư khoảng đen hai bên; khung trình phát nay sử dụng **100% bề ngang** vùng nội dung và chỉ chừa viền.
-- Giữ `aspect-ratio` dựa trên metadata video với giá trị khởi tạo 16:9; tự đổi tỷ lệ khi phát các nguồn 4:3, 16:9, siêu rộng hoặc dọc.
-- Duy trì `object-fit: contain` để tránh méo/cắt video và giữ các điều khiển phát ở hai hàng bên dưới hình.
-- Kế thừa v4.23.38: cơ chế nhận biết tỷ lệ nguồn; sửa xung đột CSS áp giới hạn chiều rộng không cần thiết.
-- Giữ sidebar thu gọn, nút mở danh sách kênh nhỏ, EPG, link dự phòng, âm lượng, Cast/AirPlay, PiP, Timeshift, FFmpeg và các chức năng desktop.
-- Phát hành **một ZIP mã nguồn xác minh SHA-256**; GitHub Actions chạy kiểm thử mã nguồn và kiểm tra lệnh build Bash.
+Cập nhật bốn kiểm thử hồi quy từ chữ “tự chọn mô hình” sang “Smart · tự chuẩn bị”, phù hợp giao diện một lần chọn chế độ là ứng dụng tự tải AI. Giữ nguyên mô hình, logic cài đặt, playlist, trình phát và chính sách prerelease bất biến. Khắc phục lỗi build Windows của v23.8.132 do test cũ.
 
-## v4.23.38 — 2026-11-16 — Source-native aspect ratio
+## Rust Lab v23.8.132 — Chọn Smart/Intelligence là ứng dụng tự chuẩn bị AI (PRERELEASE)
 
-- Mặc định khung video 16:9 khi chưa có metadata nguồn; cập nhật theo `videoWidth/videoHeight` và sự kiện thay đổi kích thước video khi phát.
-- Không chuyển các nút điều khiển vào vùng hình; giữ video và thanh điều khiển ở vùng riêng.
-- Phát hiện và khắc phục giới hạn chiều rộng ở bản v4.23.39.
+- Smart: tự dùng lại mô hình ONNX đa ngôn ngữ đã tải hoặc tự tải một lần (~118 MB) khi người dùng chọn chế độ; tiến độ/lỗi hiển thị ngay tại WatchFlow, không cần tìm tệp trọng số. Khi hoàn tất tự kích hoạt phân loại kênh và EPG. Không gọi bộ fastText 18 MB chưa được kiểm chứng là đã cài.
+- Intelligence: tự dùng Qwen3 MLX có sẵn hoặc tự cài Qwen3 nhỏ nhất (~360 MB) khi người dùng chọn Intelligence trên Mac Apple Silicon; kiểm tra sẵn sàng rồi tự chạy phân loại kênh mới. Windows và khi lỗi vẫn có Standard.
+- Đồng bộ package-lock lỗi phiên bản v23.8.130 với mã v23.8.132. Không chỉnh nhánh khác, bảo vệ Stable/Latest, chỉ prerelease.
 
-## v4.23.36 — 2026-11-16
-- Settings: 3 accessible dropdowns for concurrency and replay duration.
-- macOS updater: verified DMG handoff with application shutdown; no exit on failure.
-- Windows updater unchanged.
+## Rust Lab v23.8.110 — Cập nhật kiểm thử hồi quy cho kiến trúc AI đã chốt (PRERELEASE)
 
-## v4.23.36 — Two-row player toolbar & EPG layout (16/11/2026)
+Test cũ không còn ép Bayes chạy dưới Smart hoặc mô tả sai về mô hình Intelligence. Giữ Standard = Naive Bayes, Smart = fastText đã huấn luyện 18 MB (chưa có trọng số), Intelligence = dùng chung mô hình đang cài hoặc tải mới. Các tính năng phát và AI khác không thay đổi.
 
-- Thay bố cục điều khiển theo mẫu đã duyệt: hàng trên gồm tên kênh, 4 nút phát/chuyển kênh, Cast/AirPlay, PiP và fullscreen.
-- Hàng dưới gồm EPG hiện tại/tiếp theo (đọc dữ liệu EPG thực tế), điều chỉnh Khung hình, chọn URL phát chính/dự phòng và nút yêu thích.
-- Chuyển âm lượng, chụp ảnh, FFmpeg dự phòng vào phần công cụ phát có thể mở rộng, không mất chức năng.
-- Giữ nguyên điều khiển fullscreen độc lập, không đặt nút trên hình video.
-- Kế thừa các sửa lỗi UI v4.23.34: sidebar/icon thu gọn căn giữa, nút kênh ngang hàng ☰, phát video mở rộng khi ẩn danh sách kênh.
-- Đồng bộ phiên bản trong script build Mac/Windows và GitHub, thêm kiểm thử bố cục mới.
+## Rust Lab v23.8.109 — Tách đúng 3 tầng WatchFlow AI (PRE-RELEASE)
 
-## v4.23.34 (2026-11-16) — Compact TV layout after collapsing channel list
-- Eliminate the unnecessary 54px collapsed-list gutter, use a subtle 20px edge tab, and reclaim video width.
-- Preserve the existing, independently collapsible icon sidebar and manual backup-stream selector.
-- Correct collapsed state layout across standard, Bento, Cinema, Glass and Broadcast presets; keep video and playback controls separate.
+Standard dùng Naive Bayes tích hợp, đọc EPG hiện có. Smart là mô hình fastText huấn luyện trước với mục tiêu ≈18 MB nhưng chưa có file trọng số được xác minh; hiển thị rõ chưa kích hoạt, không gọi bộ Bayes là fastText. Intelligence có bộ chọn mô hình cục bộ từ Rust Lab: tự tìm mô hình MLX đã tải, không tải trùng; chỉ cài mới khi người dùng bấm Tải. Giao diện phân biệt giữa mô hình có sẵn và backend LLM WatchFlow chưa được nối. Test hồi quy + giữ prerelease, không đụng main/Latest.
 
-### Sửa lỗi build v4.23.32 (2026-11-16)
-- Sửa bốn unit tests còn khóa cứng version 4.23.31 khiến BUILD_MAC.command dừng tại `npm test`.
-- Sửa Windows build checker và tên Setup/Portable dùng biến `expectedVersion`, tránh gọi tên EXE 4.23.31.
-- Đồng bộ nhãn build Mac theo `package.json`; giới hạn đồng thời của các bài test localhost để giảm sai số timeout khi máy bận.
-- Test: 243/245 đạt, 0 lỗi, 2 bỏ qua (Node.js 22.16.0, Linux). Chưa xác minh DMG/EXE thực tế.
+## Rust Lab v23.8.108 — Sửa đúng mô hình Smart 18 MB và Intelligence dùng chung mô hình
 
-## v4.23.32 (2026-11-16) — Thu gọn danh sách kênh độc lập, đồng bộ phát hành Desktop
+Đính chính giao diện: Smart ~18 MB là mô hình huấn luyện đã chốt nhưng chưa có trọng số để triển khai; Bayes dưới 1 MB chỉ là dự phòng. Intelligence ưu tiên dùng Qwen3/Hy-MT2 đã tải hoặc tải thêm qua quản lý AI, chưa gọi LLM từ WatchFlow. Không đưa prerelease thành Stable/Latest. [Ghi chú](RELEASE_NOTES_RUST_LAB_V23_8_108.md).
 
-- Bổ sung nút thu gọn ở đầu Danh sách kênh và nút ☰ để mở lại khi ẩn; lưu trạng thái ẩn/hiện độc lập với sidebar điều hướng.
-- Khi panel kênh thu gọn, vùng xem nhường thêm chiều ngang cho video; điều chỉnh bố cục các theme qua `channel-panel-toggle-v42331.css`.
-- Đồng bộ version `4.23.32` trên giao diện, package.json và script build Mac/Windows; sửa Windows build từng kiểm tra sai v4.23.28.
-- Kế thừa Shift-select, kéo thả kênh/thư mục, chọn link phát chính/dự phòng thủ công và sửa lỗi điều khiển đè lên video từ các phiên bản 4.23.26–4.23.30.
-- Ghi chú chi tiết: `GITHUB_RELEASE_V4_23_32.md`. Không thay đổi iOS/Android, không tự đẩy GitHub hoặc tạo tag/release.
+## Rust Lab v23.8.107 — Tăng độ tin cậy phân loại Internet, sửa CI (PRERELEASE)
 
-## v4.23.30 (2026-11-16) — Video controls separated from video in all presets
+- Sửa test và phân loại thực tế: mô tả thể thao/tin tức/phim/giải trí/thiếu nhi/khoa học rõ ràng từ Wikidata không bị bỏ sót khi điểm Naive Bayes thấp. Chỉ dùng khi đúng tên kênh, EPG chính xác vẫn ưu tiên cao nhất.
+- Tự chạy phân loại EPG của tất cả kênh ở nền ngay khi khởi động thay vì đợi người dùng mở WatchFlow; cập nhật sau khi tra cứu Internet.
+- Giữ giới hạn truy vấn, cài đặt quyền riêng tư và chỉ phát hành prerelease; không thay các nhánh khác.
 
-- Fixed duplicate video playback controls and overlaid video in Cinema, Glass and Broadcast. Regular controls now sit below the picture, not inside `playerBox`.
-- Fullscreen UI: one toolbar in a dedicated dark bottom strip; hides after inactivity. When visible, it reduces the video height rather than hiding the picture.
-- Sidebar ☰ placed directly next to the logo in Cinema/Glass/Swiss horizontal navigation; other styles keep the sidebar-top button.
-- Corrected Broadcast grid track that could shrink active video; responsive rules preserve a dedicated control row at narrow widths.
-- Keep manual stream choice and all existing player and channel operations.
-- Static smoke tests: 110 combinations (11 themes × 5 widths × two sidebar states), plus fullscreen geometry; 239/241 tests passed, 2 skipped. Actual packaged macOS/Windows playback still needs machine confirmation.
+## Rust Lab v23.8.106 — AI tự động tìm hiểu và phân loại kênh trên Internet (PRERELEASE)
 
-## v4.23.29 — Sidebar gọn và chọn link phát thủ công (Windows/macOS)
+- WatchFlow chủ động quét EPG và tên kênh đang có, tra cứu công khai Wikidata khi mở ứng dụng, định kỳ trong khi chạy, và tự tìm gợi ý kênh theo chủ đề quan tâm — không cần người dùng nhập từ khóa.
+- Đọc mô tả kênh và dùng bộ phân loại cục bộ để gán chủ đề có dẫn nguồn; chỉ ghi đè nhóm không chắc chắn, ưu tiên EPG gốc.
+- Giới hạn 6 truy vấn/lượt, 24 truy vấn/ngày, cache 48h; tắt tự động bất kỳ lúc nào; không gửi URL M3U, không tự nhập luồng, không tạo kênh phát ảo.
+- Sửa lỗi Node test cũ do truy cập root null, thêm kiểm thử hồi quy. Giữ prerelease-only, không thay main/Latest.
 
-- Nút ☰ đặt trong sidebar: mở rộng hiển thị tên, thu gọn giữ dải icon và tooltip; lưu trạng thái qua khởi động.
-- Thêm dropdown **Link phát** ngay bên cạnh tên kênh đang xem, trước nút yêu thích. Hiển thị link chính, link dự phòng đã lưu và link kênh trùng tên từ nguồn M3U khác.
-- Chọn một link sẽ phát ngay luồng Live đó, ưu tiên link được chọn trước Auto Failover mà không thay đổi URL gốc.
-- Khi Auto Failover chuyển sang URL khác, lựa chọn đang phát được cập nhật theo luồng hiện tại.
-- Giữ nguyên chế độ chọn Shift, sắp xếp và di chuyển kênh, player, theme.
+## Rust Lab v23.8.105 — WatchFlow học máy thực + hiển thị dung lượng (PRERELEASE)
 
-## v4.23.28 — Chọn nhiều kênh bằng Shift, không hiện checkbox
+Học máy Naive Bayes thực, đọc EPG đa kênh, học sở thích từ quá trình xem thật khi bật Smart/Intelligence, xếp hạng theo thời điểm và tra cứu danh mục kênh Wikidata bằng một lần nhấn. Dung lượng dưới ba nút; AI Qwen3 cỡ ~1,4 GB chỉ là tùy chọn chưa kết nối WatchFlow. Chính sách mọi bản Rust Lab/EXE phải luôn là prerelease, không thay Latest.
 
-- Bỏ các ô checkbox cạnh kênh và nút “Chọn đang hiện” để giao diện gọn hơn.
-- Giữ Shift và click dòng kênh để đánh dấu nhiều kênh/cả dải; Shift-click kênh đã chọn để bỏ riêng; Ctrl/⌘-click chọn kênh rời.
-- Click bình thường vẫn phát kênh; kéo thả nhóm chọn và nút “Chuyển” vẫn dùng được.
-- Giữ vùng đếm lựa chọn và vị trí chuyển; bổ sung tiêu điểm cho thao tác bàn phím.
+# Rust Lab v23.8.104 — WatchFlow Smart và Intelligence screenshots
 
-## 4.23.27 — Chọn nhiều kênh, đặt vị trí hàng loạt và lưu an toàn
-- Giữ toàn bộ sắp xếp thư mục/kênh bằng kéo thả, chuyển một hoặc nhiều kênh giữa các thư mục từ v4.23.26.
-- Nút **☑ Chọn đang hiện** luôn hiển thị, ngay cả khi chưa tích chọn kênh nào.
-- Giữ **Shift + click** trên checkbox để chọn hoặc bỏ chọn một dải kênh đang hiện.
-- Chuyển nhiều kênh tới thư mục đích với **vị trí bắt đầu tùy chọn**: để trống = cuối; nhập 1 = đầu; nhập N = vị trí thứ N. Giữ thứ tự tương đối của các kênh đã chọn.
-- Khi không lưu được vào bộ nhớ ứng dụng, hoàn tác việc chuyển kênh/đổi vị trí thư mục; không thông báo thành công sai.
-- Chỉ điều chỉnh giao diện quản lý kênh và lớp sắp xếp; không thay đổi HLS/DASH/FFmpeg, DVR, Timeshift, iOS/Android hoặc GitHub.
+Chụp thêm 8 ảnh giao diện thực tế trong Chromium: bốn tab ở chế độ Smart (AI nhẹ) và bốn tab ở chế độ Intelligence (AI nâng cao). Xác minh cả mode selector và các tab chuyển được. Chưa chạy mô hình học máy thực tế. Xem [release notes](RELEASE_NOTES_RUST_LAB_V23_8_104.md).
 
-## 4.23.26 — Persistent Folder & Channel Reordering / Batch Move
-- Cho phép đổi thứ tự **thư mục** bằng kéo thả và nút ↑/↓ tại trang Quản lý thư mục.
-- Cho phép đổi thứ tự **kênh trong cùng thư mục** bằng kéo thả lên/trước/sau kênh khác hoặc nhập vị trí số (1 = đầu).
-- Cho phép kéo kênh giữa các thư mục; chọn nhiều kênh bằng checkbox, kéo cả nhóm hoặc dùng thanh công cụ chuyển hàng loạt.
-- Lưu thứ tự trong dữ liệu cục bộ `channelOrder` và `groupOrder`, giữ sau mở lại/refresh M3U nếu kênh còn đối chiếu được; không đổi stream URLs.
-- Đồng bộ thứ tự với **Kênh trước / Kênh sau** và **Xuất M3U**; xuất theo thư mục người dùng đã sắp xếp, kể cả kênh cần kiểm tra lại.
-- Cập nhật test cho sắp xếp theo thư mục, chuyển nhiều kênh, rollback dữ liệu cũ, source refresh và markup giao diện.
-- Giữ nguyên bộ phát nhanh HLS/DASH, Snapshot, Timeshift/DVR, FFmpeg và Color Wheel từ 4.23.25. Không có thay đổi iOS/Android; chưa tự đẩy GitHub.
+# Rust Lab v23.8.103 — WatchFlow AI chụp giao diện thật
 
-## 4.23.25 — Kiểm thử FIX iptv.m3u / Fast Player Regression
-- Đọc trực tiếp playlist người dùng: 554 kênh; 399 HLS, 53 DASH, 19 FLV và 83 URL không có đuôi nhận diện. Không đóng gói playlist có thể chứa link riêng/token.
-- Đưa đường proxy HTTP về Node-first theo kiến trúc phát nhanh trước đây; Chromium `net.fetch()` chỉ dự phòng nếu Node bị lỗi kết nối, không dùng để vượt HTTP 401/403.
-- Khôi phục native HLS trên nền tảng có thể giải mã (Mac nếu hỗ trợ), sau đó mới thử HLS.js cùng URL; không tự bỏ đường phát tại mốc 13 giây rồi khởi động FFmpeg chậm.
-- FFmpeg chỉ tự dùng khi loại luồng không hỗ trợ (ví dụ FLV/MPEG-TS trực tiếp) hoặc lỗi codec/giải mã phù hợp; các trường hợp HTTP 401/403 và timeout không tự quay vòng FFmpeg. Nút FFmpeg thủ công vẫn còn.
-- Giữ thông tin trình phát đã giải mã khi refresh playlist với URL không đổi; phân tích luồng MPEG-TS trực tiếp trên endpoint URL không có đuôi.
-- Test HLS A→B→A trên proxy cục bộ bằng TS thật do FFmpeg tạo; đầy đủ unit/integration. Xem BAO_CAO_FIX_PLAYLIST_V42325.md để biết phạm vi và giới hạn kiểm thử nguồn bên ngoài.
+Bổ sung kiểm thử click nút WatchFlow và chụp từng tab từ Chromium renderer (không phải native Tauri). Chưa thay đổi tính năng AI/phát video. Xem [release notes](RELEASE_NOTES_RUST_LAB_V23_8_103.md).
 
-## 4.23.24 — Fast Revisit / Remember verified playback route
-- Remember the exact URL AND playback transport (Chromium relay or FFmpeg) only after decoded video has actually played.
-- Start with that successful route on revisits when the stream URL remains in the current playlist and the proof is less than 30 minutes old. No extra HTTP probe for a recent known HLS/DASH opaque URL.
-- One retry per transport per candidate; cached FFmpeg failure falls back to Chromium, and vice versa, without an endless retry loop.
-- Preserve recent proof on M3U refresh only when channel's primary URL is unchanged. Never trust snapshot or link-check status as playback proof.
-- Show measured first-frame duration and chosen transport in footer; no signed URLs/tokens logged.
-- Retain all desktop functionality (HLS, DASH, snapshots, Timeshift, DVR, color wheel, sidebar). No changes to mobile or Git.
-- Tests: tests/remembered_playback_v42324.test.cjs. Mac/Windows actual stream startup needs user-device confirmation.
+## Rust Lab v23.8.102 — WatchFlow AI UI demo
 
-## 4.23.23 — Faster first frame on Windows/macOS
+Thêm nút AI Phân tích kênh & Đề xuất bên cạnh các công cụ phát, với bảng demo tương tác chế độ Tiêu chuẩn, Smart, Intelligence; phân loại tên/EPG hiện có, đề xuất theo lịch sử và tìm kiếm chủ đề. Smart/Intelligence chưa có mô hình thực và Internet chỉ mở kết quả tìm kiếm khi bấm nút. Xem [release notes](RELEASE_NOTES_RUST_LAB_V23_8_102.md).
 
-- Known HLS `.m3u8`, DASH `.mpd`, MP4/WebM sources start without the 5-second HTTP media-type preflight. Only ambiguous URLs receive a bounded 2.2-second probe.
-- Desktop Electron now prefers bundled `hls.js` instead of guessing that native Chromium can play HLS from a `canPlayType()` answer.
-- Live HLS starts nearer the current edge (2-segment target); VOD, Timeshift and DVR buffering are unchanged.
-- Slow/unavailable primary-player attempts time out in 13 seconds (was 20); Timeshift retains its 30-second initialization.
-- FFmpeg compatibility transport uses 2-second segments and readrate 2 instead of `-re`; its preparation limit is 14 seconds instead of 26.
-- First decoded frame time is logged in seconds without stream URLs or access tokens. User-data and channel classifications unchanged.
-- FFmpeg fallback still requires a stream the user may access; this is not an access-control bypass. Connection speed is source-dependent; do not promise a fixed startup time.
+## Rust Lab v23.8.91 — Bộ icon Web, bảo toàn bản dịch và kiểm thử
 
-## 4.23.22
-- Phục hồi đường phát relay mặc định, loại bỏ auto native-direct có thể khiến mất hình trên Mac.
-- Bổ sung bộ phát FFmpeg HLS cục bộ riêng để fallback tự động nếu trình phát chính không có hình; nút ↻ FFmpeg dùng thủ công.
-- Tiến trình dự phòng và file tạm có ID phiên, TTL và kiểm tra quyền truy cập; không chia sẻ bộ nhớ Timeshift/DVR.
-- Test end-to-end tạo TS/HLS thực tế FFmpeg, mô phỏng proxy Chromium bị HTTP 403.
-- Không đảm bảo phát các nguồn bị DRM, cấp quyền truy cập hạn chế hoặc hết hạn.
+Giữ bộ icon SVG từ v23.8.90 nhưng trả lại chuỗi nhãn có sẵn để tránh phá kiểm tra 17 ngôn ngữ, cập nhật hai kiểm thử bố cục để chấp nhận chữ Chụp ảnh không chứa ký tự ▣. Bổ sung CSS che ký tự trang trí của nút DVR và giữ nguyên nhãn cho trình đọc màn hình. Bản phát hành v23.8.91 có tag riêng bất biến, không sửa v23.8.89 hoặc v23.8.90. [Release notes](RELEASE_NOTES_RUST_LAB_V23_8_91.md).
 
-## 4.23.21
+## Rust Lab v23.8.90 — Đồng bộ icon trình phát theo Web
 
-- Ngăn báo lỗi trùng `HLS fragLoadError HTTP 403` và cảnh báo `Đứng hình quá 12 giây` từ bộ đếm cũ.
-- Sửa vòng đời trình phát lỗi/Auto Failover và cảnh báo quyền truy cập đúng mã HTTP.
-- Một đường phát HLS native dự phòng có điều kiện, chỉ với trình duyệt thực sự hỗ trợ, không vượt quyền truy cập.
-- Giảm mở kết nối preview HLS không cần thiết, ưu tiên poster.
-- Thêm chẩn đoán riêng manifest/segment 403 qua Node/curl với kết quả ẩn URL có token.
-
-## v4.23.20 — Color Wheel thống nhất màu giao diện
-- Khôi phục bánh xe chọn màu HSV (vòng hue + khu vực độ đậm/sáng, kéo chuột/bàn phím).
-- Bỏ toàn bộ phần chọn màu riêng cho hộp Chế độ hiển thị; bốn chế độ vẫn hoạt động, màu hộp chọn theo accent chung.
-- Đồng bộ màu với UI presets, color picker, bản lưu settings; giữ sidebar toggle và ẩn topbar.
-- Bổ sung/điều chỉnh các kiểm thử thiết lập màu.
+Thay ký tự Unicode trong thanh điều khiển chính và toàn màn hình bằng bộ icon SVG mask từ `web/online`: phát/tạm dừng, kênh trước/sau, dừng, âm lượng, EPG, Cast, PiP, fullscreen, ghi hình, yêu thích và tùy chọn. Giữ nguyên video, event listeners, AI và cửa sổ CMD/PowerShell ẩn ngầm từ v23.8.89. Có regression test riêng. [Release notes](RELEASE_NOTES_RUST_LAB_V23_8_90.md).
 
 ## 4.23.17 — Cấu hình kiểm tra, Sidebar màu và tua lại tùy chỉnh
 - Nút Snapshot/kiểm tra chuyển thành lựa chọn thật, tự lưu và đồng bộ.

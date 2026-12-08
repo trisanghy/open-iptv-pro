@@ -4,6 +4,7 @@
  const $=s=>document.querySelector(s);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const today=(t)=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+ const notifyWatchFlow=()=>document.dispatchEvent(new Event('openiptv:watchflow-epg-changed'));
  const defaultSources=[
   {name:'Việt Nam • VNEPG · Gzip (mặc định)',url:'https://epg.io.vn/epg.xml.gz',enabled:true},
   {name:'Việt Nam • VNEPG · XML tiêu chuẩn',url:'https://epg.io.vn/epg.xml',enabled:false},
@@ -61,16 +62,6 @@
  if(typeof config.accentCustom!=='boolean')config.accentCustom=config.accent.toLowerCase()!=='#bc7cff';
  if(!['light','dark','amoled','auto'].includes(config.appearanceMode))config.appearanceMode='auto';
  if(!['sidebar','compact'].includes(config.uiNavLayout))config.uiNavLayout='sidebar';
- if(typeof config.sidebarVisible!=='boolean')config.sidebarVisible=true;
- if(typeof config.channelPanelVisible!=='boolean')config.channelPanelVisible=true;
- // One-time recovery from the 4.23.76 SVG/chooser layout regression.
- // Restore navigation + channel drawer once; subsequent user toggles persist.
- if(config.sidebarChooserLayoutRepairV1!==true){
-  config.sidebarVisible=true;
-  config.channelPanelVisible=true;
-  config.sidebarChooserLayoutRepairV1=true;
- }
-
  if(typeof config.repo!=='string')config.repo='';
  if(!config.manualMappings||typeof config.manualMappings!=='object')config.manualMappings={};
  if(!Number.isFinite(Number(config.offsetMinutes)))config.offsetMinutes=0;
@@ -78,42 +69,15 @@
  if(typeof config.autoRefreshEPGOnStartup!=='boolean')config.autoRefreshEPGOnStartup=true;
  config.epgStartupDefaultVersion='4.23.13';
  const saveConfig=()=>{try{localStorage.setItem('open-iptv-pro-settings-v1',JSON.stringify(config))}catch{}};
- const appearanceModes=['light','dark','amoled','auto'];
- const accentPresets=['#bc7cff','#f17fa2','#51a7ff','#58d4a4','#62c66b','#f4a056','#f4d35e','#ff4545'];
  const systemColorScheme=window.matchMedia?.('(prefers-color-scheme: dark)');
  function resolvedAppearance(){return config.appearanceMode==='auto'?(systemColorScheme?.matches?'dark':'light'):config.appearanceMode;}
- // The toggle is mounted inside #appSidebar; a compact icon rail remains visible.
- function updateSidebarEdge(){const btn=$('#sidebarToggleBtn');if(btn)btn.style.removeProperty('left');}
- function updateSidebarVisibility(persist=true){
-   document.documentElement.dataset.sidebarVisible=config.sidebarVisible?'true':'false';
-   const btn=$('#sidebarToggleBtn');
-   if(btn){btn.textContent='☰';btn.setAttribute('aria-expanded',String(config.sidebarVisible));btn.setAttribute('aria-pressed',String(config.sidebarVisible));btn.title=config.sidebarVisible?'Thu gọn sidebar':'Mở rộng sidebar';btn.setAttribute('aria-label',btn.title);}
-   if(persist)saveConfig();
- }
-
- function updateChannelPanelVisibility(persist=true){
-   document.documentElement.dataset.channelPanelVisible=config.channelPanelVisible?'true':'false';
-   const hideBtn=$('#channelPanelHideBtn'),showBtn=$('#channelPanelShowBtn');
-   if(hideBtn){
-     hideBtn.textContent='⟨';
-     hideBtn.setAttribute('aria-expanded',String(config.channelPanelVisible));
-     hideBtn.title='Thu gọn danh sách kênh';
-     hideBtn.setAttribute('aria-label',hideBtn.title);
-   }
-   if(showBtn){
-     showBtn.textContent=config.channelPanelVisible?'':'›';
-     showBtn.setAttribute('aria-expanded',String(config.channelPanelVisible));
-     showBtn.title=config.channelPanelVisible?'Ẩn nút mở danh sách kênh':'Mở danh sách kênh';
-     showBtn.setAttribute('aria-label',config.channelPanelVisible?'Danh sách kênh đang mở':'Mở danh sách kênh');
-   }
-   if(persist)saveConfig();
- }
  function updateAppearance(persist=true){
    const appearance=resolvedAppearance();
    document.documentElement.dataset.theme=appearance;
    document.documentElement.dataset.appearance=config.appearanceMode;
    document.querySelectorAll('input[name="appearanceMode"]').forEach(el=>{el.checked=el.value===config.appearanceMode;});
-   document.documentElement.dataset.navLayout='sidebar';
+   document.documentElement.dataset.navLayout=config.uiNavLayout;
+   document.querySelectorAll('input[name="uiNavLayout"]').forEach(el=>{el.checked=el.value===config.uiNavLayout;});
    const msg=$('#appearanceState');if(msg)msg.textContent=config.appearanceMode==='auto'?`Tự động theo hệ thống · Hiện tại: ${appearance==='light'?'Sáng':appearance==='amoled'?'AMOLED':'Tối'}`:`Đã chọn giao diện ${appearance==='light'?'Sáng':appearance==='amoled'?'AMOLED':'Tối'}`;
    if(persist)saveConfig();
  }
@@ -196,7 +160,7 @@
    if(updatedAt&&Date.parse(cached.updatedAt||'')<Date.parse(updatedAt))return;
    guide={...cached.guide,manualMappings:config.manualMappings,offsetMinutes:config.offsetMinutes};
    updatedAt=cached.updatedAt||'';
-   renderGuidePages();ctx.renderList();
+   renderGuidePages();ctx.renderList();notifyWatchFlow();
   }catch{} // Private browsing may block IndexedDB; retain local fallback.
  }
  function cacheGuide(){
@@ -217,66 +181,21 @@
   });
   return guideCacheQueue;
  }
- function rgbToHsv(r,g,b){r/=255;g/=255;b/=255;
-  const max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min;let h=0;
-  if(delta){if(max===r)h=(60*((g-b)/delta)+360)%360;
-   else if(max===g)h=60*((b-r)/delta+2);else h=60*((r-g)/delta+4);}
-  return {h,s:max?delta/max:0,v:max};
- }
- function hsvToHex(h,s,v){
-  h=((h%360)+360)%360;s=Math.min(1,Math.max(0,s));v=Math.min(1,Math.max(0,v));
-  const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
-  let a;if(h<60)a=[c,x,0];else if(h<120)a=[x,c,0];else if(h<180)a=[0,c,x];
-  else if(h<240)a=[0,x,c];else if(h<300)a=[x,0,c];else a=[c,0,x];
-  return '#'+a.map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('');
- }
- function colorHsv(color){return rgbToHsv(...[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)));}
- function drawWheel(color){
-  const wheel=$('#colorWheel'),hole=$('#wheelHole'),indicator=$('#wheelIndicator'),shade=$('#wheelShadeIndicator');
-  if(!wheel||!hole||!indicator||!shade)return;
-  const {h,s,v}=colorHsv(color),radius=wheel.clientWidth*.39,angle=(h-90)*Math.PI/180;
-  indicator.style.left=`calc(50% + ${Math.cos(angle)*radius}px)`;
-  indicator.style.top=`calc(50% + ${Math.sin(angle)*radius}px)`;
-  indicator.style.background=`hsl(${h} 100% 50%)`;
-  hole.style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h} 100% 50%))`;
-  shade.style.left=`${s*100}%`;shade.style.top=`${(1-v)*100}%`;
-  wheel.setAttribute('aria-label',`Bánh xe màu. Màu ${color.toUpperCase()}. Mũi tên trái/phải đổi sắc độ, lên/xuống đổi độ sáng.`);
- }
- function applyColor(color,persist=true,origin='custom'){
-  if(!/^#[0-9a-fA-F]{6}$/.test(color))return;
-  color=color.toLowerCase();config.accent=color;
-  config.accentCustom=origin!=='reset';
-  document.documentElement.dataset.customAccent=config.accentCustom?'true':'false';
-  document.documentElement.style.setProperty('--accent',color);
-  window.OpenIPTVUIStyle?.syncAccent?.(color,config.accentCustom);
-  const picker=$('#themePicker');if(picker)picker.value=color;
-  drawWheel(color);
-  const preview=$('#accentPreviewSample'),hex=$('#accentCurrentHex');
-  if(preview)preview.style.setProperty('--accent-preview',color);
-  if(hex)hex.textContent=color.toUpperCase();
-  document.querySelectorAll('.color-presets button').forEach(button=>{
-   const selected=button.dataset.color.toLowerCase()===color;
-   button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
-  });
-  const state=$('#accentChoiceState');if(state)state.textContent='Màu đã chọn: '+color.toUpperCase();
-  document.documentElement.style.setProperty('--icon-filter',`drop-shadow(0 10px 18px ${color}55)`);
-  if(persist)saveConfig();
- }
- function wheelPick(e,zone,persist=false){
-  const wheel=$('#colorWheel'),bounds=wheel.getBoundingClientRect();
-  if(!bounds.width||!bounds.height)return;
-  const dx=e.clientX-(bounds.left+bounds.width/2),dy=e.clientY-(bounds.top+bounds.height/2);
-  const {h,s,v}=colorHsv(config.accent);
-  if(zone==='hue'){
-   const hue=(Math.atan2(dy,dx)*180/Math.PI+450)%360;
-   applyColor(hsvToHex(hue,Math.max(s,.65),Math.max(v,.7)),persist,'wheel');
-  }else{
-   const b=$('#wheelHole').getBoundingClientRect();
-   const clamp=x=>Math.min(1,Math.max(0,x));
-   const saturation=clamp((e.clientX-b.left)/Math.max(1,b.width));
-   const value=1-clamp((e.clientY-b.top)/Math.max(1,b.height));
-   applyColor(hsvToHex(h,saturation,value),persist,'wheel');
-  }
+ function applyColor(color,persist=true,fromUser=true){if(!/^#[0-9a-fA-F]{6}$/.test(color))return;config.accent=color;
+   if(fromUser)config.accentCustom=true;document.documentElement.dataset.customAccent=config.accentCustom?'true':'false';
+   document.documentElement.style.setProperty('--accent',color);
+   window.OpenIPTVUIStyle?.syncAccent?.(color,config.accentCustom);
+   $('#themePicker').value=color;
+   document.querySelectorAll('#accentSidebar .accent-choice').forEach(button=>{
+    const selected=button.dataset.color.toLowerCase()===color.toLowerCase();
+    button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+   });
+   const preview=$('#accentPreviewSample'),hex=$('#accentCurrentHex');
+   if(preview)preview.style.setProperty('--accent-preview',color);
+   if(hex)hex.textContent=color.toUpperCase();
+   const state=$('#accentChoiceState');if(state)state.textContent='Màu đã chọn: '+color.toUpperCase();
+   document.documentElement.style.setProperty('--icon-filter',`drop-shadow(0 10px 18px ${color}55)`);
+   if(persist)saveConfig();
  }
  function renderSources(){const root=$('#epgSources');root.replaceChildren();config.sources.forEach((s,i)=>{
    const row=document.createElement('div');row.className='epg-source-row';row.innerHTML=`<label><input type="checkbox" ${s.enabled?'checked':''}/> <span>${esc(s.name)}<small title="${esc(s.url)}">${esc(s.url)}</small></span></label>${!presetEPGURLs.has(s.url)?'<button class="del-epg" title="Xóa nguồn">✕</button>':''}`;
@@ -284,21 +203,34 @@
    row.querySelector('.del-epg')?.addEventListener('click',()=>{config.sources.splice(i,1);saveConfig();renderSources();});
    root.append(row);
  });}
+ function renderLiveProgress(item,clock){
+  const root=$('#epgLiveProgress'),bar=$('#epgLiveTrack');
+  if(!root||!bar)return;
+  const valid=Number.isFinite(item?.start)&&Number.isFinite(item?.end)&&item.end>item.start&&clock>=item.start&&clock<item.end;
+  const percent=valid?Math.max(0,Math.min(100,(clock-item.start)/(item.end-item.start)*100)):0;
+  root.hidden=!valid;bar.value=percent;
+  root.style.setProperty('--epg-progress',percent+'%');
+ }
+ function programmeDetail(item){
+  const title=String(item?.title||'').trim(), key=v=>v.toLocaleLowerCase('vi-VN');
+  const subtitle=String(item?.subtitle||'').trim(),description=String(item?.description||'').trim();
+  const detail=[subtitle,description].find(v=>v&&key(v)!==key(title))||'';
+  return {title:detail&&key(title).endsWith(': '+key(detail))?title.slice(0,-detail.length-2):title,detail};
+ }
  function renderNow(){
   const target=$('#epgNowText');if(!target)return;
-  const c=ctx.getCurrent(),time=ms=>Number.isFinite(ms)?today(ms):'—';
-  const nowName=$('#epgNowName'),nowTime=$('#epgNowTime'),nextName=$('#epgNextName'),nextTime=$('#epgNextTime');
-  if(!c){
-   target.textContent='Chọn kênh để xem chương trình hiện tại';
-   if(nowName)nowName.textContent='Chưa chọn kênh';if(nowTime)nowTime.textContent='—';
-   if(nextName)nextName.textContent='Chưa có lịch tiếp theo';if(nextTime)nextTime.textContent='—';return;
-  }
-  const {now,next}=guideLib.current(guide,c);
-  target.textContent=now?`${time(now.start)}–${time(now.end)} · ${now.title}${next?'  |  Tiếp: '+next.title:''}`:'Chưa có EPG khớp với '+c.name;
-  if(nowName){nowName.textContent=now?.title||'Chưa có EPG';nowName.title=now?.title||'Chưa có thông tin chương trình';}
-  if(nowTime)nowTime.textContent=now?`${time(now.start)} – ${time(now.end)}`:'—';
-  if(nextName){nextName.textContent=next?.title||'Chưa có lịch tiếp theo';nextName.title=next?.title||'Chưa có lịch tiếp theo';}
-  if(nextTime)nextTime.textContent=next?`${time(next.start)} – ${time(next.end)}`:'—';
+  const c=ctx.getCurrent(),clock=Date.now(),{now,next}=c?guideLib.current(guide,c,clock):{now:null,next:null};
+  renderLiveProgress(now,clock);
+  const update=(nameId,timeId,descriptionId,item,fallback)=>{
+   const name=$(nameId),time=$(timeId),desc=$(descriptionId),data=programmeDetail(item);
+   if(name){name.textContent=data.title||fallback;name.title=item?.title||fallback;}
+   if(time)time.textContent=item?today(item.start)+' – '+today(item.end):'—';
+   if(desc){desc.textContent=data.detail;desc.title=data.detail;desc.hidden=!data.detail;}
+   return [data.title,data.detail].filter(Boolean).join(' — ');
+  };
+  const a=update('#ipvpNowTitle','#ipvpNowTime','#epgNowDescription',now,c?'Chưa có EPG':'Chưa chọn kênh');
+  const b=update('#ipvpNextTitle','#ipvpNextTime','#epgNextDescription',next,'Chưa có lịch tiếp theo');
+  target.textContent=!c?'Chọn kênh để xem chương trình hiện tại':now?today(now.start)+'–'+today(now.end)+' · '+a+(next?'  |  Tiếp: '+b:''):'Chưa có EPG khớp với '+c.name;
  }
  function renderEPG(){const root=$('#epgGuide');root.replaceChildren();const channels=ctx.getChannels(),clock=Date.now();const filter=$('#epgSearch')?.value?.toLowerCase().trim()||'';
   const matched=channels.filter(c=>guideLib.find(guide,c).length>0).filter(c=>!filter||(c.name+' '+c.tvgId).toLowerCase().includes(filter)).slice(0,250);
@@ -325,7 +257,7 @@
    if(sourcesLoaded&&combined.programmes.length){guide={names:combined.names,aliasesById:combined.aliasesById,programmes:combined.programmes,manualMappings:config.manualMappings,offsetMinutes:config.offsetMinutes};updatedAt=new Date().toISOString();await cacheGuide();ctx.toast(`Đã tải ${guide.programmes.length} lịch từ ${sourcesLoaded} nguồn`);}
    else ctx.toast('Không có chương trình khớp. Dữ liệu EPG cũ được giữ nguyên. '+errors.join(' | '),'warn');
    if(errors.length)ctx.toast('Một số nguồn EPG lỗi: '+errors.join(' | ').slice(0,350),'warn');
-   renderNow();renderGuidePages();ctx.renderList();
+   renderNow();renderGuidePages();ctx.renderList();notifyWatchFlow();
   }finally{loading=false;$('#epgLoadBtn').disabled=false;$('#epgLoadBtn').textContent='↻ Tải EPG từ URL ngay';$('#epgRefreshBtn').disabled=false;ctx.textStatus('Đã hoàn tất kiểm tra EPG');}
  }
  async function importLocalEPG(){
@@ -341,7 +273,7 @@
    const msg=`Nhập ${parsed.programmes.length} chương trình từ file "${result.name}"?\nDữ liệu EPG hiện tại sẽ được thay thế. Danh sách kênh và lịch ghi hình đã đặt không thay đổi.`;
    if(!window.confirm(msg)){$('#epgImportStatus').textContent='Đã hủy nhập; giữ nguyên EPG hiện tại.';return;}
    guide={names:parsed.names,aliasesById:parsed.aliasesById,programmes:parsed.programmes,manualMappings:config.manualMappings,offsetMinutes:config.offsetMinutes};
-   updatedAt=new Date().toISOString();const saved=await cacheGuide();renderGuidePages();ctx.renderList();
+   updatedAt=new Date().toISOString();const saved=await cacheGuide();renderGuidePages();ctx.renderList();notifyWatchFlow();
    $('#epgImportStatus').textContent=saved?`Đã nhập ${guide.programmes.length} chương trình từ ${result.name}.`:`Đã mở ${guide.programmes.length} chương trình từ ${result.name}, nhưng bộ nhớ đầy: dữ liệu chỉ giữ trong phiên hiện tại.`;
    ctx.toast(saved?'Nhập file EPG thành công':'Đã nhập EPG nhưng chưa lưu bền vững vì bộ nhớ đầy',saved?'ok':'warn');
   }catch(e){$('#epgImportStatus').textContent='Nhập EPG thất bại: '+String(e?.message||e).slice(0,170);ctx.toast('Không thể nhập EPG: '+String(e?.message||e),'warn');}
@@ -349,96 +281,29 @@
  }
  function renderGuidePages(){renderNow();renderEPG();$('#epgUpdatedLabel').textContent=updatedAt?'Cập nhật lần cuối: '+new Date(updatedAt).toLocaleString('vi-VN'):'Chưa tải EPG';}
  function decorateRow(c,row){const {now}=guideLib.current(guide,c);if(!now)return;const small=row.querySelector('.channel-text small');if(small){small.title=`EPG: ${now.title}`;const s=document.createElement('div');s.className='channel-epg';s.textContent='▤ '+now.title;small.after(s);}}
- function pictureInPicture(){
-  // Centralized: same <video>, same native session used for auto-PiP.
-  if(window.OpenIPTVAutoPiP?.manual)void window.OpenIPTVAutoPiP.manual();
-  else ctx.toast('Bộ điều khiển PiP chưa sẵn sàng','warn');
+ async function pictureInPicture(){const video=ctx.player;
+  try{if(document.pictureInPictureElement){await document.exitPictureInPicture();return;}
+   if(video.readyState<2)throw Error('Chọn và phát một kênh trước khi mở PiP');
+   if(document.pictureInPictureEnabled&&video.requestPictureInPicture){await video.requestPictureInPicture();return;}
+   if(typeof video.webkitSetPresentationMode==='function'){video.webkitSetPresentationMode('picture-in-picture');return;}
+   throw Error('Thiết bị hoặc video hiện tại không hỗ trợ Picture-in-Picture');
+  }catch(e){ctx.toast('PiP: '+e.message,'warn');}
  }
  const officialRepo='trisanghy/open-iptv-pro';
- let versionOptions=[],selectedVersionTag='',versionListBusy=false;
- function setUpdateBusy(on){
-  const busy=!!on;
-  $('#updateCheckBtn').disabled=busy;
-  $('#updateDownloadBtn').disabled=busy;
-  $('#updateVersionSelect').disabled=busy||versionListBusy||!versionOptions.length;
-  $('#updateVersionsRefreshBtn').disabled=busy||versionListBusy;
- }
- async function refreshUpdateVersions(){
-  const picker=$('#updateVersionSelect'),hint=$('#updateVersionHint');
-  if(!window.streamleaf?.listUpdateVersions){
-   hint.textContent='Chỉ bản Desktop mới hỗ trợ chọn phiên bản.';return;
-  }
-  if(versionListBusy)return;
-  versionListBusy=true;picker.disabled=true;$('#updateVersionsRefreshBtn').disabled=true;
-  hint.textContent='Đang tải danh sách phiên bản từ GitHub chính thức…';
-  try{
-   const data=await window.streamleaf.listUpdateVersions();
-   versionOptions=Array.isArray(data?.releases)?data.releases:[];
-   picker.replaceChildren();
-   const choose=document.createElement('option');
-   choose.value='';choose.textContent='— Chọn phiên bản —';picker.append(choose);
-   for(const beta of [false,true]){
-    const group=document.createElement('optgroup');
-    group.label=beta?'BẢN THỬ NGHIỆM · Beta':'BẢN ỔN ĐỊNH';
-    for(const item of versionOptions.filter(v=>v.prerelease===beta)){
-     const o=document.createElement('option');
-     o.value=item.tag;
-     o.textContent=item.version+(item.installed?' · đang dùng':item.older?' · bản cũ':'')+
-      (item.size?' · '+(item.size/1048576).toFixed(0)+' MB':'');
-     group.append(o);
-    }
-    if(group.children.length)picker.append(group);
-   }
-   if(!versionOptions.some(v=>v.tag===selectedVersionTag))selectedVersionTag='';
-   picker.value=selectedVersionTag;
-   hint.textContent=versionOptions.length?'Có '+versionOptions.length+
-    ' bản phù hợp với máy. Bản cũ cần xác nhận; tất cả bộ cài được kiểm tra SHA-256.':
-    'Không tìm thấy bản phát hành có bộ cài phù hợp và SHA-256.';
-  }catch(e){
-   hint.textContent='Không lấy được danh sách: '+String(e?.message||e).slice(0,160);
-  }finally{
-   versionListBusy=false;
-   setUpdateBusy(['checking','downloading','installing'].includes($('#updateResult').dataset.phase));
-  }
- }
- async function chooseUpdateVersion(){
-  const picker=$('#updateVersionSelect'),tag=picker.value;
-  if(!tag)return;
-  const choice=versionOptions.find(x=>x.tag===tag);
-  if(!choice){picker.value=selectedVersionTag;return;}
-  if(choice.older&&!confirm('Quay về '+choice.version+'? Bản cũ có thể không đọc được dữ liệu đã lưu bằng bản mới. Hãy sao lưu dữ liệu IPTV trước khi cài. Tiếp tục?')){
-   picker.value=selectedVersionTag;return;
-  }
-  if(choice.installed&&!confirm('Cài lại '+choice.version+' hiện tại? Nên sao lưu dữ liệu trước khi cài lại.')){
-   picker.value=selectedVersionTag;return;
-  }
-  try{
-   const state=await window.streamleaf.selectUpdateVersion(tag);
-   selectedVersionTag=tag;drawUpdateState(state);
-   $('#updateVersionHint').textContent='Đã chọn '+choice.version+(choice.prerelease?' · Beta':' · Ổn định')+
-    (choice.older?' · hạ phiên bản':'')+'. Nhấn Tải bản đã chọn để tiếp tục.';
-  }catch(e){
-   picker.value=selectedVersionTag;
-   $('#updateVersionHint').textContent='Không chọn được phiên bản: '+String(e?.message||e).slice(0,160);
-  }
- }
+ function setUpdateBusy(on){$('#updateCheckBtn').disabled=!!on;$('#updateDownloadBtn').disabled=!!on;}
  function drawUpdateState(state){
   if(!state)return;
   const phase=state.phase||'idle';
   $('#updateResult').textContent=state.message||'Chưa có thông tin cập nhật';
   $('#updateResult').dataset.phase=phase;
   $('#updateDownloadBtn').hidden=phase!=='available';
-  $('#updateDownloadBtn').textContent=state.selectedTag?'Tải bản đã chọn':state.mode==='automatic'?'Tải và chuẩn bị cài đặt':'Tải bản cài đã xác minh';
+  $('#updateDownloadBtn').textContent=state.mode==='automatic'?'Tải và chuẩn bị cài đặt':'Tải bản cài đã xác minh';
   $('#updateInstallBtn').hidden=phase!=='downloaded';
   $('#updateManualBtn').hidden=phase!=='manual-ready';
   $('#updateProgressBox').hidden=!['downloading','downloaded','manual-ready','installing'].includes(phase);
   const progress=Number(state.progress)||0;
   $('#updateProgressBar').value=Math.max(0,Math.min(100,progress));
   $('#updateProgressLabel').textContent=phase==='downloading'?`Tiến độ tải: ${progress}%`:`${progress}%`;
-  if(Object.prototype.hasOwnProperty.call(state,'selectedTag')){
-   selectedVersionTag=state.selectedTag||'';
-   if(versionOptions.some(x=>x.tag===selectedVersionTag))$('#updateVersionSelect').value=selectedVersionTag;
-  }
   setUpdateBusy(phase==='checking'||phase==='downloading'||phase==='installing');
  }
  async function updateCheck({silent=false}={}){
@@ -449,28 +314,17 @@
   if(!silent)drawUpdateState({phase:'checking',message:'Đang kiểm tra GitHub Releases...'});
   try{
    const result=await window.streamleaf.checkUpdate();drawUpdateState(result);
-    if(!silent)await refreshUpdateVersions();
    if(result.phase==='available'){
     if(silent)ctx.toast(`Có bản cập nhật Open IPTV Pro ${result.latest}. Mở Cài đặt → Cập nhật phiên bản.`, 'success');
-    if(config.autoDownloadUpdates&&silent)await downloadNewVersion({background:true});
+    if(config.autoDownloadUpdates)await downloadNewVersion();
    }
    if(result.phase==='manual-ready')ctx.toast('Bản cập nhật đã tải xong. Mở bộ cài để hoàn tất.', 'success');
   }catch(e){drawUpdateState({phase:'error',message:'Không kiểm tra được: '+e.message});}
  }
- async function downloadNewVersion({background=false}={}){
+ async function downloadNewVersion(){
   if(!window.streamleaf?.downloadUpdate)return;
   drawUpdateState({phase:'downloading',message:'Đang chuẩn bị tải...',progress:0});
-  try{
-    const state=await window.streamleaf.downloadUpdate();drawUpdateState(state);
-    if(state.phase==='manual-ready'){
-      const mac=!!state.downloadedFile && /\.dmg$/i.test(state.downloadedFile);
-      if(mac){
-        if(!background&&confirm('DMG đã tải và xác minh SHA-256. Mở bộ cài và thoát Open IPTV Pro để cài phiên bản đã chọn?'))await openDownloadedInstaller();
-        else ctx.toast('DMG đã tải xong. Có thể mở và thoát ứng dụng sau trong Cài đặt.', 'success');
-      }else ctx.toast('Bộ cài đã tải xong. Bạn có thể mở từ Cài đặt.', 'success');
-    }
-    if(state.phase==='downloaded')ctx.toast('Đã tải bản mới. Xác nhận cài đặt để hoàn tất.', 'success');
-  }
+  try{const state=await window.streamleaf.downloadUpdate();drawUpdateState(state);if(state.phase==='manual-ready')ctx.toast('Đã tải bản mới. Bấm Mở bộ cài đã tải để cập nhật.', 'success');if(state.phase==='downloaded')ctx.toast('Đã tải bản mới. Xác nhận cài đặt để hoàn tất.', 'success');}
   catch(e){drawUpdateState({phase:'error',message:'Không tải được phiên bản mới: '+e.message});}
  }
  async function installNewVersion(){
@@ -480,12 +334,14 @@
   catch(e){drawUpdateState({phase:'error',message:'Không thể cài đặt: '+e.message});}
  }
  async function openDownloadedInstaller(){
-  try{await window.streamleaf.openDownloadedUpdate();}
+  try{const result=await window.streamleaf.openDownloadedUpdate();if(result)ctx.toast('Không mở được bộ cài: '+result,'warn');}
   catch(e){ctx.toast('Không mở được bộ cài: '+e.message,'warn');}
  }
  $('#epgSources')?.addEventListener('change',()=>{});
  $('#pipBtn').addEventListener('click',pictureInPicture);
  $('#openGuideBtn').addEventListener('click',()=>ctx.setPage('epg'));
+ $('#ipvpNowProgram')?.addEventListener('click',()=>ctx.setPage('epg'));
+ $('#ipvpNextProgram')?.addEventListener('click',()=>ctx.setPage('epg'));
  $('#epgSettingsBtn').addEventListener('click',()=>ctx.setPage('settings'));
  $('#epgRefreshBtn').addEventListener('click',()=>refreshEPG());
  $('#epgSearch').addEventListener('input',renderEPG);
@@ -499,44 +355,17 @@
  document.querySelectorAll('input[name="appearanceMode"]').forEach(radio=>radio.addEventListener('change',e=>{if(!e.target.checked)return;config.appearanceMode=e.target.value;updateAppearance();}));
  if(systemColorScheme){const handler=()=>{if(config.appearanceMode==='auto')updateAppearance(false)};if(systemColorScheme.addEventListener)systemColorScheme.addEventListener('change',handler);else systemColorScheme.addListener?.(handler);}
  updateAppearance(false);
- updateSidebarVisibility(false);
- updateChannelPanelVisibility(false);
- $('#themePicker')?.addEventListener('input',e=>applyColor(e.target.value,true,'custom'));
- document.querySelectorAll('.color-presets button').forEach(button=>{
-  button.style.backgroundColor=button.dataset.color;
-  button.addEventListener('click',()=>applyColor(button.dataset.color,true,'preset'));
+ $('#themePicker').addEventListener('input',e=>applyColor(e.target.value));
+ document.querySelectorAll('#accentSidebar .accent-choice').forEach(button=>{
+  button.addEventListener('click',()=>applyColor(button.dataset.color));
  });
- const wheel=$('#colorWheel');let wheelDragging=false,wheelZone='hue';
- // Settings accordion starts collapsed: update the hue marker after the wheel gets a real size.
- if(wheel&&window.ResizeObserver){const observer=new ResizeObserver(()=>drawWheel(config.accent));observer.observe(wheel);}
- wheel?.addEventListener('pointerdown',e=>{
-  if(e.button!==0)return;
-  const b=wheel.getBoundingClientRect();
-  wheelZone=Math.hypot(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)>b.width*.31?'hue':'shade';
-  wheelDragging=true;wheel.setPointerCapture?.(e.pointerId);wheelPick(e,wheelZone,false);e.preventDefault();
- });
- wheel?.addEventListener('pointermove',e=>{if(wheelDragging)wheelPick(e,wheelZone,false);});
- wheel?.addEventListener('pointerup',e=>{
-  if(!wheelDragging)return;wheelPick(e,wheelZone,true);wheelDragging=false;
-  if(wheel.hasPointerCapture?.(e.pointerId))wheel.releasePointerCapture(e.pointerId);
- });
- wheel?.addEventListener('pointercancel',()=>{if(!wheelDragging)return;wheelDragging=false;saveConfig();});
- wheel?.addEventListener('keydown',e=>{
-  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
-  e.preventDefault();let {h,s,v}=colorHsv(config.accent);
-  if(e.key==='ArrowLeft')h=(h+(e.shiftKey?345:355))%360;
-  if(e.key==='ArrowRight')h=(h+(e.shiftKey?15:5))%360;
-  if(e.key==='ArrowUp')v=Math.min(1,v+(e.shiftKey?.15:.05));
-  if(e.key==='ArrowDown')v=Math.max(.05,v-(e.shiftKey?.15:.05));
-  applyColor(hsvToHex(h,s||.8,v),true,'wheel');
- });
- $('#sidebarToggleBtn')?.addEventListener('click',()=>{config.sidebarVisible=!config.sidebarVisible;updateSidebarVisibility();});
- $('#channelPanelHideBtn')?.addEventListener('click',()=>{config.channelPanelVisible=false;updateChannelPanelVisibility();});
- $('#channelPanelShowBtn')?.addEventListener('click',()=>{config.channelPanelVisible=true;updateChannelPanelVisibility();});
- window.addEventListener('resize',updateSidebarEdge);
- document.addEventListener('openiptv:stylechange',updateSidebarEdge);
- if(window.ResizeObserver){const obs=new ResizeObserver(updateSidebarEdge);obs.observe($('#appSidebar'));obs.observe($('#appShell'));}
- $('#resetThemeBtn').onclick=()=>applyColor('#bc7cff',true,'reset');
+ document.querySelectorAll('input[name="uiNavLayout"]').forEach(input=>input.addEventListener('change',e=>{
+  if(!e.target.checked||!['sidebar','compact'].includes(e.target.value))return;
+  config.uiNavLayout=e.target.value;
+  document.documentElement.dataset.navLayout=config.uiNavLayout;
+  saveConfig();
+ }));
+ $('#resetThemeBtn').onclick=()=>applyColor('#bc7cff');
  config.repo=officialRepo;
  if(typeof config.autoCheckUpdates!=='boolean')config.autoCheckUpdates=true;
  if(typeof config.autoDownloadUpdates!=='boolean')config.autoDownloadUpdates=true;
@@ -545,8 +374,6 @@
  $('#autoCheckUpdates').addEventListener('change',e=>{config.autoCheckUpdates=!!e.target.checked;saveConfig();});
  $('#autoDownloadUpdates').addEventListener('change',e=>{config.autoDownloadUpdates=!!e.target.checked;saveConfig();});
  $('#updateCheckBtn').addEventListener('click',()=>updateCheck());
- $('#updateVersionsRefreshBtn').addEventListener('click',()=>refreshUpdateVersions());
- $('#updateVersionSelect').addEventListener('change',()=>chooseUpdateVersion());
  $('#updateDownloadBtn').addEventListener('click',downloadNewVersion);
  $('#updateInstallBtn').addEventListener('click',installNewVersion);
  $('#updateManualBtn').addEventListener('click',openDownloadedInstaller);
@@ -554,14 +381,26 @@
  window.streamleaf?.onUpdateStatus?.(drawUpdateState);
  window.streamleaf?.updateStatus?.().then(drawUpdateState).catch(()=>{});
  if(config.autoCheckUpdates&&window.streamleaf?.checkUpdate)setTimeout(()=>updateCheck({silent:true}),3500);
- saveConfig();applyColor(config.accent,false,config.accentCustom?'custom':'reset');updateSidebarVisibility(false);updateChannelPanelVisibility(false);renderSources();renderGuidePages();void restoreGuideCache();
+ saveConfig();applyColor(config.accent,false,false);renderSources();renderGuidePages();void restoreGuideCache();
  // Once per launch, after playlist restoration. Avoid duplicate refresh if a manual request has already started.
- if(config.autoRefreshEPGOnStartup){window.setTimeout(()=>{
-  if(epgRequestedInSession||loading||!config.autoRefreshEPGOnStartup)return;
-  if(!ctx.getChannels().length){$('#epgAutoHint').textContent='Chưa có kênh M3U; EPG sẽ tải khi có danh sách kênh.';return;}
-  void refreshEPG({startup:true}).catch(e=>{ctx.toast('Tự tải EPG gặp lỗi: '+String(e?.message||e),'warn');});
- },2200);}
- window.setInterval(()=>{if($('#page-tv')?.classList.contains('active-page'))renderNow();},60_000);
- window.IPTVExtras={render:renderNow,onChannel:renderNow,onPage:p=>{if(p==='settings')renderSources();if(p==='epg')renderGuidePages();},decorateRow,getGuide:()=>guide,setMapping:(id,epgId)=>{if(epgId)config.manualMappings[id]=epgId;else delete config.manualMappings[id];guide.manualMappings=config.manualMappings;saveConfig();void cacheGuide();renderGuidePages();ctx.renderList();},setOffset:minutes=>{config.offsetMinutes=Math.max(-720,Math.min(720,Number(minutes)||0));guide.offsetMinutes=config.offsetMinutes;saveConfig();void cacheGuide();renderGuidePages();ctx.renderList();},getOffset:()=>config.offsetMinutes};
+ if(config.autoRefreshEPGOnStartup){
+  // Earlier code tried once at 2.2s and never retried if the playlist had not loaded.
+  let attempted=false;
+  const autoLoadWhenReady=()=>{
+   if(attempted||epgRequestedInSession||loading||!config.autoRefreshEPGOnStartup)return;
+   if(!ctx.getChannels().length)return;
+   attempted=true;
+   void refreshEPG({startup:true}).catch(e=>ctx.toast('Tự tải EPG gặp lỗi: '+String(e?.message||e),'warn'));
+  };
+  window.setTimeout(autoLoadWhenReady,2200);
+  const awaitingPlaylist=window.setInterval(()=>{
+   if(attempted||epgRequestedInSession||!config.autoRefreshEPGOnStartup){
+    window.clearInterval(awaitingPlaylist);return;
+   }
+   autoLoadWhenReady();
+  },3500);
+ }
+ window.IPTVExtras={render:renderNow,onChannel:renderNow,onPage:p=>{if(p==='settings')renderSources();if(p==='epg')renderGuidePages();},decorateRow,getGuide:()=>guide,setMapping:(id,epgId)=>{if(epgId)config.manualMappings[id]=epgId;else delete config.manualMappings[id];guide.manualMappings=config.manualMappings;saveConfig();void cacheGuide();renderGuidePages();ctx.renderList();notifyWatchFlow();},setOffset:minutes=>{config.offsetMinutes=Math.max(-720,Math.min(720,Number(minutes)||0));guide.offsetMinutes=config.offsetMinutes;saveConfig();void cacheGuide();renderGuidePages();ctx.renderList();notifyWatchFlow();},getOffset:()=>config.offsetMinutes};
+ window.setInterval(()=>{if($('#page-tv')?.classList.contains('active-page'))renderNow();},15000);
  window.setInterval(()=>{renderNow();if(document.querySelector('#page-epg').classList.contains('active-page'))renderEPG();},60000);
 })();

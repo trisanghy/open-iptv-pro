@@ -63,7 +63,7 @@ test('Doctor 3 proposes backup only if counterpart was recently verified',()=>{
  assert.equal(doctor.suggestions(channels,{},now+2*86400000).actions.filter(x=>x.kind==='backup').length,0);
 });
 test('Desktop integration exposes bounded IPC, page, data backup and intact existing controls',()=>{
- assert.match(pkg.version,/^\d+\.\d+\.\d+$/);
+ assert.equal(pkg.version,'4.23.17');
  const html=fs.readFileSync(path.join(__dirname,'../renderer/index.html'),'utf8');
  for(const id of ['smartDiscoverySection','smartCountry','smartFind','smartVerify','smartCancel','smartImportAlive','smartImportAll','doctor3Refresh','doctor3Verify','doctor3Undo','doctorVisualScan','backupExportBtn','backupImportBtn','multiGrid','castModal'])assert.ok(html.includes(`id="${id}"`),id);
  const pre=fs.readFileSync(path.join(__dirname,'../src/preload.cjs'),'utf8');

@@ -1,0 +1,260 @@
+/* WatchFlow v23.8.102: compact toolbar action and inline preview. */
+#page-tv .watchflow-demo-trigger{display:inline-flex!important;align-items:center!important;vertical-align:middle!important;min-height:32px!important;padding:6px 12px!important;margin-left:6px!important;margin-top:3px!important;border:1px solid #c7a0ef!important;border-radius:9px!important;background:linear-gradient(105deg,#f7edff,#ebdefb)!important;color:#5e2d94!important;font:700 12px system-ui,sans-serif!important;white-space:nowrap!important;cursor:pointer!important}
+#page-tv .watchflow-demo-trigger[aria-expanded=true]{box-shadow:0 0 0 2px #ae75e45b}
+#page-tv .watchflow-demo[hidden]{display:none!important}
+#page-tv .watchflow-demo{display:block!important;width:100%!important;box-sizing:border-box!important;min-width:0!important;margin:7px 0 15px!important;padding:19px!important;border:1px solid #d7c4f3!important;border-radius:16px!important;background:#fcfaff!important;color:#20283a!important;box-shadow:0 8px 20px #311c4911!important;font:12px system-ui,-apple-system,sans-serif!important}
+#page-tv .watchflow-demo *{box-sizing:border-box}
+#page-tv .wf-head{display:flex;justify-content:space-between;gap:14px;margin-bottom:14px}
+#page-tv .wf-head small,#page-tv .wf-source{color:#8f47cd;font-weight:800;letter-spacing:1px;font-size:10px}
+#page-tv .wf-head h2{margin:4px 0 5px!important;font-size:19px!important;color:inherit!important}
+#page-tv .wf-head p{margin:0;font-size:12px;color:#8390a1}
+#page-tv #wfClose{border:1px solid #e1dfeb;background:#fff;border-radius:8px;width:31px;height:31px;font-size:19px;cursor:pointer}
+#page-tv .wf-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#page-tv .wf-modes button{display:grid;align-content:center;gap:6px;text-align:left;min-height:66px;padding:11px 13px;border:1px solid #e1dceb;border-radius:11px;color:#364057;background:white;cursor:pointer}
+#page-tv .wf-modes b{font-size:13px}#page-tv .wf-modes small{font-size:11px;color:#9094a2}
+#page-tv .wf-modes .wf-active{border-color:#a05edf;background:#f1e8ff;color:#6c2ca0}
+#page-tv .wf-hint{font-size:11px;color:#8490a0;line-height:1.55;margin:9px 0}
+#page-tv .wf-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:13px 0;border-bottom:1px solid #ece5f3;padding-bottom:9px}
+#page-tv .wf-tabs button{border:0;background:transparent;color:#738096;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer}
+#page-tv .wf-tabs button.wf-active{background:#8241d3;color:#fff}
+#page-tv .wf-contents{min-height:140px}#page-tv .wf-contents h3{font-size:13px!important;margin:8px 0 10px!important;color:inherit}
+#page-tv .wf-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#page-tv .wf-metric{padding:12px;background:#fff;border:1px solid #e6e3f1;border-radius:11px}
+#page-tv .wf-metric strong{display:block;font-size:21px;color:#7440b3}
+#page-tv .wf-metric small{display:block;color:#8b92a0;margin-top:4px;font-size:10px}
+#page-tv .wf-bar{display:grid;grid-template-columns:minmax(80px,110px) minmax(40px,1fr) 22px;gap:9px;align-items:center;margin:7px 0}
+#page-tv .wf-track{background:#e9e4f2;border-radius:10px;height:9px;overflow:hidden}
+#page-tv .wf-fill{display:block;height:100%;background:linear-gradient(90deg,#6a5deb,#c879ef);border-radius:10px}
+#page-tv .wf-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#page-tv .wf-item{display:flex;gap:10px;align-items:center;min-width:0;padding:10px;background:white;border:1px solid #e4dff1;border-radius:10px}
+#page-tv .wf-icon{display:flex;flex:0 0 auto;align-items:center;justify-content:center;background:#eee3fd;color:#783eb2;font-size:12px;font-weight:900;width:36px;height:36px;border-radius:7px}
+#page-tv .wf-item-main{min-width:0;flex:1}
+#page-tv .wf-item-main strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-tv .wf-item-main small{display:block;font-size:10px;color:#8993a2;margin-top:4px}
+#page-tv .wf-sample{font-size:9px;white-space:nowrap;color:#87619f}
+#page-tv .wf-play,#page-tv #wfRefresh,#page-tv .wf-search button{padding:8px 9px;border:1px solid #c9b4e6;border-radius:8px;color:#733aa8;background:#f6eaff;font-size:11px;font-weight:700;cursor:pointer}
+#page-tv .wf-search{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:12px}
+#page-tv .wf-search input{flex:1;min-width:170px;padding:9px;border:1px solid #d7d1e1;border-radius:8px;font-size:12px;color:#253047;background:white}
+#page-tv .wf-foot{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #ece6f1}
+#page-tv .wf-foot span{font-size:10px;color:#8992a3}
+html[data-theme=dark] #page-tv .watchflow-demo,html[data-theme=amoled] #page-tv .watchflow-demo{background:#191727!important;color:#eee7f8!important;border-color:#534267!important}
+html[data-theme=dark] #page-tv .wf-modes button,html[data-theme=amoled] #page-tv .wf-modes button,html[data-theme=dark] #page-tv .wf-metric,html[data-theme=amoled] #page-tv .wf-metric,html[data-theme=dark] #page-tv .wf-item,html[data-theme=amoled] #page-tv .wf-item{background:#292638;color:#f3e9ff;border-color:#4c425b}
+html[data-theme=dark] #page-tv .wf-modes button.wf-active,html[data-theme=amoled] #page-tv .wf-modes button.wf-active{background:#462d60;border-color:#ad75e4}
+@media(max-width:850px){#page-tv .wf-modes,#page-tv .wf-list{grid-template-columns:1fr}#page-tv .wf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#page-tv .watchflow-demo{padding:12px!important}}
+
+#page-tv .wf-modes button{min-height:91px!important}
+#page-tv .wf-modes .wf-size{font-size:10px!important;color:#8242b0!important;border-top:1px dashed #e2d1f2;padding-top:5px;margin-top:4px;font-weight:750}
+#page-tv .wf-internet-results{display:grid;gap:8px;margin-top:11px}
+#page-tv .wf-external{color:#8942b0;text-decoration:underline;font-size:11px;white-space:nowrap}
+#page-tv .wf-clear{border:1px solid #cdb2e3;background:transparent;color:#7d43a7;border-radius:8px;padding:8px;font-weight:700;font-size:11px;cursor:pointer}
+html[data-theme=dark] #page-tv .wf-modes .wf-size{color:#d0b0f1!important}
+
+/* Autonomous discovery is visible and user-revocable. */
+#page-tv .wf-auto-banner{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:10px;margin:9px 0 6px;border:1px solid #d4b8f2;background:#f7f0ff;border-radius:10px}
+#page-tv .wf-auto-banner label{font-size:12px;font-weight:750;color:#66339c;display:flex;gap:7px;align-items:center}
+#page-tv .wf-auto-banner span{font-size:11px;color:#704e9e}
+#page-tv .wf-auto-banner small{width:100%;color:#85859a;font-size:10px}
+html[data-theme=dark] #page-tv .wf-auto-banner{background:#32243e;border-color:#76528d}
+
+#page-tv .wf-modes .wf-fallback{display:block;font-size:10px!important;color:#887298!important;font-weight:600}
+#page-tv .wf-modes button{min-height:113px!important}
+
+/* WatchFlow model reuse from native Rust Lab AI inventory. */
+#page-tv .wf-model-picker[hidden]{display:none!important}
+#page-tv .wf-model-picker{display:grid;gap:7px;background:#f4edff;border:1px solid #d8beef;padding:12px;border-radius:11px;margin:10px 0}
+#page-tv .wf-model-picker label{font-weight:800;font-size:12px;color:#6c3898}
+#page-tv .wf-model-row{display:flex;gap:7px;flex-wrap:wrap}
+#page-tv .wf-model-row select{flex:1;min-width:175px;max-width:100%;padding:9px;border-radius:8px;border:1px solid #cab4e2;background:#fff;color:#323047;font-size:11px}
+#page-tv .wf-model-row button{padding:8px 10px;border:1px solid #bfa5d9;border-radius:8px;background:#fff;color:#6e3297;font-size:11px;font-weight:700;cursor:pointer}
+#page-tv .wf-model-row button:disabled{opacity:.55;cursor:not-allowed}
+#page-tv #wfModelStatus{color:#7a6789;font-size:11px}
+html[data-theme=dark] #page-tv .wf-model-picker,html[data-theme=amoled] #page-tv .wf-model-picker{background:#282038;border-color:#6d5186}
+
+/* v23.8.112: Smart model comparison, readable in light/dark mode. */
+#page-tv .wf-model-benefit{font-size:12px;line-height:1.5;margin:0;color:#67458c;font-weight:700}
+#page-tv #wfSmartModelStatus{font-size:11px;line-height:1.5;color:#816c92}
+#page-tv .wf-smart-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+#page-tv .wf-smart-card{border:1px solid #d7cae4;background:#fff;border-radius:9px;padding:9px;min-width:0}
+#page-tv .wf-smart-card strong{font-size:12px;color:#4c306e}
+#page-tv .wf-smart-card p{font-size:11px;line-height:1.45;margin:5px 0;color:#4d4660}
+#page-tv .wf-smart-card small{font-size:10px;color:#7c6d87;line-height:1.45}
+#page-tv .wf-smart-card.wf-smart-selected{outline:2px solid #955ad1;border-color:#955ad1}
+html[data-theme=dark] #page-tv .wf-smart-card,html[data-theme=amoled] #page-tv .wf-smart-card{background:#30283d;border-color:#685679}
+html[data-theme=dark] #page-tv .wf-smart-card :is(strong,p,small),html[data-theme=amoled] #page-tv .wf-smart-card :is(strong,p,small){color:#ede2fa}
+html[data-theme=dark] #page-tv :is(.wf-model-benefit,#wfSmartModelStatus),html[data-theme=amoled] #page-tv :is(.wf-model-benefit,#wfSmartModelStatus){color:#dbc5f1}
+
+/* Rust Lab v23.8.115 — show real automatic local scan progress. */
+#page-tv .wf-local-banner{display:grid;gap:6px;margin:0 0 12px;padding:12px;border:1px solid #b8dbd0;background:#edf9f5;border-radius:12px}
+#page-tv .wf-local-banner strong{color:#137454;font-size:13px}
+#page-tv .wf-local-banner span{font-size:12px;color:#38695b}
+#page-tv .wf-local-banner small{font-size:10px;color:#5c8679}
+#page-tv .wf-local-banner progress{width:100%;height:8px;accent-color:#17815e}
+#page-tv .wf-smart-details summary{cursor:pointer;font-size:12px;padding:8px 0;color:#7a4a9e}
+#page-tv .wf-smart-list{margin-top:8px}
+#page-tv .wf-channel-search{width:100%;padding:10px;margin-bottom:10px;border:1px solid #c9b4e6;border-radius:9px;font-size:12px;background:#fff;color:#23263b}
+#page-tv .wf-more{display:block;margin:10px auto;padding:9px 14px;border:1px solid #bba0dc;border-radius:9px;background:#f6edff;color:#5c3399;font-weight:700;cursor:pointer}
+#page-tv .wf-more[hidden]{display:none}
+html[data-theme=dark] #page-tv .wf-local-banner,html[data-theme=amoled] #page-tv .wf-local-banner{background:#15362d;border-color:#376c5d}
+html[data-theme=dark] #page-tv .wf-local-banner :is(strong,span,small),html[data-theme=amoled] #page-tv .wf-local-banner :is(strong,span,small){color:#c2f3df}
+@media(min-width:851px){#page-tv .wf-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* Rust Lab v23.8.117: real virtual topic folders and classified EPG programme lists. */
+#page-tv .wf-topic-folder{display:block;margin:9px 0;padding:0 12px;background:#fff;border:1px solid #dcd0ed;border-radius:11px;min-width:0}
+#page-tv .wf-topic-folder summary{display:list-item;padding:14px 8px;cursor:pointer;font-size:13px;font-weight:800;color:#613196}
+#page-tv .wf-topic-folder[open] summary{border-bottom:1px solid #eee5f8}
+#page-tv .wf-topic-folder .wf-list{padding:10px 0;max-height:480px;overflow:auto}
+#page-tv .wf-folder-count{display:block;font-size:11px;color:#7c7891;margin:9px 0}
+#page-tv .wf-programme-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 0;max-height:480px;overflow:auto}
+#page-tv .wf-programme{display:flex;align-items:center;gap:8px;padding:10px;background:#faf8ff;border:1px solid #e4d9f0;border-radius:9px;min-width:0}
+#page-tv .wf-programme .wf-play{white-space:nowrap}
+html[data-theme=dark] #page-tv .wf-topic-folder,html[data-theme=amoled] #page-tv .wf-topic-folder{background:#2a243a;border-color:#665574}
+html[data-theme=dark] #page-tv .wf-topic-folder summary,html[data-theme=amoled] #page-tv .wf-topic-folder summary{color:#ddc0f7}
+html[data-theme=dark] #page-tv .wf-programme,html[data-theme=amoled] #page-tv .wf-programme{background:#342b42;border-color:#57466d}
+@media(max-width:850px){#page-tv .wf-programme-list{grid-template-columns:1fr}}
+
+/* v23.8.119 — Results first: compact AI controls, useful recommendations and model storage. */
+#page-tv .watchflow-demo{padding:15px!important}
+#page-tv .wf-head{align-items:center;margin-bottom:10px}
+#page-tv .wf-head h2{font-size:17px!important}
+#page-tv .wf-head p{font-size:11px}
+#page-tv .wf-local-banner{display:grid;gap:4px;padding:9px 12px;margin:0 0 10px;background:#ecf7f2;border:1px solid #cde2d6;border-radius:9px}
+#page-tv .wf-local-banner span{font-size:11px;font-weight:650;color:#286956}
+#page-tv .wf-local-banner progress{height:5px;width:100%;accent-color:#26946e}
+#page-tv .wf-tabs{margin:8px 0 13px;padding:0 0 9px;gap:5px}
+#page-tv .wf-tabs button{font-size:12px;padding:8px 12px}
+#page-tv .wf-contents h3{font-size:14px!important}
+#page-tv .wf-result-section{margin:0 0 19px}
+#page-tv .wf-result-section h3{display:flex;align-items:center;gap:8px;margin-bottom:10px!important}
+#page-tv .wf-result-section .wf-list,#page-tv .wf-result-section .wf-programme-list{max-height:none}
+#page-tv .wf-reason{color:#8860a8!important;font-weight:650;font-size:10px}
+#page-tv .wf-settings{margin:14px 0 0;border:1px solid #d6cfdf;border-radius:11px;background:#f8f5fc}
+#page-tv .wf-settings>summary{cursor:pointer;display:list-item;margin:0;padding:11px 14px;color:#694090;font-size:12px;font-weight:850;list-style-position:inside}
+#page-tv .wf-settings>summary small{float:right;font-size:10px;font-weight:650;color:#8b829a;padding-top:2px}
+#page-tv .wf-settings[open]>summary{border-bottom:1px solid #dfd3e9}
+#page-tv .wf-settings-body{padding:11px 13px;display:grid;gap:10px}
+#page-tv .wf-settings-body>h3{font-size:12px!important;margin:0!important}
+#page-tv .wf-settings .wf-modes{display:flex;gap:6px;flex-wrap:wrap}
+#page-tv .wf-settings .wf-modes button{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;min-height:47px!important;flex:1 1 150px;width:auto;max-width:none;text-align:center;padding:7px 9px;border-radius:8px}
+#page-tv .wf-settings .wf-modes b{font-size:12px}
+#page-tv .wf-settings .wf-modes small{font-size:10px}
+#page-tv .wf-settings .wf-modes .wf-active{box-shadow:inset 0 0 0 1px #9d63c8}
+#page-tv .wf-settings #wfModeHint{font-size:10px;margin:0}
+#page-tv .wf-settings .wf-model-picker{margin:0;padding:11px}
+#page-tv .wf-settings .wf-auto-banner{margin:7px 0;padding:9px}
+#page-tv .wf-settings .wf-smart-details summary{padding:4px 0}
+#page-tv .wf-storage{display:grid;gap:7px;padding:10px;border-radius:9px;background:#fff;border:1px solid #e0d7e9}
+#page-tv .wf-storage-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#page-tv .wf-storage-head strong{font-size:12px}
+#page-tv .wf-storage-head b{font-size:12px;color:#783ca3;white-space:nowrap}
+#page-tv .wf-storage-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#page-tv .wf-storage-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid #ece5f0;border-radius:8px;min-width:0}
+#page-tv .wf-storage-row .wf-item-main strong{font-size:11px}
+#page-tv .wf-storage-row .wf-item-main small{font-size:10px;margin-top:2px}
+#page-tv .wf-model-remove{border:1px solid #e7b7c1;background:#fff6f8;color:#ac3859;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:11px;font-weight:750;flex-shrink:0}
+#page-tv .wf-model-remove:disabled{opacity:.45;cursor:wait}
+#page-tv #wfStorageStatus{font-size:10px;color:#7d738c}
+#page-tv .wf-privacy{font-size:11px;color:#8b79a3}
+#page-tv .wf-privacy>summary{cursor:pointer;font-size:11px}
+#page-tv #wfPrivacyControls{margin-top:9px}
+#page-tv .wf-foot{margin-top:6px;padding-top:6px;border:0}
+#page-tv .wf-foot span{font-size:10px}
+html[data-theme=dark] #page-tv .wf-settings,html[data-theme=amoled] #page-tv .wf-settings{background:#231e30;border-color:#4d435b}
+html[data-theme=dark] #page-tv .wf-settings>summary,html[data-theme=amoled] #page-tv .wf-settings>summary{color:#ead5ff}
+html[data-theme=dark] #page-tv .wf-storage,html[data-theme=amoled] #page-tv .wf-storage{background:#292638;border-color:#51455f}
+html[data-theme=dark] #page-tv .wf-storage-row,html[data-theme=amoled] #page-tv .wf-storage-row{border-color:#4d435e}
+html[data-theme=dark] #page-tv .wf-local-banner,html[data-theme=amoled] #page-tv .wf-local-banner{background:#18362d;border-color:#326653}
+html[data-theme=dark] #page-tv .wf-storage-head b,html[data-theme=amoled] #page-tv .wf-storage-head b{color:#d8b3ff}
+html[data-theme=dark] #page-tv .wf-reason,html[data-theme=amoled] #page-tv .wf-reason{color:#d7b5f2!important}
+@media(max-width:850px){#page-tv .wf-storage-list{grid-template-columns:1fr}#page-tv .wf-settings .wf-modes button{flex:1 1 90px}#page-tv .wf-settings>summary small{display:none}}
+
+/* v23.8.121 — compact, deliberately user-triggered scan; never blocks folder browsing. */
+#page-tv .wf-scan-row{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0}
+#page-tv .wf-scan-row>span{flex:1;min-width:0}
+#page-tv #wfScanAgain{flex-shrink:0;border:1px solid #99d4b9;background:#fff;color:#217453;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:750;cursor:pointer}
+#page-tv #wfScanAgain:disabled{opacity:.6;cursor:wait}
+html[data-theme=dark] #page-tv #wfScanAgain,html[data-theme=amoled] #page-tv #wfScanAgain{background:#21483b;color:#c4f5da;border-color:#467660}
+@media(max-width:600px){#page-tv .wf-scan-row{align-items:flex-start}#page-tv #wfScanAgain{font-size:10px;padding:5px 7px}}
+
+/* v23.8.124: Close icon was white-on-white under inherited dark app button rules. */
+#page-tv .watchflow-demo #wfClose{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 32px!important;min-width:32px!important;width:32px!important;height:32px!important;
+ padding:0!important;color:#51306d!important;background:#fff!important;
+ border:1px solid #c8b7d9!important;border-radius:8px!important;
+ font:800 22px/1 Arial,system-ui,sans-serif!important;opacity:1!important;
+ -webkit-text-fill-color:#51306d!important;cursor:pointer!important
+}
+#page-tv .watchflow-demo #wfClose:hover{background:#f0e6fb!important;border-color:#a775ce!important}
+#page-tv .watchflow-demo #wfClose:focus-visible{outline:2px solid #9a5bd3!important;outline-offset:2px}
+html[data-theme=dark] #page-tv .watchflow-demo #wfClose,
+html[data-theme=amoled] #page-tv .watchflow-demo #wfClose{
+ color:#f5e8ff!important;-webkit-text-fill-color:#f5e8ff!important;
+ background:#342442!important;border-color:#745a87!important
+}
+
+/* v23.8.126 — Clearly usable Standard and downloadable Smart ONNX model catalog. */
+#page-tv .wf-standard-list{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px;margin-top:7px;border:1px solid #d9cce9;border-radius:9px}
+#page-tv .wf-standard-list div{display:grid;gap:3px;min-width:0}
+#page-tv .wf-standard-list b{font-size:12px}
+#page-tv .wf-standard-list small{color:#8b809a;font-size:10px}
+#page-tv .wf-standard-list button{flex-shrink:0;background:#ece1f8;color:#6f418e;border:1px solid #bca9d4;padding:7px 10px;border-radius:7px;font-weight:750;font-size:10px}
+#page-tv .wf-standard-list button:disabled{opacity:.85;cursor:default}
+#page-tv #wfSmartInstall{background:#6f36ae!important;color:white!important;border-color:#945fc7!important;min-width:128px}
+#page-tv #wfSmartRemove{background:#fff2f4!important;color:#ae3652!important;border:1px solid #e6a4ba!important}
+#page-tv .wf-model-row{flex-wrap:wrap;gap:7px}
+#page-tv #wfSmartModelSelect{min-width:220px;flex:1 1 270px}
+#page-tv #wfSmartProgress{display:block;margin-top:7px;font-size:11px;color:#5e9d89}
+#page-tv #wfSmartRemove[hidden]{display:none!important}
+html[data-theme=dark] #page-tv .wf-standard-list,html[data-theme=amoled] #page-tv .wf-standard-list{border-color:#65516f}
+html[data-theme=dark] #page-tv .wf-standard-list button,html[data-theme=amoled] #page-tv .wf-standard-list button{background:#3d2b51;color:#d7bbea}
+@media(max-width:680px){#page-tv .wf-standard-list{flex-wrap:wrap}#page-tv .wf-standard-list button{margin-left:auto}}
+
+/* v23.8.127 — Inline, native-WebView-safe model deletion confirmation. */
+#page-tv .wf-storage-unit{display:grid;gap:5px;min-width:0}
+#page-tv .wf-delete-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 10px;border-radius:8px;border:1px solid #d2a9ba;background:#fff6f8;color:#7d2c48}
+#page-tv .wf-delete-confirm[hidden]{display:none!important}
+#page-tv .wf-delete-question{flex:1 1 100%;font-size:11px;line-height:1.4}
+#page-tv .wf-delete-confirm button{border:1px solid #cdadba;border-radius:7px;background:white;padding:6px 10px;color:#74354b;font-size:11px;font-weight:700;cursor:pointer}
+#page-tv .wf-delete-confirm .wf-delete-yes{background:#b32d57;color:white;border-color:#a72c50}
+#page-tv .wf-delete-confirm button:disabled{opacity:.5;cursor:wait}
+#page-tv .wf-delete-confirm button:focus-visible{outline:2px solid #a33a66;outline-offset:2px}
+html[data-theme=dark] #page-tv .wf-delete-confirm,html[data-theme=amoled] #page-tv .wf-delete-confirm{background:#432637;border-color:#89506a;color:#ffdce8}
+html[data-theme=dark] #page-tv .wf-delete-confirm button,html[data-theme=amoled] #page-tv .wf-delete-confirm button{background:#eee7f0;color:#57283d}
+html[data-theme=dark] #page-tv .wf-delete-confirm .wf-delete-yes,html[data-theme=amoled] #page-tv .wf-delete-confirm .wf-delete-yes{background:#b42f60;color:#fff}
+
+/* v23.8.129 — Standard is preinstalled, click to verify; Smart downloads on click. */
+#page-tv .wf-standard-list #wfStandardInstalled{background:#3d956f!important;color:#fff!important;border-color:#2d825e!important;cursor:pointer!important;opacity:1!important}
+#page-tv #wfStandardStatus{display:block;margin-top:9px;font-size:11px;color:#43936f;line-height:1.45}
+#page-tv .wf-unavailable{font-size:10px;font-weight:750;color:#9a8eaa;white-space:nowrap}
+#page-tv #wfSmartProgress{display:block;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#page-tv #wfSmartInstall:disabled{cursor:wait;opacity:.7}
+html[data-theme=dark] #page-tv .wf-unavailable,html[data-theme=amoled] #page-tv .wf-unavailable{color:#afa4bc}
+html[data-theme=dark] #page-tv #wfStandardStatus,html[data-theme=amoled] #page-tv #wfStandardStatus{color:#8bdbb5}
+
+#page-tv .wf-easy-status{margin:8px 0 0;padding:8px 11px;border:1px solid #dfd4f4;border-radius:9px;color:#634287;background:#f9f4ff;font-size:12px;line-height:1.45;font-weight:650}
+#page-tv .wf-easy-status[data-state="ready"]{border-color:#a1d3bb;color:#226749;background:#f1faf5}
+#page-tv .wf-easy-status[data-state="error"]{border-color:#edc5a6;color:#94502a;background:#fff8f1}
+html[data-theme="dark"] #page-tv .wf-easy-status{background:#292237;color:#ddc7ff;border-color:#564771}
+html[data-theme="dark"] #page-tv .wf-easy-status[data-state="ready"]{background:#203a32;color:#a7e3c4}
+html[data-theme="dark"] #page-tv .wf-easy-status[data-state="error"]{background:#442b25;color:#ffc8a7}
+
+/* Most viewers should never need to open AI model settings to switch modes. */
+#page-tv .watchflow-demo > .wf-modes{margin:12px 0 7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#page-tv .watchflow-demo > #wfModeHint{margin:4px 0 10px;font-size:11px;color:#777b97}
+@media(max-width:670px){#page-tv .watchflow-demo > .wf-modes{grid-template-columns:1fr}}
+
+#page-tv #wfSettings .wf-model-picker{display:grid;gap:10px}
+#page-tv #wfSettings .wf-model-picker>strong,#page-tv #wfSettings .wf-model-picker>label{font-size:14px;font-weight:800}
+#page-tv #wfSettings .wf-model-current{border-color:#a05edf;box-shadow:inset 0 0 0 1px #a05edf}
+#page-tv #wfSettings .wf-smart-details[open] .wf-smart-list{display:grid}
+#page-tv #wfSettings .wf-smart-details summary{font-weight:700}
+html[data-theme=dark] #page-tv #wfSettings .wf-model-current,html[data-theme=amoled] #page-tv #wfSettings .wf-model-current{border-color:#b47cef;box-shadow:inset 0 0 0 1px #b47cef}
+
+/* Exclusive WatchFlow model sections; hidden remains authoritative. */
+#page-tv #wfSettings #wfStandardModels[hidden],
+#page-tv #wfSettings #wfSmartModels[hidden],
+#page-tv #wfSettings #wfIntelligenceModels[hidden]{display:none!important}
+#page-tv #wfInternetResearchStatus{display:block;padding:8px 10px;margin:6px 0;
+ background:#f5eaff;border:1px solid #ae91d0;color:#644085;border-radius:8px;font-size:11px;line-height:1.5}
+html[data-theme=dark] #page-tv #wfInternetResearchStatus,
+html[data-theme=amoled] #page-tv #wfInternetResearchStatus{background:#32243f;border-color:#785492;color:#e1c7f5}

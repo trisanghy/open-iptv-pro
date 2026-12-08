@@ -39,33 +39,11 @@
 @container (max-width:680px){
  #page-tv .player-control-card #liveTtsStatus{flex:1 1 100%!important;max-width:100%!important;}
 }
-
-/* v4.23.48 additional TTS voice picker */
-#page-tv .player-control-card #liveTtsVoice {
- flex:0 1 180px!important;min-width:132px!important;max-width:200px!important;
- height:29px!important;min-height:29px!important;padding:3px 21px 3px 7px!important;
- font-size:11px!important;border-radius:8px!important;
+/* Rust Lab v22: compact Vietnamese voice selector and preview control. */
+#page-tv .player-control-card .caption-third-controls #liveTtsVoice{
+ width:170px!important;min-width:145px!important;max-width:200px!important;
 }
-@media (max-width:850px){
- #page-tv .player-control-card #liveTtsVoice{flex:1 1 150px!important;max-width:100%!important;}
-}
-
-/* v4.23.49 · responsive premium voice picker, actionable TTS errors */
-#page-tv .player-control-card #liveTtsVoice { max-width:270px!important;min-width:175px!important; }
-#page-tv .player-control-card #liveTtsPreview {
- min-height:29px!important;padding:4px 9px!important;border-radius:8px!important;
- background:var(--surface2,#1a2835)!important;border:1px solid var(--edge,#344450)!important;
- color:var(--fg,#eff4f9)!important;font-size:11px!important;
-}
-#page-tv .player-control-card #liveTtsStatus[data-error="true"]{color:#ff887f!important;}
-
-/* v4.23.52: pitch-preserving TTS speed picker in the existing wrapped third row */
-#page-tv .player-control-card #liveTtsSpeed {
- flex:0 0 82px!important; width:82px!important; min-width:76px!important;max-width:90px!important;
- min-height:29px!important;height:29px!important;padding:3px 19px 3px 7px!important;
- border-radius:8px!important;font-size:11px!important;
-}
-#page-tv .player-control-card .caption-third-controls{flex-wrap:wrap!important;}
-@container (max-width:750px){
- #page-tv .player-control-card #liveTtsSpeed{flex:0 0 76px!important;width:76px!important;}
+#page-tv .player-control-card .caption-third-controls #liveTtsVoice[hidden],
+#page-tv .player-control-card .caption-third-controls #liveTtsVoicePreview[hidden]{
+ display:none!important;
 }

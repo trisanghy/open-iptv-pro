@@ -27,9 +27,10 @@ test('CC is inline without an outer modal frame',()=>{
  assert.match(css,/border:0!important/);
  assert.match(code,/content\.appendChild\(panel\)/);
 });
-test('Electron CC customizer remains wired',()=>{
- assert.match(html,/id="subtitleOptionsBtn"/);
- assert.match(html,/id="subtitleOptionsPanel"/);
+test('fullscreen CC portal is retained on Rust Lab',()=>{
+ const cc=fs.readFileSync(path.join(root,'rust-subtitle-controls-v23-8-5.js'),'utf8');
+ assert.match(cc,/unified-inline-cc/);
+ assert.match(cc,/const parent=fullscreen\?frame:document\.body/);
 });
 
 test('compact unified trigger and one-row desktop TTS keep all controls without cloning',()=>{
@@ -45,6 +46,7 @@ test('compact unified trigger and one-row desktop TTS keep all controls without 
  assert.match(code,/content\.appendChild\(row\.firstChild\)/);
  assert.match(css,/@container \(max-width:740px\)/);
 });
+
 
 test('v3: all four TTS selects occupy the first grid row, including narrow player panels',()=>{
  const part=css.slice(css.lastIndexOf('/* One-row TTS v3:'));

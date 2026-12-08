@@ -1,0 +1,22 @@
+[
+  {
+    "id": "qwen3-asr-06",
+    "name": "Qwen3-ASR 0.6B INT8",
+    "mb": 879,
+    "ram": 8,
+    "cores": 4,
+    "description": "ONNX · đa ngôn ngữ, gồm tiếng Việt",
+    "archive": "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25",
+    "sha": "393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96"
+  },
+  {
+    "id": "zipformer-vi",
+    "name": "Zipformer tiếng Việt 30M INT8",
+    "mb": 26,
+    "ram": 4,
+    "cores": 2,
+    "description": "ONNX · chuyên tiếng Việt, siêu nhẹ",
+    "archive": "sherpa-onnx-zipformer-vi-30M-int8-2026-02-09",
+    "sha": "da8b637947091829d7ee9eda23da2a4ec7caa399233a3f4e34eb719fb2ea6b9b"
+  }
+]

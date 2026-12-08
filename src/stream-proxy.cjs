@@ -38,7 +38,7 @@ async function relayStream({req,res,url,proxyUrl,fetcher=fetch,connectTimeoutMs=
   const reader=upstream.body.getReader();
   const first=await reader.read();
   const head=Buffer.from(first.value||[]);
-  const info=inspectMedia({url:upstream.url,contentType:type,sample:head.subarray(0,65536)});
+  const info=inspectMedia({url:upstream.url,contentType:type,sample:head.subarray(0,65536).toString('utf8')});
   if(info.dash||/\.mpd(?:[?#]|$)/i.test(url)){
    let bytes=head.length;const chunks=[head];
    if(bytes>MAX_HLS_BYTES)throw Error('Manifest DASH vượt giới hạn 5 MB');
