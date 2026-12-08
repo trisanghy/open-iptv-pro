@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.4
+# ASO_RECEIPT_VERSION=13.23.5
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.4"
+RUNNER_VERSION="13.23.5"
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -270,14 +270,16 @@ def synthetic_ui_seed(identifier):
     atomic(path,json.dumps(fixture,separators=(",",":")))
     return path,token
 
-def real_m3u_seed(src,env,path,previous_token,logdir):
-    # Only explicitly designated files or the known playlist filename; never scan
-    # arbitrary personal files, browser storage or installed app databases.
-    candidates=[ROOT/"real-test.m3u",ROOT/"real-test.m3u8",
+def real_m3u_path():
+    # Exact user-designated file names only; never scan arbitrary personal files.
+    candidates=[Path.home()/"Desktop"/"1611iptv.m3u",Path.home()/"Downloads"/"1611iptv.m3u",ROOT/"real-test.m3u",ROOT/"real-test.m3u8",
         Path.home()/"Downloads"/"VTV_gop_2_nguon(1).m3u",
         Path.home()/"Downloads"/"VTV_gop_2_nguon (1).m3u",
         Path.home()/"Desktop"/"VTV_gop_2_nguon(1).m3u"]
-    configured=next((p for p in candidates if p.is_file() and not p.is_symlink()),None)
+    return next((p for p in candidates if p.is_file() and not p.is_symlink()),None)
+
+def real_m3u_seed(src,env,path,previous_token,logdir):
+    configured=real_m3u_path()
     if not configured:return {"status":"MISSING_REAL_PLAYLIST"},None
     if configured.stat().st_size>16*1024*1024:return {"status":"INVALID_PLAYLIST_SIZE"},None
     old=json.loads(path.read_text(encoding="utf-8"))
@@ -438,7 +440,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
                         attempt_real=attempt(logdir/"real-m3u",ui_path,real_token,real=True)
                         result["real_m3u"]={**seed_info,**attempt_real.get("ui_result",{}),"status":attempt_real["status"],"main_peak_sampled_rss_mib":attempt_real.get("main_peak_sampled_rss_mib"),"main_median_cpu_pct_ps":attempt_real.get("main_median_cpu_pct_ps")}
                         atomic(logdir/"real-m3u-result.json",json.dumps(result["real_m3u"],ensure_ascii=False,indent=2))
-                    else:say("M3U thật:",seed_info["status"],"| đặt real-test.m3u trong thư mục profile IPTV")
+                    else:say("M3U thật:",seed_info["status"],"| cần ~/Desktop/1611iptv.m3u hoặc real-test.m3u trong profile IPTV")
             except (OSError,ValueError,TypeError,AttributeError):result["native_ui"]={"status":"FIXTURE_SEED_FAILED"}
     except (OSError,ValueError,KeyError,plistlib.InvalidFileException) as e:
         result["status"]="LAUNCH_ERROR";result["error_type"]=type(e).__name__
@@ -1567,6 +1569,7 @@ def cache_complete(data):
     if not data:return False
     checks={c.get("name"):c.get("status") for c in data["checks"]}
     if "rust-native-ui" not in checks or "rust-real-m3u" not in checks:return False
+    if checks["rust-real-m3u"]=="MISSING_REAL_PLAYLIST" and real_m3u_path() is not None:return False
     return checks.get("rust-native-build") in ("PASS","FAIL","TIMEOUT") and (
         checks.get("rust-native-build")!="PASS" or checks.get("rust-native-launch") in ("PASS","RECOVERED_ON_RETRY","EARLY_EXIT","WINDOW_NOT_VERIFIED","LAUNCH_ERROR","MISSING_OR_AMBIGUOUS_APP","WRONG_BUNDLE_ID","SIGNATURE_FAILED","LAUNCHSERVICES_FAILED","LAUNCHSERVICES_TIMEOUT","NO_PROCESS_OBSERVED","WINDOW_PROBE_UNAVAILABLE","EXISTING_APP_OR_PROBE_ERROR","EXTERNAL_REOPEN_DETECTED"))
 
@@ -1629,6 +1632,12 @@ def main():
     say("Runner IPTV",RUNNER_VERSION,"| tự nạp runner + kiểm tra cache + native build |",TARGET_BRANCH)
     while not stop:
         sha=head()
+        if sha and sha==last and real_m3u_path() is not None:
+            current_report=LOGS/("ASO-"+PROFILE+"-"+sha[:12]+".txt")
+            saved=cached_data(current_report,sha)
+            if saved and any(c.get("name")=="rust-real-m3u" and c.get("status")=="MISSING_REAL_PLAYLIST" for c in saved.get("checks",[])):
+                say("Đã tìm thấy playlist M3U thật; chạy lại commit hiện tại.")
+                last=""
         if not sha or sha==last:
             if "--once" in sys.argv:return 0 if last else 1
             if sha and pending and time.monotonic()>=retry_at:

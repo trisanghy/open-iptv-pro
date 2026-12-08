@@ -119,7 +119,7 @@
   const node=document.createElement('div');node.className='toast'+(type==='error'?' err':type==='warn'?' warn':'');node.textContent=message;
   const area=$('#toastArea');while(area.children.length>=3)area.firstElementChild?.remove();area.append(node);setTimeout(()=>node.remove(),5500);
  }
- function setPage(p){if(p==='collector'||p==='discovery')p='sources';if(window.IPTVProAdvanced?.canEnterPage?.(p)===false){toast('Trang này bị khóa trong hồ sơ trẻ em','warn');return;}const last=page;page=p;if(last!==p){const scrolling=$('.content');if(scrolling)scrolling.scrollTop=0;}$$('.nav[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$$('.page').forEach(x=>x.classList.remove('active-page'));$('#page-'+p)?.classList.add('active-page');if($('#pageTitle'))$('#pageTitle').textContent=({tv:'Xem truyền hình',fav:'Kênh yêu thích',shots:'Ảnh chụp kênh',sources:'Quản lý nguồn',discovery:'Smart Discovery',doctor:'Smart IPTV Doctor 3.0',health:'Sức khỏe kênh',folders:'Thư mục kênh',epg:'Lịch phát sóng EPG',settings:'Cài đặt'})[p]||'Open IPTV Pro';render();window.OpenIPTVAutoPiP?.onPageChange?.(p,last);window.IPTVExtras?.onPage?.(p);window.IPTVProAdvanced?.onPage?.(p,last);window.IPTVDVR?.onPage?.(p);window.IPTVCollectorUI?.refresh?.();}
+ function setPage(p){if(p==='collector'||p==='discovery')p='sources';if(window.IPTVProAdvanced?.canEnterPage?.(p)===false){toast('Trang này bị khóa trong hồ sơ trẻ em','warn');return;}const last=page;page=p;if(last!==p){const scrolling=$('.content');if(scrolling)scrolling.scrollTop=0;}$$('.nav[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$$('.page').forEach(x=>x.classList.remove('active-page'));$('#page-'+p)?.classList.add('active-page');if($('#pageTitle'))$('#pageTitle').textContent=({tv:'Xem truyền hình',fav:'Kênh yêu thích',shots:'Ảnh chụp kênh',sources:'Quản lý nguồn',discovery:'Smart Discovery',doctor:'Smart IPTV Doctor 3.0',health:'Sức khỏe kênh',folders:'Thư mục kênh',epg:'Lịch phát sóng EPG',settings:'Cài đặt'})[p]||'Open IPTV Pro';renderPage(p);window.OpenIPTVAutoPiP?.onPageChange?.(p,last);window.IPTVExtras?.onPage?.(p);window.IPTVProAdvanced?.onPage?.(p,last);window.IPTVDVR?.onPage?.(p);window.IPTVCollectorUI?.refresh?.();}
  function closeModal(){$('#modal').classList.add('hidden');modalHandler=null;}
  function openModal(title,html,onSubmit,confirmText='Xác nhận'){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=html;$('#modalConfirm').textContent=confirmText;modalHandler=onSubmit;$('#modal').classList.remove('hidden');setTimeout(()=>$('#modalBody input:not([type=radio])')?.focus(),40);}
  function groupName(c){return core.cleanGroup?core.cleanGroup(c.group||'Khác'):(c.group||'Khác').replace(/\s*\|\s*Kiểm tra:.+$/i,'').trim()||'Khác';}
@@ -239,14 +239,15 @@
   return a;
  }
  function renderList(preserve=false){
-  syncGroupOrder();
+  const groupOrder=syncGroupOrder();
   const prev=preserve?preserveListScroll():null;
   const result=channelView(),isRecent=filter==='recent';$('#channelMeta').textContent=isRecent?`${result.length} kênh vừa xem`:`${result.length} / ${store.channels.length} kênh`;
   const target=$('#channelList');target.replaceChildren();
   if(!result.length){target.innerHTML=`<div class="empty-list">${isRecent?'Chưa có kênh vừa xem. Kênh phát thành công sẽ tự xuất hiện ở đây.':store.channels.length?'Không thấy kênh phù hợp.':'Chưa có kênh. Dùng Mở file M3U hoặc Thêm URL để nhập danh sách.'}</div>`;restoreListScroll(prev);updateSelectionUI();return;}
   const groups=new Map();if(isRecent)groups.set('Kênh vừa xem',result);else result.forEach(c=>{const g=groupName(c);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(c)});
   const showEmpty=filter==='all'&&!$('#searchBox').value.trim();
-  const orderedGroups=isRecent?['Kênh vừa xem']:groupNames().filter(g=>showEmpty||groups.has(g)).concat([...groups.keys()].filter(g=>!groupNames().includes(g)));
+  const orderedSet=new Set(groupOrder);
+  const orderedGroups=isRecent?['Kênh vừa xem']:groupOrder.filter(g=>showEmpty||groups.has(g)).concat([...groups.keys()].filter(g=>!orderedSet.has(g)));
   const f=document.createDocumentFragment();
   orderedGroups.forEach(group=>{
     const entries=isRecent?(groups.get(group)||[]):organizer.sorted(store,group,groups.get(group)||[]),collapsed=!isRecent&&store.collapsedGroups.includes(group)&&!$('#searchBox').value.trim();
@@ -455,10 +456,20 @@
   window.IPTVProAdvanced?.onFavoritesChanged?.();
   window.dispatchEvent(new CustomEvent('openiptv:favorites-changed',{detail:{count:favCore.visible(store).length}}));
  }
+ // Navigation is not a data mutation. Leave the other mounted pages intact.
+ // Mutation callers still use the complete render() to keep all views synchronized.
+ function renderPage(p){
+  if(p==='tv'){updatePlayerFavorite();updateManualLinks();}
+  else if(p==='sources')renderSources();
+  else if(p==='shots')renderShots();
+  else if(p==='fav')renderFavorites();
+  else if(p==='folders')renderFolders();
+  window.IPTVExtras?.render?.();
+ }
  function render(preserveScroll=false){
   syncGroupOrder();
   const visibleFavorites=favCore.sync(store);
-  const enabled=store.sources.filter(s=>s.enabled!==false);const visible=store.channels.filter(c=>enabled.some(s=>s.id===c.sourceId));
+  const visible=enabledChannels();
   $('#navCount').textContent=visible.length;$('#favCount').textContent=visibleFavorites.length;$('#sourceCount').textContent=store.sources.length;$('#footerCounts').textContent=`${store.channels.length} kênh • ${store.sources.length} nguồn`;
   if($('#activeSourceTag'))$('#activeSourceTag').textContent=store.sources.length?`${store.sources.length} nguồn M3U`:'Chưa có nguồn';
   renderList(preserveScroll);renderSources();renderShots();renderFavorites();renderFolders();$('#folderCount').textContent=groupNames().length;
