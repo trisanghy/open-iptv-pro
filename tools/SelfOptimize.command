@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.2
+# ASO_RECEIPT_VERSION=13.23.3
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,8 +15,8 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.2"
-LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
+RUNNER_VERSION="13.23.3"
+LIMITATIONS="Rust/Tauri snapshot: locked build, native launch smoke, instrumented native WKWebView DOM interaction benchmark on 1000 synthetic channels and bundled local video decode. DOM events are not physical input; local decode is not IPTV relay/HLS channel switching. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
 REMOTE="https://github.com/trisanghy/"+REPO+".git"
@@ -229,7 +229,56 @@ def native_failure_evidence(app,exe,pid,launch_wall,logdir):
     result["crash_report"]="NOT_FOUND"
     return result
 
-def native_smoke(src,env,logdir,target,identifier,probe):
+def prepare_native_ui(src,env,task,checks):
+    # Instrument only the disposable checkout; never alter the committed renderer.
+    script=src/"scripts/self-optimize-native-ui.js"
+    if not script.is_file():
+        checks.append({"name":"rust-native-ui-fixture","status":"MISSING_SUITE"});return False
+    if not task("rust-native-ui-script-syntax",["node","--check",str(script)],src,30):return False
+    renderer=src/"renderer"
+    shutil.copyfile(script,renderer/"aso-native-ui.js")
+    html=renderer/"index.html"
+    source=html.read_text(encoding="utf-8")
+    if source.count("</body>")!=1:
+        checks.append({"name":"rust-native-ui-fixture","status":"INVALID"});return False
+    html.write_text(source.replace("</body>",'<script src="aso-native-ui.js"></script></body>'),encoding="utf-8")
+    ffmpeg=src/"src-tauri/resources/ffmpeg"
+    if not ffmpeg.is_file():
+        checks.append({"name":"rust-native-ui-video-fixture","status":"MISSING_TOOL"});return False
+    return task("rust-native-ui-video-fixture",[str(ffmpeg),"-hide_banner","-loglevel","error","-y","-f","lavfi","-i","testsrc2=size=640x360:rate=30","-t","12","-an","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-movflags","+faststart",str(renderer/"aso-fixture.mp4")],src,120)
+
+def synthetic_ui_seed(identifier):
+    # Tauri macOS app_data_dir is Application Support / bundle identifier.
+    # Identifier is random per run. Never touch the normal IPTV bundle or data.
+    if not re.fullmatch(r"org\.openiptvpro\.selfoptimize\.b[0-9a-f]{12}\.r[0-9a-f]{20}",identifier):raise ValueError("unsafe test bundle")
+    root=Path.home()/"Library/Application Support"/identifier
+    if root.is_symlink():raise ValueError("unexpected symlink")
+    root.mkdir(parents=False,exist_ok=True,mode=0o700)
+    path=root/"primary-store-v1.json"
+    if path.is_symlink():raise ValueError("unexpected symlink")
+    if path.exists():
+        old=json.loads(path.read_text(encoding="utf-8"))
+        if old.get("channels") or old.get("sources"):raise ValueError("nonempty benchmark store")
+    token="aso-"+os.urandom(10).hex()
+    groups=["ASO Group %02d"%i for i in range(10)]
+    channels=[{"id":"aso-%04d"%i,"name":"ASO Channel %04d"%i,"group":groups[(i-1)//100],"sourceId":"aso-source","url":"https://aso-fixture.invalid/%04d.m3u8"%i,"logo":"","status":"uncertain"} for i in range(1,1001)]
+    fixture={"sources":[{"id":"aso-source","name":"ASO synthetic fixture","type":"file","enabled":True}],"channels":channels,"favorites":[],"snapshots":{},"folders":[],"groupOrder":groups,"channelOrder":{},"collapsedGroups":[],"current":"","volume":0,"videoFit":"contain","autoRefreshM3UOnStart":False,"checkerVersion":3,"__aso_fixture":{"schema":"oiptv-native-ui-v1","token":token}}
+    atomic(path,json.dumps(fixture,separators=(",",":")))
+    return path,token
+
+def read_native_ui_result(path,token):
+    try:
+        if path.is_symlink() or path.stat().st_size>8000000:return None
+        data=json.loads(path.read_text(encoding="utf-8"))
+        result=data.get("__aso_ui_result")
+        if not isinstance(result,dict) or result.get("token")!=token or result.get("schema")!="oiptv-native-ui-v1":return None
+        if result.get("status") not in ("PASS","FAIL") or not isinstance(result.get("metrics"),list) or not isinstance(result.get("checks"),list):return None
+        if len(result["metrics"])>15 or len(result["checks"])>10:return None
+        result=dict(result);result.pop("token",None)
+        return result
+    except (OSError,ValueError,TypeError,AttributeError):return None
+
+def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
     result={"name":"rust-native-launch","status":"FAIL","scope":"macOS LaunchServices main process and on-screen window","main_process_samples":[]}
     bundles=list((src/"src-tauri"/"target"/target/"release"/"bundle"/"macos").glob("*.app"))
     if not bundles:
@@ -262,7 +311,7 @@ def native_smoke(src,env,logdir,target,identifier,probe):
         result["signature_verify"]=verify["status"]
         if sign["status"]!="PASS" or verify["status"]!="PASS":
             result["status"]="SIGNATURE_FAILED";return result
-        def attempt(directory):
+        def attempt(directory,ui_path=None,ui_token=None):
             directory.mkdir(parents=True,exist_ok=True,mode=0o700)
             out={"main_process_samples":[],"status":"FAIL"}
             pid=None;first=None;next_sample=0
@@ -280,7 +329,7 @@ def native_smoke(src,env,logdir,target,identifier,probe):
                 out["open_exit"]=opened.returncode
                 if opened.returncode!=0:
                     out["status"]="LAUNCHSERVICES_FAILED";return out
-                deadline=start+45
+                deadline=start+(180 if ui_path else 45)
                 while not stop and time.monotonic()<deadline:
                     now=time.monotonic()
                     observed=lookup()
@@ -306,11 +355,17 @@ def native_smoke(src,env,logdir,target,identifier,probe):
                                 try:out["main_process_samples"].append({"elapsed_s":round(now-start,2),"cpu_pct_ps":float(fields[0]),"rss_mib":round(int(fields[1])/1024,2)})
                                 except ValueError:pass
                             next_sample=now+1
-                        if first is not None and now-first>=10:
+                        if ui_path:
+                            ui=read_native_ui_result(ui_path,ui_token)
+                            if ui is not None:
+                                out["ui_result"]=ui
+                                out["status"]="PASS" if first is not None and ui["status"]=="PASS" else "UI_FAILED"
+                                break
+                        elif first is not None and now-first>=10:
                             out["status"]="PASS";break
                     time.sleep(.25)
                 if stop:out["status"]="STOP"
-                elif out["status"]=="FAIL":out["status"]="WINDOW_NOT_VERIFIED"
+                elif out["status"]=="FAIL":out["status"]="UI_RESULT_TIMEOUT" if ui_path else "WINDOW_NOT_VERIFIED"
                 out["alive_s"]=round(time.monotonic()-start,3)
                 if out["status"] in ("EARLY_EXIT","NO_PROCESS_OBSERVED"):
                     out["failure_evidence"]=native_failure_evidence(app,exe,pid or 0,launch_wall,directory)
@@ -337,6 +392,14 @@ def native_smoke(src,env,logdir,target,identifier,probe):
             result["first_launch"]=first
             result["reopen_attempt"]=second
             if second["status"]=="PASS":result["status"]="RECOVERED_ON_RETRY"
+        if ui_ready and result["status"]=="PASS" and not stop and lookup()=="NONE":
+            try:
+                ui_path,ui_token=synthetic_ui_seed(identifier)
+                say("Kiểm thử UI native: 1000 kênh giả lập + video local")
+                ui_attempt=attempt(logdir/"native-ui",ui_path,ui_token)
+                result["native_ui"]={**ui_attempt.get("ui_result",{}),"status":ui_attempt["status"],"main_process_samples":ui_attempt["main_process_samples"],"main_peak_sampled_rss_mib":ui_attempt.get("main_peak_sampled_rss_mib"),"main_median_cpu_pct_ps":ui_attempt.get("main_median_cpu_pct_ps"),"window_observed_ms":ui_attempt.get("window_observed_ms")}
+                atomic(logdir/"native-ui-result.json",json.dumps(result["native_ui"],ensure_ascii=False,indent=2))
+            except (OSError,ValueError,TypeError,AttributeError):result["native_ui"]={"status":"FIXTURE_SEED_FAILED"}
     except (OSError,ValueError,KeyError,plistlib.InvalidFileException) as e:
         result["status"]="LAUNCH_ERROR";result["error_type"]=type(e).__name__
     say(json.dumps(result,ensure_ascii=False));return result
@@ -621,7 +684,8 @@ def measure(sha):
                                 checks.append({"name":"rust-native-build","status":"BLOCKED_BY_CARGO_FETCH"})
                             else:
                                 # Separate bundle identity prevents accessing the installed app's data.
-                                identifier="org.openiptvpro.selfoptimize.b"+sha[:12]
+                                identifier="org.openiptvpro.selfoptimize.b"+sha[:12]+".r"+os.urandom(10).hex()
+                                ui_ready=prepare_native_ui(src,env,task,checks)
                                 config=json.dumps({"identifier":identifier,"productName":"Open IPTV Pro Self Optimize"})
                                 say("BUILD Rust/Tauri release:",target,"|",sha[:12])
                                 build_ok=task("rust-native-build",["npm","--ignore-scripts","run","build","--","--target",target,"--bundles","app","--ci","--no-sign","--config",config,"--","--locked"],src,5400)
@@ -630,8 +694,9 @@ def measure(sha):
                                     probe_src=temp/"window-probe.swift"
                                     probe_src.write_text("import Foundation\nimport AppKit\nimport CoreGraphics\nlet args = CommandLine.arguments\nif args.count >= 4 && args[1].hasPrefix(\"--\") {\n    let expectedURL = URL(fileURLWithPath: args[3]).resolvingSymlinksInPath().standardizedFileURL\n    let apps = NSRunningApplication.runningApplications(withBundleIdentifier: args[2]).filter { !$0.isTerminated }\n    let exact = apps.filter { $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == expectedURL }\n    if args[1] == \"--lookup\" {\n        if apps.isEmpty { print(\"NONE\") }\n        else if apps.count == 1 && exact.count == 1 { print(exact[0].processIdentifier) }\n        else { print(\"CONFLICT\") }\n    } else if args.count == 5, let wanted = Int32(args[4]), exact.count == 1, exact[0].processIdentifier == wanted {\n        if args[1] == \"--terminate\" { print(exact[0].terminate() ? \"TERMINATING\" : \"FAILED\") }\n        else if args[1] == \"--force-terminate\" { print(exact[0].forceTerminate() ? \"TERMINATING\" : \"FAILED\") }\n    }\n    exit(0)\n}\nguard args.count == 2, let pid = Int(args[1]) else { exit(1) }\nlet rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []\nfor row in rows {\n    if (row[kCGWindowOwnerPID as String] as? Int) != pid { continue }\n    if (row[kCGWindowLayer as String] as? Int) != 0 { continue }\n    if let bounds = row[kCGWindowBounds as String] as? [String: Any], (bounds[\"Width\"] as? Double ?? 0) >= 400, (bounds[\"Height\"] as? Double ?? 0) >= 300 { print(\"WINDOW\"); break }\n}\n",encoding="utf-8")
                                     probe_ok=task("rust-window-probe-build",["/usr/bin/xcrun","swiftc",str(probe_src),"-o",str(probe)],src,180)
-                                    native_launch=native_smoke(src,env,logdir,target,identifier,probe if probe_ok else None)
+                                    native_launch=native_smoke(src,env,logdir,target,identifier,probe if probe_ok else None,ui_ready)
                                     checks.append(native_launch)
+                                    checks.append({"name":"rust-native-ui","status":native_launch.get("native_ui",{}).get("status","BLOCKED_BY_LAUNCH_OR_FIXTURE")})
                                 else:checks.append({"name":"rust-native-launch","status":"BLOCKED_BY_BUILD"})
                             if rust_ok and sdk_ok and any(c["name"] in ("rust-cargo-fetch","rust-cargo-fetch-candidate") and c["status"]=="PASS" for c in checks):task("rust-native-tests",["cargo","test","--locked","--manifest-path","src-tauri/Cargo.toml"],src,2400)
         elif PROFILE=="tizen":
@@ -663,7 +728,7 @@ def measure(sha):
             for name in ("index.html","robots.txt","sitemap.xml","projects.json"):
                 checks.append({"name":"exists-"+name,"status":"PASS" if (src/name).is_file() else "FAIL"})
         if PROFILE=="iptv":
-            for label in ("rust-native-build","rust-native-launch"):
+            for label in ("rust-native-build","rust-native-launch","rust-native-ui"):
                 if not any(c["name"]==label for c in checks):
                     checks.append({"name":label,"status":"BLOCKED_BY_PREREQUISITES"})
         audit=static_audit(src)
@@ -675,7 +740,7 @@ def measure(sha):
         scope_result="PASS_CHECKS_ONLY" if checks and all(c["status"]=="PASS" for c in checks) else "INCOMPLETE_OR_FAILED"
         data={"repo":"trisanghy/"+REPO,"branch":TARGET_BRANCH,"runner_branch":BRANCH,"source_sha":sha,"profile":PROFILE,"checks":checks,"static":audit,"limitations":LIMITATIONS,
               "runner_version":RUNNER_VERSION,"audit_policy":"v2.0","check_scope_result":scope_result,"status_counts":counts,
-              "core_benchmark":core_benchmark,"native_launch":native_launch,"performance_result":"CORE_AND_NATIVE_SMOKE" if native_launch and native_launch["status"]=="PASS" and core_benchmark else "CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"CANDIDATE_LOCK_SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" and any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" else "NOT_MEASURED",
+              "core_benchmark":core_benchmark,"native_launch":native_launch,"performance_result":"CORE_AND_NATIVE_UI_PARTIAL" if native_launch and native_launch.get("native_ui",{}).get("status")=="PASS" and core_benchmark else "CORE_AND_NATIVE_SMOKE" if native_launch and native_launch["status"]=="PASS" and core_benchmark else "CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"UI_FIXTURE_ONLY" if native_launch and native_launch.get("native_ui",{}).get("status")=="PASS" and not any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "CANDIDATE_LOCK_SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" and any(c["status"]=="UNCOMMITTED_LOCKFILE" for c in checks) else "SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" else "NOT_MEASURED",
               "environment":{"platform":sys.platform,"architecture":os.uname().machine,"python":sys.version.split()[0],"node":cmd(["node","--version"],8,env),"npm":cmd(["npm","--version"],8,env)}}
         atomic(logdir/"result.json",json.dumps(data,ensure_ascii=False,indent=2))
         say("Kết quả cục bộ:",logdir)
@@ -1460,6 +1525,7 @@ def cached_data(path,sha):
 def cache_complete(data):
     if not data:return False
     checks={c.get("name"):c.get("status") for c in data["checks"]}
+    if "rust-native-ui" not in checks:return False
     return checks.get("rust-native-build") in ("PASS","FAIL","TIMEOUT") and (
         checks.get("rust-native-build")!="PASS" or checks.get("rust-native-launch") in ("PASS","RECOVERED_ON_RETRY","EARLY_EXIT","WINDOW_NOT_VERIFIED","LAUNCH_ERROR","MISSING_OR_AMBIGUOUS_APP","WRONG_BUNDLE_ID","SIGNATURE_FAILED","LAUNCHSERVICES_FAILED","LAUNCHSERVICES_TIMEOUT","NO_PROCESS_OBSERVED","WINDOW_PROBE_UNAVAILABLE","EXISTING_APP_OR_PROBE_ERROR","EXTERNAL_REOPEN_DETECTED"))
 
