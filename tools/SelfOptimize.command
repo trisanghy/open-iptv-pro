@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.18.5
+# ASO_RECEIPT_VERSION=13.18.6
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -33,9 +33,9 @@ signal.signal(signal.SIGTERM,stop_handler);signal.signal(signal.SIGINT,stop_hand
 def atomic(path,data):
     tmp=path.with_suffix(".tmp")
     tmp.write_text(data,encoding="utf-8");os.replace(tmp,path)
-def cmd(args,timeout=20):
+def cmd(args,timeout=20,env=None):
     try:
-        p=subprocess.run(args,capture_output=True,text=True,timeout=timeout)
+        p=subprocess.run(args,capture_output=True,text=True,timeout=timeout,env=env)
         return p.stdout.strip() if p.returncode==0 else ""
     except (OSError,subprocess.TimeoutExpired):return ""
 def head():
@@ -175,7 +175,7 @@ def native_smoke(src,env,logdir,target,identifier,probe):
         result["main_median_cpu_pct_ps"]=round(statistics.median(x["cpu_pct_ps"] for x in samples),2)
     say(json.dumps(result,ensure_ascii=False));return result
 
-def toolchain_path():
+def toolchain_path(fakehome):
     # GUI launchers inherit a minimal PATH; do not source personal shell scripts.
     home=Path.home()
     inherited=[p for p in os.environ.get("PATH","").split(os.pathsep) if p and os.path.isabs(p)]
@@ -189,7 +189,7 @@ def toolchain_path():
     for p in paths:
         if not all(os.access(str(Path(p)/x),os.X_OK) for x in ("node","npm")):continue
         trial=os.pathsep.join([p]+[x for x in paths if x!=p])
-        probe_env=dict(os.environ,PATH=trial)
+        probe_env={"PATH":trial,"HOME":str(fakehome),"LANG":"en_US.UTF-8","CI":"1"}
         try:
             versions=[subprocess.run([str(Path(p)/x),"--version"],env=probe_env,capture_output=True,text=True,timeout=8) for x in ("node","npm")]
             if all(v.returncode==0 and v.stdout.strip() for v in versions):
@@ -201,7 +201,7 @@ def measure(sha):
     logdir=Path(tempfile.mkdtemp(prefix=sha[:12]+"-",dir=LOGS))
     with tempfile.TemporaryDirectory(prefix="aso-"+PROFILE+"-") as temp:
         temp=Path(temp);src=temp/"source";fakehome=temp/"home";fakehome.mkdir();(temp/"tmp").mkdir()
-        env={"PATH":toolchain_path() if PROFILE=="iptv" else os.environ.get("PATH","/usr/bin:/bin"),"HOME":str(fakehome),"TMPDIR":str(temp/"tmp"),"LANG":"en_US.UTF-8","CI":"1","GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null","GIT_TERMINAL_PROMPT":"0","PYTHONDONTWRITEBYTECODE":"1"}
+        env={"PATH":toolchain_path(fakehome) if PROFILE=="iptv" else os.environ.get("PATH","/usr/bin:/bin"),"HOME":str(fakehome),"TMPDIR":str(temp/"tmp"),"LANG":"en_US.UTF-8","CI":"1","GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null","GIT_TERMINAL_PROMPT":"0","PYTHONDONTWRITEBYTECODE":"1"}
         clone=run("checkout",["/usr/bin/git","clone","--quiet","--single-branch","--depth","1","--branch",TARGET_BRANCH,REMOTE,str(src)],temp,env,logdir,180)
         if clone["status"]!="PASS" or cmd(["/usr/bin/git","-C",str(src),"rev-parse","HEAD"])!=sha:return None
         checks=[]
@@ -220,9 +220,9 @@ def measure(sha):
             if not (src/"package.json").is_file() or not (src/"src-tauri/Cargo.toml").is_file():
                 checks.append({"name":"rust-source-layout","status":"MISSING_SUITE"})
             else:
-                missing=[name for name in ("node","npm") if not shutil.which(name,path=env["PATH"])]
+                missing=[name for name in ("node","npm") if not shutil.which(name,path=env["PATH"]) or not cmd([name,"--version"],8,env)]
                 if missing:
-                    say("Thiếu toolchain:",", ".join(missing),"| Cài Node.js LTS (brew install node) rồi chạy lại.")
+                    say("Thiếu toolchain:",", ".join(missing),"| Cài Node.js (brew install node) rồi chạy lại.")
                     checks.append({"name":"rust-toolchain","status":"MISSING_TOOL","missing":missing})
                 else:
                     say("Node:",shutil.which("node",path=env["PATH"]),"| npm:",shutil.which("npm",path=env["PATH"]))
@@ -310,7 +310,7 @@ def measure(sha):
         data={"repo":"trisanghy/"+REPO,"branch":TARGET_BRANCH,"runner_branch":BRANCH,"source_sha":sha,"profile":PROFILE,"checks":checks,"static":audit,"limitations":LIMITATIONS,
               "audit_policy":"v2.0","check_scope_result":scope_result,"status_counts":counts,
               "core_benchmark":core_benchmark,"native_launch":native_launch,"performance_result":"CORE_AND_NATIVE_SMOKE" if native_launch and native_launch["status"]=="PASS" and core_benchmark else "CORE_ONLY" if core_benchmark else "NOT_MEASURED","native_device_certification":"SMOKE_ONLY" if native_launch and native_launch["status"]=="PASS" else "NOT_MEASURED",
-              "environment":{"platform":sys.platform,"architecture":os.uname().machine,"python":sys.version.split()[0],"node":cmd(["node","--version"]),"npm":cmd(["npm","--version"])}}
+              "environment":{"platform":sys.platform,"architecture":os.uname().machine,"python":sys.version.split()[0],"node":cmd(["node","--version"],8,env),"npm":cmd(["npm","--version"],8,env)}}
         atomic(logdir/"result.json",json.dumps(data,ensure_ascii=False,indent=2))
         say("Kết quả cục bộ:",logdir)
         return data
@@ -724,7 +724,7 @@ def main():
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:say("Repo đang có phiên chạy.");return 1
     last=""
-    say("Runner IPTV 13.18.5 | toolchain discovery + native build |",TARGET_BRANCH)
+    say("Runner IPTV 13.18.6 | toolchain discovery + native build |",TARGET_BRANCH)
     # Each distinct SHA gets one local report; a receipt prevents duplicate automatic submit.
     while not stop:
         sha=head()
