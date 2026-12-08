@@ -1,17 +1,21 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.20.3
+# ASO_RECEIPT_VERSION=13.20.4
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
 [[ "$(uname -s)" == Darwin ]] || { echo 'macOS required'; exit 1; }
 command -v python3 >/dev/null || { echo 'Python 3 required'; exit 2; }
+# Record exact launcher bytes when invoked from a file.
+if [[ -f "${BASH_SOURCE[0]:-}" ]]; then
+  export ASO_IPTV_RUNNER_DIGEST="$(/usr/bin/shasum -a 256 "${BASH_SOURCE[0]}" | /usr/bin/awk '{print $1}')"
+fi
 exec python3 - "$@" <<'ASO_PY'
 REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.20.3"
+RUNNER_VERSION="13.20.4"
 LIMITATIONS="Rust/Tauri snapshot: JS regressions, synthetic core benchmarks, locked native tests, actual macOS app bundle build and launch smoke. Window timing and main-process CPU/RSS are not full UI interaction, playback, GPU, or process-tree certification."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -74,14 +78,32 @@ def run(label,args,cwd,env,logdir,timeout=300):
             say("Thiếu công cụ hoặc thư mục:",e.filename or args[0])
         finally:child=None
     result={"name":label,"status":status,"exit":rc,"wall_s":round(time.monotonic()-start,3)}
+    if status in ("FAIL","TIMEOUT","MISSING_TOOL"):
+        try:
+            raw=(logdir/(label+".log")).read_text(encoding="utf-8",errors="replace")
+            rules={
+                "cargo_network":r"failed to (?:fetch|download|clone)|network failure|spurious network error|could not resolve host|operation timed out",
+                "cargo_lock":r"lock file.*needs to be updated|lockfile.*needs to be updated|failed to select a version",
+                "git_dependency":r"failed to load source for dependency|failed to get .* as a dependency|revision .* not found",
+                "compile_error":r"error\[E\d{4}\]|could not compile",
+                "sdk_or_linker":r"linking with .* failed|SDK.*not found|xcrun: error|linker .* not found",
+                "cli_arguments":r"unexpected argument|unrecognized option|unknown argument",
+                "disk_space":r"no space left on device",
+                "test_failure":r"(?m)^not ok \d+"
+            }
+            result["failure_classes"]=[k for k,v in rules.items() if re.search(v,raw,re.I)]
+            result["rust_error_codes"]=sorted(set(re.findall(r"error\[(E\d{4})\]",raw)))[:12]
+            result["failed_test_count"]=len(re.findall(r"(?m)^not ok \d+",raw))
+            say("Chi tiết lỗi:",label,"|",",".join(result["failure_classes"]) or "OTHER","| mã Rust",",".join(result["rust_error_codes"]) or "-", "| log:",logdir/(label+".log"))
+        except OSError:pass
     # unittest returns exit zero for an empty discovery; do not award PASS.
-    if label in ("rust-host-tests","rust-current-regression-tests") and status=="PASS":
+    if label in ("rust-host-tests","rust-current-regression-tests") and status in ("PASS","FAIL"):
         output=(logdir/(label+".log")).read_text(encoding="utf-8",errors="replace")
         total=re.findall(r"^# tests (\d+)\s*$",output,re.M)
         passed=re.findall(r"^# pass (\d+)\s*$",output,re.M)
         result["test_count"]=int(total[-1]) if total else 0
         result["passed_count"]=int(passed[-1]) if passed else 0
-        if not result["test_count"] or not result["passed_count"]:result["status"]="INVALID_EMPTY_OR_ALL_SKIPPED"
+        if status=="PASS" and (not result["test_count"] or not result["passed_count"]):result["status"]="INVALID_EMPTY_OR_ALL_SKIPPED"
     if label=="rust-native-tests" and status=="PASS":
         output=(logdir/(label+".log")).read_text(encoding="utf-8",errors="replace")
         result["passed_count"]=sum(int(x) for x in re.findall(r"test result: ok\. (\d+) passed",output))
@@ -263,7 +285,11 @@ def ensure_node(env,temp,task,checks):
 def ensure_rust(env,temp,task,checks,target):
     if not target:return False
     # Keep registry configuration and credentials out of the isolated build.
-    env["CARGO_HOME"]=str(Path(env["HOME"])/".cargo")
+    cargo_cache=ROOT/"toolchains"/"cargo-cache"
+    cargo_cache.mkdir(parents=True,exist_ok=True,mode=0o700)
+    env["CARGO_HOME"]=str(cargo_cache)
+    env["CARGO_NET_GIT_FETCH_WITH_CLI"]="true"
+    env["CARGO_NET_RETRY"]="3"
     home=Path.home()
     if (home/".rustup").is_dir():env["RUSTUP_HOME"]=str(home/".rustup")
     if (home/".cargo/bin/cargo").is_file():prepend_path(env,home/".cargo/bin")
@@ -294,7 +320,7 @@ def ensure_rust(env,temp,task,checks,target):
         try:
             if not task("rustup-install",[str(installer),"-y","--no-modify-path","--profile","minimal","--default-toolchain","stable","--default-host",target],temp,1800):return False
         finally:
-            env["CARGO_HOME"]=str(Path(env["HOME"])/".cargo")
+            env["CARGO_HOME"]=str(cargo_cache)
     ok=ready()
     checks.append({"name":"rust-toolchain","status":"PASS" if ok else "MISSING_TOOL","cargo":cmd(["cargo","--version"],15,env),"rustc":cmd(["rustc","--version"],15,env)})
     return ok
@@ -316,9 +342,33 @@ def measure(sha):
         env={"PATH":toolchain_path(fakehome) if PROFILE=="iptv" else os.environ.get("PATH","/usr/bin:/bin"),"HOME":str(fakehome),"TMPDIR":str(temp/"tmp"),"LANG":"en_US.UTF-8","CI":"1","GIT_CONFIG_NOSYSTEM":"1","GIT_CONFIG_GLOBAL":"/dev/null","GIT_TERMINAL_PROMPT":"0","PYTHONDONTWRITEBYTECODE":"1"}
         clone=run("checkout",["/usr/bin/git","clone","--quiet","--single-branch","--depth","1","--branch",TARGET_BRANCH,REMOTE,str(src)],temp,env,logdir,180)
         if clone["status"]!="PASS" or cmd(["/usr/bin/git","-C",str(src),"rev-parse","HEAD"])!=sha:return None
-        # Never measure new source with a stale in-memory runner.
-        source=(src/"tools/SelfOptimize.command").read_text(encoding="utf-8")
-        match=re.search(r'^RUNNER_VERSION="([0-9.]+)"
+        # Validate the exact checkout and load the new launcher before measuring.
+        runner=src/"tools/SelfOptimize.command"
+        raw=runner.read_bytes()
+        source=raw.decode("utf-8")
+        match=re.search(r'^RUNNER_VERSION="([0-9.]+)"$',source,re.M)
+        if not match or not re.search(r'^# ASO_REPO_PROTOCOL=1$',source,re.M) or not all(x in source for x in ('REPO="open-iptv-pro"','BRANCH="experiment/self-optimize"','PROFILE="iptv"')):
+            say("Runner checkout sai danh tính; không chạy.")
+            return {"fatal_runner":True}
+        digest=hashlib.sha256(raw).hexdigest()
+        running=os.environ.get("ASO_IPTV_RUNNER_DIGEST","")
+        if match[1]!=RUNNER_VERSION or (running and running!=digest):
+            check=temp/"reload-runner.command"
+            check.write_bytes(raw)
+            py=source.split("<<'ASO_PY'\n",1)
+            if len(py)!=2 or not py[1].endswith("\nASO_PY\n"):return {"fatal_runner":True}
+            try:compile(py[1].rsplit("\nASO_PY\n",1)[0],str(check),"exec")
+            except SyntaxError as e:
+                say("Python runner lỗi cú pháp:",e.lineno,e.msg)
+                return {"fatal_runner":True}
+            if run("runner-reload-syntax",["/bin/bash","-n",str(check)],temp,env,logdir,30)["status"]!="PASS":return {"fatal_runner":True}
+            candidate=ROOT/"reload-runner.command"
+            atomic(candidate,source)
+            candidate.chmod(0o700)
+            say("Tự nạp runner:",match[1],"|",sha[:12])
+            return {"reload_runner":str(candidate)}
+        checks=[]
+        core_benchmark=None
         native_launch=None
         def task(name,args,cwd=src,timeout=300):
             if stop:return False
@@ -354,6 +404,8 @@ def measure(sha):
                             sdk_ok=ensure_xcode(env,temp,task,checks)
                             if not rust_ok or not sdk_ok:
                                 checks.append({"name":"rust-native-build","status":"BLOCKED_BY_TOOLCHAIN"})
+                            elif not task("rust-cargo-fetch",["cargo","fetch","--locked","--target",target,"--manifest-path","src-tauri/Cargo.toml"],src,1800):
+                                checks.append({"name":"rust-native-build","status":"BLOCKED_BY_CARGO_FETCH"})
                             else:
                                 # Separate bundle identity prevents accessing the installed app's data.
                                 identifier="org.openiptvpro.selfoptimize.b"+sha[:12]
@@ -368,7 +420,7 @@ def measure(sha):
                                     native_launch=native_smoke(src,env,logdir,target,identifier,probe if probe_ok else None)
                                     checks.append(native_launch)
                                 else:checks.append({"name":"rust-native-launch","status":"BLOCKED_BY_BUILD"})
-                            if rust_ok and sdk_ok:task("rust-native-tests",["cargo","test","--locked","--manifest-path","src-tauri/Cargo.toml"],src,2400)
+                            if rust_ok and sdk_ok and any(c["name"]=="rust-cargo-fetch" and c["status"]=="PASS" for c in checks):task("rust-native-tests",["cargo","test","--locked","--manifest-path","src-tauri/Cargo.toml"],src,2400)
         elif PROFILE=="tizen":
             folders=[(".","tizen-host")]
             for folder,label in folders:
@@ -1121,11 +1173,18 @@ def main():
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:say("Repo đang có phiên chạy.");return 1
     last=""
+    pending=None
+    retry_at=0.0
     say("Runner IPTV",RUNNER_VERSION,"| tự nạp runner + kiểm tra cache + native build |",TARGET_BRANCH)
     while not stop:
         sha=head()
         if not sha or sha==last:
             if "--once" in sys.argv:return 0 if last else 1
+            if sha and pending and time.monotonic()>=retry_at:
+                result=delivery(pending,sha)
+                say("Kiểm tra lại gửi báo cáo:",result)
+                if result=="DELIVERED":pending=None
+                retry_at=time.monotonic()+60
             for _ in range(15):
                 if stop:break
                 time.sleep(1)
@@ -1142,7 +1201,11 @@ def main():
             if data is None:
                 say("Checkout thay đổi hoặc thất bại; không gửi.")
                 time.sleep(5);continue
-            if data.get("fatal_runner"):return 3
+            if data.get("fatal_runner"):
+                say("Runner mới không hợp lệ; giữ phiên theo dõi, đợi commit hợp lệ tiếp theo.")
+                last=sha;pending=None
+                if "--once" in sys.argv:return 3
+                continue
             if data.get("reload_runner"):
                 candidate=data["reload_runner"]
                 lock.close()
@@ -1164,6 +1227,8 @@ def main():
         if result=="PREPARED":say("Chưa gửi: bản nháp có thể tiếp tục khi khởi chạy lại.")
         elif result!="DELIVERED":say("Báo cáo đã lưu; không tự gửi lại nội dung có thể đã được gửi.")
         last=sha
+        pending=existing if result!="DELIVERED" else None
+        retry_at=time.monotonic()+60
         if "--once" in sys.argv:return 0 if result=="DELIVERED" else 2
     return 130
 if __name__=="__main__":sys.exit(main())
