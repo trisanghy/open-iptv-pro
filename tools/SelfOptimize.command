@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.7
+# ASO_RECEIPT_VERSION=13.23.8
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,11 +15,12 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.7"
+RUNNER_VERSION="13.23.8"
 COMMIT_POLL_SECONDS=2
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path
+import threading
 REMOTE="https://github.com/trisanghy/"+REPO+".git"
 REF="refs/heads/"+TARGET_BRANCH
 ROOT=Path.home()/"Library/Application Support/AllSelfOptimize"/"profiles"/PROFILE
@@ -27,10 +28,12 @@ ROOT.mkdir(parents=True,exist_ok=True,mode=0o700)
 LOGS=Path.home()/"Library/Logs/AllSelfOptimize"/PROFILE
 LOGS.mkdir(parents=True,exist_ok=True,mode=0o700)
 stop=False
+manual_stop=False
 child=None
 def say(*x):print(*x,flush=True)
 def stop_handler(*_):
-    global stop
+    global stop,manual_stop
+    manual_stop=True
     stop=True
     if child and child.poll() is None:
         try:os.killpg(child.pid,signal.SIGTERM)
@@ -50,6 +53,7 @@ def head():
     return m[1] if m else ""
 def run(label,args,cwd,env,logdir,timeout=300):
     global child
+    if stop:return {"name":label,"status":"STOP","exit":None,"wall_s":0.0}
     start=time.monotonic();status="FAIL";rc=None
     say("Kiểm thử:",label)
     with (logdir/(label+".log")).open("wb") as log:
@@ -78,6 +82,7 @@ def run(label,args,cwd,env,logdir,timeout=300):
             log.write((str(e)+"\nPATH="+env.get("PATH","")+"\n").encode("utf-8",errors="replace"))
             say("Thiếu công cụ hoặc thư mục:",e.filename or args[0])
         finally:child=None
+    if stop:status="STOP"
     result={"name":label,"status":status,"exit":rc,"wall_s":round(time.monotonic()-start,3)}
     if status in ("FAIL","TIMEOUT","MISSING_TOOL"):
         try:
@@ -775,6 +780,7 @@ def measure(sha):
             for label in ("rust-native-build","rust-native-launch","rust-native-ui","rust-real-m3u"):
                 if not any(c["name"]==label for c in checks):
                     checks.append({"name":label,"status":"BLOCKED_BY_PREREQUISITES"})
+        if stop:return None
         audit=static_audit(src)
         if PROFILE=="site":
             checks.append({"name":"structured-data-parse","status":"PASS" if audit["structured_parse_errors"]==0 else "FAIL"})
@@ -1623,6 +1629,30 @@ def resume_prepared_report(current_sha):
             return confirm_receipt(state,marker,source,url,tid,msg)
     return ""
 
+def measure_watched(sha):
+    global stop
+    done=threading.Event()
+    newer=[]
+    def watch():
+        global stop
+        while not done.wait(COMMIT_POLL_SECONDS):
+            if stop:return
+            remote=cmd(["/usr/bin/git","ls-remote","--exit-code",REMOTE,REF],8)
+            m=re.fullmatch(r"([0-9a-f]{40})\s+"+re.escape(REF),remote)
+            if m and m[1]!=sha and not done.is_set() and not manual_stop:
+                newer.append(m[1]);stop=True
+                say("SUPERSEDED:",sha[:12],"->",m[1][:12],"| dừng benchmark cũ, ưu tiên bản mới")
+                return
+    worker=threading.Thread(target=watch,name="aso-head-watch",daemon=True)
+    worker.start()
+    try:data=measure(sha)
+    finally:
+        done.set()
+        worker.join()
+        stop=manual_stop
+    if newer:return {"superseded_sha":newer[-1]}
+    return data
+
 def main():
     lock=open(ROOT/"runner.lock","a+")
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -1664,8 +1694,11 @@ def main():
             say("Dùng kết quả build đã đo đúng runner/SHA:",sha[:12])
         else:
             say("Đo commit:",sha,"| cache cũ hoặc chưa thực hiện build" if existing.exists() else "| lần đầu")
-            data=measure(sha)
+            data=measure_watched(sha)
             if stop:break
+            if data and data.get('superseded_sha'):
+                say('Bỏ kết quả vòng bị hủy; tải commit mới.')
+                continue
             if data is None:
                 say("Checkout thay đổi hoặc thất bại; không gửi.")
                 time.sleep(5);continue
