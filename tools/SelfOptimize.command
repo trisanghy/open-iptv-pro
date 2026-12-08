@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.11
+# ASO_RECEIPT_VERSION=13.23.12
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.11"
+RUNNER_VERSION="13.23.12"
 COMMIT_POLL_SECONDS=2
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
@@ -43,7 +43,7 @@ def progress(percent,stage,reset=False):
     say("OMP_PROGRESS",progress_value,stage)
 STAGES={
     "checkout":(2,5,"Đang tải commit"),
-    "rust-core-benchmark":(6,9,"Đo hiệu năng core"),
+    "rust-core-benchmark":(6,9,"Đo hiệu năng bộ xử lý lõi"),
     "rust-host-deps":(9,13,"Cài thư viện Node"),
     "rust-host-tests":(13,15,"Kiểm thử host"),
     "rust-current-regression-tests":(15,18,"Kiểm thử hồi quy"),
@@ -57,15 +57,15 @@ STAGES={
     "rust-native-ui-script-syntax":(29,29,"Kiểm tra kịch bản UI"),
     "rust-real-m3u-script-syntax":(29,29,"Kiểm tra kịch bản M3U"),
     "rust-native-ui-video-fixture":(29,30,"Tạo video mẫu"),
-    "rust-native-build":(30,65,"Đang build Rust/Tauri"),
+    "rust-native-build":(30,65,"Đang biên dịch Rust/Tauri"),
     "rust-window-probe-build":(65,67,"Chuẩn bị kiểm tra cửa sổ"),
     "rust-native-adhoc-sign":(67,68,"Ký app thử nghiệm"),
     "rust-native-sign-verify":(68,69,"Kiểm tra chữ ký"),
-    "rust-native-tests":(90,96,"Kiểm thử Rust native"),
+    "rust-native-tests":(90,96,"Kiểm thử Rust trực tiếp"),
 }
 def build_progress(elapsed):
     pct=min(95,int(elapsed*100/BUILD_ESTIMATE_SECONDS))
-    progress(30+int(35*pct/100),"Đang build Rust/Tauri · ~%d%% build · %ds / ~%ds"%(pct,int(elapsed),BUILD_ESTIMATE_SECONDS))
+    progress(30+int(35*pct/100),"Đang biên dịch Rust/Tauri · khoảng %d%% · %d giây / khoảng %d giây"%(pct,int(elapsed),BUILD_ESTIMATE_SECONDS))
 
 def stop_handler(*_):
     global stop,manual_stop
@@ -493,7 +493,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
                     out["main_peak_sampled_rss_mib"]=max(x["rss_mib"] for x in samples)
                     out["main_median_cpu_pct_ps"]=round(statistics.median(x["cpu_pct_ps"] for x in samples),2)
             return out
-        progress(70,"Đang mở và kiểm tra ứng dụng native")
+        progress(70,"Đang mở và kiểm tra ứng dụng")
         say("Mở .app bằng LaunchServices:",app.name)
         first=attempt(logdir)
         result.update(first)
@@ -506,7 +506,7 @@ def native_smoke(src,env,logdir,target,identifier,probe,ui_ready=False):
         if ui_ready and result["status"]=="PASS" and not stop and lookup()=="NONE":
             try:
                 ui_path,ui_token=synthetic_ui_seed(identifier)
-                progress(75,"Đang kiểm thử UI native — 1.000 kênh")
+                progress(75,"Đang kiểm thử giao diện — 1.000 kênh")
                 say("Kiểm thử UI native: 1000 kênh giả lập + video local")
                 ui_attempt=attempt(logdir/"native-ui",ui_path,ui_token)
                 result["native_ui"]={**ui_attempt.get("ui_result",{}),"status":ui_attempt["status"],"main_process_samples":ui_attempt["main_process_samples"],"main_peak_sampled_rss_mib":ui_attempt.get("main_peak_sampled_rss_mib"),"main_median_cpu_pct_ps":ui_attempt.get("main_median_cpu_pct_ps"),"window_observed_ms":ui_attempt.get("window_observed_ms")}
@@ -746,7 +746,7 @@ def measure(sha):
         source=raw.decode("utf-8")
         match=re.search(r'^RUNNER_VERSION="([0-9.]+)"$',source,re.M)
         if not match or not re.search(r'^# ASO_REPO_PROTOCOL=1$',source,re.M) or not all(x in source for x in ('REPO="open-iptv-pro"','BRANCH="experiment/self-optimize"','PROFILE="iptv"')):
-            say("Runner checkout sai danh tính; không chạy.")
+            say("Bộ kiểm thử tải về không đúng dự án hoặc nhánh; không chạy.")
             return {"fatal_runner":True}
         digest=hashlib.sha256(raw).hexdigest()
         running=os.environ.get("ASO_IPTV_RUNNER_DIGEST","")
@@ -763,7 +763,7 @@ def measure(sha):
             candidate=ROOT/"reload-runner.command"
             atomic(candidate,source)
             candidate.chmod(0o700)
-            say("Tự nạp runner:",match[1],"|",sha[:12])
+            say("Tự nạp bộ kiểm thử mới:",match[1],"|",sha[:12])
             return {"reload_runner":str(candidate)}
         checks=[]
         core_benchmark=None
@@ -1126,7 +1126,7 @@ def confirm_receipt(receipt,marker,sha,url,tid,msg):
             if found and (same_before_paste(url,live) or (not conversation_url(url) and conversation_url(live))):
                 url=live
             result=receipt_probe(url,tid,msg,marker)
-            print("Delivery check",str(i)+":",result or "NO_RESPONSE",flush=True)
+            print("Kiểm tra gửi báo cáo lần",str(i)+":",result or "NO_RESPONSE",flush=True)
             if persist_receipt(receipt,marker,sha,url,result):
                 if conversation_url(url):
                     atomic(ROOT/"chat-url",url)
@@ -1222,7 +1222,7 @@ def latest_project_route(binding):
     if not project:return "", ""
     live=active();tid=tabid()
     if tid and project_of(live)==project and "/c/" in route_key(live):
-        say("ChatGPT: dùng chat đang mở thuộc đúng project")
+        say("ChatGPT: dùng cuộc trò chuyện đang mở thuộc đúng dự án")
         return live,tid
     # Re-read the verified project list rather than reopening an old saved chat.
     home="https://chatgpt.com"+project
@@ -1256,7 +1256,7 @@ end run""",tid,live,candidate)
                     if stop:return "", ""
                     now=active()
                     if tabid()==target and route_key(now)==route_key(candidate):
-                        say("ChatGPT: dùng cuộc trò chuyện từ danh sách project hiện tại")
+                        say("ChatGPT: dùng cuộc trò chuyện từ danh sách dự án hiện tại")
                         return now,target
                     time.sleep(.5)
                 return "", ""
@@ -1578,7 +1578,7 @@ def delivery(path,sha):
     for attempt in range(3):
         if stop:return "STOP"
         result=omp_shared_delivery(delivery_locked,path,sha)
-        say("Handoff",attempt+1,result)
+        say("Chuyển báo cáo lần",attempt+1,result)
         # Only retry pre-paste failures, never uncertain draft or submit.
         if result not in ("NO_EDITOR","NO_COMPOSER","NO_LATEST_CHAT","TAB_CLEANUP_FAILED","WRONG_TAB","BUSY"):return result
         if attempt<2:time.sleep(5)
@@ -1625,7 +1625,7 @@ def delivery_locked(path,sha):
     atomic(receipt,"PREPARED")
     if ready=="READY":
         inserted=call("insert")
-        say("Composer insert:",inserted or "NO_RESPONSE")
+        say("Dán báo cáo vào ô nhập:",inserted or "NO_RESPONSE")
         if inserted!="INSERTED" and not omp_native_insert(url,tid,msg):return "PREPARED"
     else:say("Tiếp tục bản nháp khớp chính xác")
     deadline=time.monotonic()+180
@@ -1638,7 +1638,7 @@ def delivery_locked(path,sha):
         if verified=="DELIVERED":return confirm_receipt(receipt,marker,sha,url,tid,msg)
         if verified=="READY_TO_SEND":break
         if verified!=last_verified:
-            say("Composer verify:",verified or "NO_RESPONSE")
+            say("Kiểm tra nội dung đã dán:",verified or "NO_RESPONSE")
             last_verified=verified
         if verified in ("WRONG_TAB","WRONG_ROUTE"):return "PREPARED"
         time.sleep(1)
@@ -1651,7 +1651,7 @@ def delivery_locked(path,sha):
         atomic(receipt,"PREPARED")
         receipt_probe(url,tid,msg,marker,True)
         return "PREPARED"
-    say("Submit:",clicked or "NO_RESPONSE","; confirmation only, no resend")
+    say("Gửi báo cáo:",clicked or "NO_RESPONSE","; chỉ xác nhận, không gửi trùng")
     result=confirm_receipt(receipt,marker,sha,url,tid,msg)
     return result
 def make_report(data,marker=None):
@@ -1775,7 +1775,7 @@ def main():
                 say("Kiểm tra lại gửi báo cáo:",result)
                 if result=="DELIVERED":
                     pending=None
-                    progress(100,"Đã xác nhận ACK — chờ commit mới")
+                    progress(100,"Đã xác nhận báo cáo — chờ phiên bản mới")
                 retry_at=time.monotonic()+60
             for _ in range(COMMIT_POLL_SECONDS):
                 if stop:break
@@ -1826,10 +1826,10 @@ def main():
                     marker="ASO-"+PROFILE+"-"+hashlib.sha256((sha+RUNNER_VERSION+str(time.time_ns())).encode()).hexdigest()[:12]
                 existing=make_report(data,marker)
         if head()!=sha:continue
-        progress(98,"Đang gửi báo cáo và xác nhận ACK")
+        progress(98,"Đang gửi báo cáo và chờ xác nhận")
         say("Báo cáo:",existing)
         result=delivery(existing,sha)
-        progress(100 if result=="DELIVERED" else 98,"Đã gửi báo cáo — chờ commit mới" if result=="DELIVERED" else "Báo cáo đã lưu — chờ xác nhận hoặc commit mới")
+        progress(100 if result=="DELIVERED" else 98,"Đã gửi báo cáo — chờ phiên bản mới" if result=="DELIVERED" else "Báo cáo đã lưu — chờ xác nhận hoặc commit mới")
         say("ChatGPT:",result)
         if result=="PREPARED":say("Chưa gửi: bản nháp có thể tiếp tục khi khởi chạy lại.")
         elif result!="DELIVERED":say("Báo cáo đã lưu; không tự gửi lại nội dung có thể đã được gửi.")
