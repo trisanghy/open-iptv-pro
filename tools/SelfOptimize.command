@@ -1,6 +1,6 @@
 #!/bin/bash
 # ASO_REPO_PROTOCOL=1
-# ASO_RECEIPT_VERSION=13.23.5
+# ASO_RECEIPT_VERSION=13.23.6
 # trisanghy/open-iptv-pro experiment/self-optimize
 set -euo pipefail
 umask 077
@@ -15,7 +15,7 @@ REPO="open-iptv-pro"
 BRANCH="experiment/self-optimize"
 TARGET_BRANCH=BRANCH
 PROFILE="iptv"
-RUNNER_VERSION="13.23.5"
+RUNNER_VERSION="13.23.6"
 LIMITATIONS="Rust/Tauri locked build and native WKWebView synthetic UI benchmark plus separate real local M3U playback on actual IPTV player when authorized fixture exists. DOM events are not physical input; live playback depends on stream/network. Main-process CPU/RSS excludes WebKit/GPU process trees."
 import os,sys,re,json,time,tempfile,pathlib,subprocess,signal,shutil,hashlib,statistics,fcntl,urllib.parse,html.parser,plistlib,xml.etree.ElementTree as ET
 from pathlib import Path

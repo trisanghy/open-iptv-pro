@@ -238,6 +238,22 @@
   if(['alive','dead','uncertain'].includes(filter))a=a.filter(c=>c.status===filter);
   return a;
  }
+ // Construct a row with current store state; no retained detached DOM or stale channel objects.
+ function makeChannelRow(c,isRecent,favoriteKeys){
+      const row=document.createElement('div');const shot=store.snapshots[c.url];const marked=favoriteKeys.size>0&&favoriteKeys.has(favCore.key(c));row.className='channel-item'+(current?.id===c.id?' current':'');row.dataset.channelId=c.id;
+      row.innerHTML=`<div class="chan-logo ${snapshotSrc(shot)?'snapshot-thumb':''}">${channelThumb(c)}</div><div class="channel-text"><b>${escape(c.name)}</b><small><i class="mini-pill ${escape(c.status||'')}"></i><span class="channel-health ${escape(c.status||'')}">${c.status==='alive'?'Sống · ':c.status==='dead'?'Die · ':c.status==='uncertain'?'Chưa rõ · ':''}</span>${shot?'📸 Đã có ảnh • ':''}${escape(groupName(c))}</small></div><button type="button" class="channel-star ${marked?'marked':''}" aria-pressed="${marked}" title="${marked?'Bỏ yêu thích':'Thêm yêu thích'}">${marked?'★':'☆'}</button>`;
+      row.title=isRecent?'Bấm để xem lại kênh; bấm ★ để thêm yêu thích':'Giữ Shift + bấm để chọn nhiều kênh; kéo thả để sắp xếp hoặc chuyển thư mục';
+      row.setAttribute('aria-selected',String(selectedChannelIds.has(c.id)));
+      row.classList.toggle('channel-selected',selectedChannelIds.has(c.id));
+      row.querySelectorAll('img').forEach(img=>{img.draggable=false;});
+      row.addEventListener('click',e=>{
+       if(e.shiftKey){e.preventDefault();toggleShiftSelection(c.id);return;}
+       if(selectedChannelIds.size){selectedChannelIds.clear();updateSelectionUI();}
+       playChannel(c.id);
+      });
+      row.querySelector('.channel-star').addEventListener('click',e=>{e.stopPropagation();favorite(c);});
+      window.IPTVExtras?.decorateRow?.(c,row);window.IPTVProAdvanced?.decorateRow?.(c,row);return row;
+ }
  function renderList(preserve=false){
   const groupOrder=syncGroupOrder();
   const prev=preserve?preserveListScroll():null;
@@ -249,28 +265,40 @@
   const orderedSet=new Set(groupOrder);
   const orderedGroups=isRecent?['Kênh vừa xem']:groupOrder.filter(g=>showEmpty||groups.has(g)).concat([...groups.keys()].filter(g=>!orderedSet.has(g)));
   const f=document.createDocumentFragment();
+  const favoriteKeys=new Set(favCore.migrate(store));
   orderedGroups.forEach(group=>{
     const entries=isRecent?(groups.get(group)||[]):organizer.sorted(store,group,groups.get(group)||[]),collapsed=!isRecent&&store.collapsedGroups.includes(group)&&!$('#searchBox').value.trim();
     const header=document.createElement('button');header.type='button';header.className='folder-header';header.dataset.group=group;
     header.innerHTML=`<span class="folder-arrow">${collapsed?'▸':'▾'}</span><span class="folder-emoji">${isRecent?'◷':'📁'}</span><span>${escape(group)}</span><span class="folder-size">${entries.length}</span>`;
-    header.addEventListener('click',()=>{if(isRecent)return;const pos=preserveListScroll();if(store.collapsedGroups.includes(group))store.collapsedGroups=store.collapsedGroups.filter(x=>x!==group);else store.collapsedGroups.push(group);save();renderList();restoreListScroll(pos)});
+    header.setAttribute('aria-expanded',String(!collapsed));
+    header.addEventListener('click',()=>{
+     if(isRecent)return;
+     const pos=preserveListScroll(),wasCollapsed=store.collapsedGroups.includes(group);
+     if(wasCollapsed)store.collapsedGroups=store.collapsedGroups.filter(x=>x!==group);else store.collapsedGroups.push(group);
+     save();
+     // Search intentionally shows matching rows even in collapsed groups.
+     if($('#searchBox').value.trim()||!header.isConnected||header.parentElement!==target){renderList();restoreListScroll(pos);return;}
+     window.IPTVProAdvanced?.closePreview?.();
+     let next=header.nextElementSibling;
+     while(next&&next.matches('.channel-item[data-channel-id]')){
+      const following=next.nextElementSibling;next.remove();next=following;
+     }
+     const expanded=wasCollapsed;
+     header.setAttribute('aria-expanded',String(expanded));
+     header.querySelector('.folder-arrow').textContent=expanded?'▾':'▸';
+     if(expanded){
+      // Re-read live state so snapshots, favorites, status and order are current.
+      const groupEntries=organizer.sorted(store,group,channelView().filter(c=>groupName(c)===group));
+      const keys=new Set(favCore.migrate(store)),fragment=document.createDocumentFragment();
+      for(const c of groupEntries)fragment.append(makeChannelRow(c,false,keys));
+      header.querySelector('.folder-size').textContent=String(groupEntries.length);
+      target.insertBefore(fragment,next);
+     }
+     restoreListScroll(pos);updateSelectionUI();
+    });
     f.append(header);
     if(collapsed)return;
-    entries.forEach(c=>{
-      const row=document.createElement('div');const shot=store.snapshots[c.url];row.className='channel-item'+(current?.id===c.id?' current':'');row.dataset.channelId=c.id;
-      row.innerHTML=`<div class="chan-logo ${snapshotSrc(shot)?'snapshot-thumb':''}">${channelThumb(c)}</div><div class="channel-text"><b>${escape(c.name)}</b><small><i class="mini-pill ${escape(c.status||'')}"></i><span class="channel-health ${escape(c.status||'')}">${c.status==='alive'?'Sống · ':c.status==='dead'?'Die · ':c.status==='uncertain'?'Chưa rõ · ':''}</span>${shot?'📸 Đã có ảnh • ':''}${escape(groupName(c))}</small></div><button type="button" class="channel-star ${favCore.has(store,c)?'marked':''}" aria-pressed="${favCore.has(store,c)}" title="${favCore.has(store,c)?'Bỏ yêu thích':'Thêm yêu thích'}">${favCore.has(store,c)?'★':'☆'}</button>`;
-      row.title=isRecent?'Bấm để xem lại kênh; bấm ★ để thêm yêu thích':'Giữ Shift + bấm để chọn nhiều kênh; kéo thả để sắp xếp hoặc chuyển thư mục';
-      row.setAttribute('aria-selected',String(selectedChannelIds.has(c.id)));
-      row.classList.toggle('channel-selected',selectedChannelIds.has(c.id));
-      row.querySelectorAll('img').forEach(img=>{img.draggable=false;});
-      row.addEventListener('click',e=>{
-       if(e.shiftKey){e.preventDefault();toggleShiftSelection(c.id);return;}
-       if(selectedChannelIds.size){selectedChannelIds.clear();updateSelectionUI();}
-       playChannel(c.id);
-      });
-      row.querySelector('.channel-star').addEventListener('click',e=>{e.stopPropagation();favorite(c);});
-      window.IPTVExtras?.decorateRow?.(c,row);window.IPTVProAdvanced?.decorateRow?.(c,row);f.append(row);
-    });
+    entries.forEach(c=>f.append(makeChannelRow(c,isRecent,favoriteKeys)));
   });target.append(f);restoreListScroll(prev);updateSelectionUI();
  }
  function renderSources(){const list=$('#sourcesList');list.replaceChildren();if(!store.sources.length){list.innerHTML='<div class="empty-list">Chưa có nguồn. Thêm URL playlist hoặc file M3U từ máy.</div>';return;}
@@ -476,36 +504,35 @@
   updatePlayerFavorite();updateManualLinks();notifyFavorites();window.IPTVExtras?.render?.();
    window.dispatchEvent(new CustomEvent('openiptv:channel-browser-refresh'));
  }
- function updateFavoriteButton(button,channel){
-  const marked=favCore.has(store,channel);
+ function updateFavoriteButton(button,channel,marked=favCore.has(store,channel)){
   button.textContent=marked?'★':'☆';button.classList.toggle('marked',marked);
   button.setAttribute('aria-pressed',String(marked));
   button.title=marked?'Bỏ yêu thích':'Thêm yêu thích';
  }
- function refreshFavoriteViews(){
+ function refreshFavoriteViews(changedChannel){
   // Do not reconstruct thousands of snapshot/source rows for one star click.
-  const visible=favCore.sync(store);
+  const visible=favCore.visible(store);
+  const changedKey=favCore.key(changedChannel),marked=favCore.has(store,changedChannel);
+  const channelsById=new Map(store.channels.map(ch=>[ch.id,ch]));
   $('#favCount').textContent=String(visible.length);
   if(filter==='fav')renderList(true);
   else {
-   const channelsById=new Map(store.channels.map(ch=>[ch.id,ch]));
    for(const row of $$('.channel-item[data-channel-id]')){
     const c=channelsById.get(row.dataset.channelId),button=row.querySelector('.channel-star');
-    if(c&&button)updateFavoriteButton(button,c);
+    if(c&&button&&favCore.key(c)===changedKey)updateFavoriteButton(button,c,marked);
    }
   }
   renderFavorites();
-  const channelsById=new Map(store.channels.map(ch=>[ch.id,ch]));
   for(const card of $$('.shot-card[data-channel-id]')){
    const c=channelsById.get(card.dataset.channelId),button=card.querySelector('.snapshot-star');
-   if(c&&button){updateFavoriteButton(button,c);button.setAttribute('aria-label',button.title);}
+   if(c&&button&&favCore.key(c)===changedKey){updateFavoriteButton(button,c,marked);button.setAttribute('aria-label',button.title);}
   }
   updatePlayerFavorite();notifyFavorites();
  }
  function favorite(channel){
   if(!channel)return;
   const added=favCore.toggle(store,channel);
-  save();refreshFavoriteViews();
+  save();refreshFavoriteViews(channel);
   toast(`${added?'Đã thêm':'Đã bỏ'} yêu thích: ${channel.name}`);
  }
  function id(){return 'src_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*1e8).toString(36);}

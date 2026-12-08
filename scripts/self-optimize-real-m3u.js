@@ -29,6 +29,10 @@
   for(let i=0;i<selected.length;i++){
    const c=selected[i],start=performance.now();
    const item={name:'real-channel-'+(i+1),status:'FAIL'};
+   const events={};
+   const observed=['loadstart','loadedmetadata','loadeddata','playing','waiting','stalled','error','emptied','abort'];
+   const observe=e=>{events[e.type]=(events[e.type]||0)+1;};
+   for(const name of observed)v.addEventListener(name,observe);
    try{
     // The real app's selection handler and Rust relay/compat path, not a standalone video.
     const row=[...document.querySelectorAll('#channelList .channel-item[data-channel-id]')].find(x=>x.dataset.channelId===c.id);
@@ -60,6 +64,16 @@
      report.checks.push(pause);
     }
    }catch(e){item.error=['ROW_NOT_FOUND','SELECTION_TIMEOUT','PLAYBACK_TIMEOUT','NO_VIDEO_PROGRESS','PLAYBACK_STALLED','NO_DECODED_FRAMES'].includes(e?.message)?e.message:'OTHER';item.media_error_code=v.error?.code||null;}
+   finally{
+    for(const name of observed)v.removeEventListener(name,observe);
+    item.media_events=events;
+    item.final_ready_state=v.readyState;
+    item.final_network_state=v.networkState;
+    item.selected_channel_confirmed=ctx.getCurrent()?.id===c.id;
+    const mode=ctx.getMediaInfo?.();
+    item.media_hls=typeof mode?.hls==='boolean'?mode.hls:null;
+    item.media_mode=['unknown','live','vod','hls','dash','direct','compat','mse','native','file'].includes(mode?.mode)?mode.mode:'other';
+   }
    report.metrics.push(item);
    if(item.status!=='PASS'){ctx.stopPlayer();await sleep(300);}
   }
