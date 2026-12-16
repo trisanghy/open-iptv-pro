@@ -51,7 +51,7 @@ jobs:
           npx cap add android
           npx cap sync android
           node scripts/patch-native.mjs
-          npx --yes @capacitor/assets@4.0.0 generate --android --assetPath resources --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'
+          node scripts/prepare-assets.mjs android
           test -d android/app/src/main/res/mipmap-hdpi
           find android/app/src/main/res -name 'ic_launcher*.png' | grep -q .
           (cd android && chmod +x gradlew && ./gradlew --no-daemon --max-workers=4 assembleDebug)
@@ -65,6 +65,12 @@ jobs:
           path: experiments/mobile-capacitor/release/*.apk
           if-no-files-found: error
           retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-source-assets-android
+          path: experiments/mobile-capacitor/resources/build-reuse/android/
+          if-no-files-found: error
+          retention-days: 3
   ios:
     name: iOS unsigned device IPA (external signing required)
     runs-on: macos-15
@@ -94,7 +100,7 @@ jobs:
           npx cap add ios
           npx cap sync ios
           node scripts/patch-native.mjs
-          npx --yes @capacitor/assets@4.0.0 generate --ios --assetPath resources --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'
+          node scripts/prepare-assets.mjs ios
           test -s ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/DerivedData \
@@ -116,6 +122,12 @@ jobs:
           path: experiments/mobile-capacitor/release/*-unsigned.ipa
           if-no-files-found: error
           retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-source-assets-ios
+          path: experiments/mobile-capacitor/resources/build-reuse/ios/
+          if-no-files-found: error
+          retention-days: 3
   release:
     if: false # Stable-only: branch artifacts are not GitHub Releases
     name: Publish immutable mobile beta only after both builds
@@ -166,3 +178,32 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Open IPTV Pro Mobile 4.23.17-mobile.36 - Android APK + unsigned iOS IPA" \
             --notes-file /tmp/mobile-release-notes.txt --prerelease
+
+  retain-source-assets:
+    needs: [android, ios]
+    if: github.ref == 'refs/heads/experiment/mobile-capacitor-4211'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mobile-source-assets-android
+          path: experiments/mobile-capacitor/resources/build-reuse/android
+      - uses: actions/download-artifact@v4
+        with:
+          name: mobile-source-assets-ios
+          path: experiments/mobile-capacitor/resources/build-reuse/ios
+      - name: Store generated native assets on the original branch
+        run: |
+          set -euo pipefail
+          branch="$GITHUB_REF_NAME"
+          git fetch origin "$branch"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || exit 0
+          git add -f experiments/mobile-capacitor/resources/build-reuse/
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build: retain verified mobile native assets [skip ci]'
+          git push origin "HEAD:refs/heads/$branch"
