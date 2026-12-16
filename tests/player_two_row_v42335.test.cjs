@@ -26,9 +26,22 @@ test('v4.23.35 audio, snapshot, ffmpeg remain accessible without covering player
  assert.match(css,/#page-tv \.control-layout-top/);
  assert.match(css,/#page-tv \.control-layout-bottom/);
 });
-test('v4.23.35 programme slots use current actual EPG info with missing-data fallback',()=>{
- assert.match(features,/guideLib\.current\(guide,c\)/);
- assert.match(features,/nowName\.textContent=now\?\.title\|\|'Chưa có EPG'/);
- assert.match(features,/nextName\.textContent=next\?\.title\|\|'Chưa có lịch tiếp theo'/);
- assert.match(html,/player-two-row-v42335\.css/);
+test('programme slots use current EPG info and missing-data fallback',()=>{
+ const vm=require('node:vm');
+ const source=features.slice(features.indexOf(' function programmeDetail('),features.indexOf(' function renderEPG()'));
+ assert.ok(source.includes('function renderNow()'));
+ const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id);};
+ let channel={name:'Test channel'},programme={now:{title:'News',start:0,end:1000,description:'Headlines'},next:{title:'Weather',start:1000,end:2000}};
+ const sandbox={ctx:{getCurrent:()=>channel},guide:{},guideLib:{current:(g,c,clock)=>{assert.equal(c,channel);assert.equal(typeof clock,'number');return programme;}},$:(id)=>node(id),today:String,renderLiveProgress(){}};
+ vm.runInNewContext(source+';renderNow()',sandbox);
+ assert.equal(node('#epgNowName').textContent,'News');
+ assert.equal(node('#epgNowDescription').textContent,'Headlines');
+ assert.equal(node('#epgNextName').textContent,'Weather');
+ programme={now:null,next:null};vm.runInNewContext('renderNow()',sandbox);
+ assert.equal(node('#epgNowName').textContent,'Chưa có EPG');
+ assert.equal(node('#epgNextName').textContent,'Chưa có lịch tiếp theo');
+ assert.equal(node('#epgNowDescription').hidden,true);
+ channel=null;vm.runInNewContext('renderNow()',sandbox);
+ assert.equal(node('#epgNowName').textContent,'Chưa chọn kênh');
+ assert.match(html,/player-two-row-v42335\\.css/);
 });

@@ -107,6 +107,10 @@
    const dictionary=dictionaries[language]||(dictionaries[language]={});
    dictionary[positronEpgNoPlaylist]=value;
   }
+  // Accessible progress label for the current EPG programme in every offline UI locale.
+  for(const [code,value] of Object.entries({"en":"Current programme progress","es":"Progreso del programa en emisión","pt-BR":"Progresso do programa em exibição","zh-CN":"当前节目播放进度","th":"ความคืบหน้าของรายการที่กำลังออกอากาศ","lo":"ຄວາມຄືບໜ້າຂອງລາຍການທີ່ກຳລັງອອກອາກາດ","km":"វឌ្ឍនភាពនៃកម្មវិធីដែលកំពុងចាក់ផ្សាយ","fr":"Progression du programme en cours","de":"Fortschritt der laufenden Sendung","it":"Avanzamento del programma in onda","ja":"放送中の番組の進行状況","ko":"현재 방송 중인 프로그램 진행률","ru":"Ход текущей передачи","id":"Progres acara yang sedang tayang","hi":"वर्तमान प्रसारण कार्यक्रम की प्रगति","ar":"تقدم البرنامج المعروض حاليًا"})){
+    (dictionaries[code]||(dictionaries[code]={}))['Tiến trình chương trình đang phát']=value;
+  }
   const key='open-iptv-pro-language';
   let locale='vi';
   // Vietnamese is the initial UI language. Correct the legacy saved English default once.
