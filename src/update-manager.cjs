@@ -73,7 +73,7 @@ class UpdateManager extends EventEmitter{
   super();this.app=app;this.platform=platform;this.arch=arch;this.resourcesPath=resourcesPath;this.execPath=execPath;
   this.updater=updater;this.check=check;this.fetcher=fetcher;this.now=now;this.signatureCheck=signatureCheck;
   this.maxInstallerBytes=maxInstallerBytes;this.downloadIdleMs=downloadIdleMs;
-  this.downloadsDir=downloadsDir||path.join(app.getPath('temp'),'Open-IPTV-Pro-Updates');
+  this.downloadsDir=downloadsDir||path.join(app.getPath(app.isPackaged?'temp':'downloads'),'Open-IPTV-Pro-Updates');
   this.latestInfo=null;this.asset=null;this.downloadedPath=null;this.downloadedDigest=null;this.versionCatalog=[];this.busy=false;this.lastProgress=0;this.activeAbort=null;this.nativeError=null;
   this.state={phase:'idle',version:app.getVersion(),latest:null,message:'Chưa kiểm tra cập nhật',mode:null,progress:0,downloaded:false};
   if(updater){
