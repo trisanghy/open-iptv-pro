@@ -161,3 +161,31 @@ Rust: Node.js 22+, Rust stable, Tauri 2 và công cụ build của OS. Build b�
 Open IPTV Pro **không cung cấp kênh TV, tài khoản thuê bao, nguồn lậu hoặc quyền phát lại nội dung**. Chỉ thêm, xem, ghi và chia sẻ nội dung khi có quyền. Smart Discovery yêu cầu xác nhận quyền nguồn trước khi tìm/kiểm tra và trước khi nhập. URL công khai hoặc phát được không đồng nghĩa được cấp phép. Dữ liệu, token, backup, EPG và bản ghi của người dùng cần được bảo vệ; không công khai playlist riêng. Phần mềm cung cấp theo hiện trạng trong phạm vi luật cho phép.
 
 [MIT License](LICENSE) · [Thông báo bản quyền](COPYRIGHT_NOTICE_V4_23_70.md) · [Giấy phép bên thứ ba](THIRD_PARTY_NOTICES.md) · [Đóng góp](CONTRIBUTING.md) · [Bảo mật](SECURITY.md) · [Hỗ trợ dự án](https://trisanghy.github.io/)
+
+## Cài đặt Stable mới nhất — macOS / Windows
+
+Chỉ cài bản phát hành Stable công khai; không chọn Lab, Preview hoặc artifact CI. Các trình cài kiểm tra SHA-256 trước khi thay thế ứng dụng. Thoát ứng dụng trước khi cài.
+
+**macOS · Apple Silicon / Intel**
+
+```bash
+/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" electron'
+```
+
+**Windows · x64 (CMD / PowerShell)**
+
+```powershell
+powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron"
+```
+
+[GitHub Releases](https://github.com/trisanghy/open-iptv-pro/releases)
+
+## Hệ sinh thái Trisanghy
+
+- [Open Media Player](https://github.com/trisanghy/open-media-player) — Trình phát nhạc và quản lý thư viện
+- [Open IPTV Pro](https://github.com/trisanghy/open-iptv-pro) — Xem truyền hình trực tuyến
+- [Keep Screen On](https://github.com/trisanghy/keep-screen-on-apps-schedule) — Quản lý màn hình và lịch trình
+- [UE BOOM Control](https://github.com/trisanghy/ue-boom-control) — Quản lý và điều khiển loa
+- [Open Clipboard Pro](https://github.com/trisanghy/open-clipboard-pro) — Lịch sử và đồng bộ clipboard
+
+[Danh mục lệnh cài Stable dùng chung](https://github.com/trisanghy/open-clipboard-pro/blob/main/docs/ecosystem-credits.json)
