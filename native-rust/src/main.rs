@@ -9,6 +9,79 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 slint::include_modules!();
+
+const CREDITS_APPS: [(&str, &str, Option<&str>, Option<&str>); 5] = [
+    ("open-media-player", "/#du-an", Some("/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-media-player/main/open-media-player/install-mac-stable.sh -o \"$p\"; /bin/bash \"$p\"'"), Some("powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-media-player/main/open-media-player/install-windows-stable.ps1').Content))\"")),
+    ("open-iptv-pro", "/projects/open-iptv-pro/", Some("/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o \"$p\"; /bin/bash \"$p\" electron'"), Some("powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron\"")),
+    ("keep-screen-on-apps-schedule", "/projects/open-awake/", Some("/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/keep-screen-on-apps-schedule/main/scripts/INSTALL_MAC_STABLE.sh -o \"$p\"; /bin/bash \"$p\"'"), Some("powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/keep-screen-on-apps-schedule/main/scripts/INSTALL_WINDOWS_STABLE.ps1').Content))\"")),
+    ("ue-boom-control", "/ue/", Some("/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/ue-boom-control/main/ue-boom-control/scripts/install-mac-stable.sh -o \"$p\"; /bin/bash \"$p\"'"), None),
+    ("open-clipboard-pro", "/projects/open-clipboard-pro/", Some("/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-clipboard-pro/main/install/macos.sh -o \"$p\"; /bin/bash \"$p\" --stable'"), Some("powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-clipboard-pro/main/install/windows.ps1').Content))\"")),
+];
+fn credits_open_url(url: &str) -> Result<(), String> {
+    let mut cmd = if cfg!(target_os = "macos") {
+        std::process::Command::new("open")
+    } else if cfg!(target_os = "windows") {
+        let mut c = std::process::Command::new("rundll32.exe");
+        c.arg("url.dll,FileProtocolHandler"); c
+    } else {
+        std::process::Command::new("xdg-open")
+    };
+    let mut child = cmd.arg(url).spawn().map_err(|e| e.to_string())?;
+    std::thread::spawn(move || { let _ = child.wait(); });
+    Ok(())
+}
+fn credits_copy(value: &str) -> Result<(), String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let candidates: &[(&str, &[&str])] = if cfg!(target_os = "macos") {
+        &[("pbcopy", &[])]
+    } else if cfg!(target_os = "windows") {
+        &[("clip.exe", &[])]
+    } else {
+        &[("wl-copy", &[]), ("xclip", &["-selection", "clipboard"])]
+    };
+    for (exe, args) in candidates {
+        if let Ok(mut child) = Command::new(exe).args(*args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+            let wrote = child.stdin.take().map(|mut p| p.write_all(value.as_bytes()).is_ok()).unwrap_or(false);
+            if child.wait().map(|s| s.success()).unwrap_or(false) && wrote { return Ok(()); }
+        }
+    }
+    Err("Không thể sao chép lệnh / Clipboard unavailable".into())
+}
+fn credits_action(index: i32, action: &str) -> Result<String, String> {
+    if index == -1 {
+        let url = match action {
+            "github" => "https://github.com/trisanghy",
+            "home" => "https://trisanghy.github.io/",
+            _ => return Err("Liên kết không hợp lệ".into()),
+        };
+        credits_open_url(url)?;
+        return Ok("Đã mở liên kết".into());
+    }
+    let (repo, home, mac, win) = *CREDITS_APPS.get(index as usize).ok_or("Ứng dụng không hợp lệ")?;
+    match action {
+        "mac" | "win" => {
+            let command = (if action == "mac" { mac } else { win }).ok_or("Chưa có lệnh cài")?;
+            credits_copy(command)?;
+            Ok("Đã sao chép lệnh cài đặt".into())
+        }
+        "github" | "releases" | "home" | "mobile" | "web" => {
+            let url = match action {
+                "github" => format!("https://github.com/trisanghy/{repo}"),
+                "releases" => format!("https://github.com/trisanghy/{repo}/releases"),
+                "home" => format!("https://trisanghy.github.io{home}"),
+                "mobile" if repo == "ue-boom-control" => format!("https://github.com/trisanghy/{repo}/blob/main/README.md"),
+                "mobile" if repo == "open-iptv-pro" => format!("https://github.com/trisanghy/{repo}/blob/main/docs/MOBILE_ANDROID_IOS.md"),
+                "web" if repo == "open-iptv-pro" => "https://trisanghy.github.io/open-iptv-pro/".into(),
+                _ => return Err("Liên kết không hợp lệ".into()),
+            };
+            credits_open_url(&url)?;
+            Ok("Đã mở liên kết".into())
+        }
+        _ => Err("Thao tác không hợp lệ".into()),
+    }
+}
+
 const CHANNEL_PAGE_SIZE: usize = 60;
 fn has_next_channel_page(page:usize,total:usize)->bool {
     page.saturating_add(1).saturating_mul(CHANNEL_PAGE_SIZE)<total
@@ -1453,6 +1526,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         data:saved,visible:Vec::new(),total_matches:0,page:0,selected_source:None,favorites_only:false,recent_only:false,playback_candidates:Vec::new(),playback_index:0,pending_delete:None,normalized_epg:normalize_guide(&cached_epg),current_epg:cached_epg,epg_schedule:cached_schedule,guide_day_offset:0,folder_filter:None,logo_images:HashMap::new(),logos_requested:HashSet::new(),
     }));
     let ui=MainWindow::new()?;
+    {
+        let weak = ui.as_weak();
+        ui.on_credits_action(move |index, action| {
+            if let Some(ui) = weak.upgrade() {
+                match credits_action(index, action.as_str()) {
+                    Ok(message) => status(&ui, message),
+                    Err(error) => status(&ui, error),
+                }
+            }
+        });
+    }
     refresh(&ui,&mut state.borrow_mut());
     ui.set_epg_url_input(state.borrow().data.epg_url.clone().into());
     let player:Rc<RefCell<Option<Mpv>>>=Rc::new(RefCell::new(None));
