@@ -28,6 +28,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/AppData/Local/npm-cache
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: iptv-electron-node22-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', 'package-lock.json') }}
+          restore-keys: iptv-electron-node22-${{ runner.os }}-${{ runner.arch }}-
       - name: Install Electron dependencies (Windows FFmpeg mirror fallback)
         shell: bash
         run: |
@@ -35,17 +48,13 @@ jobs:
           if [[ '${{ matrix.platform }}' == win ]]; then
             export FFMPEG_BINARIES_URL='https://cdn.npmmirror.com/binaries/ffmpeg-static'
           fi
-          npm install --no-audit --no-fund
+          npm install --prefer-offline --no-audit --no-fund
           node -e "const p=require('ffmpeg-static'); if(!p||!require('fs').existsSync(p))process.exit(1); console.log('Verified FFmpeg binary:',p);"
 
       - name: Required new playback, ASR and voice regression suite
         shell: bash
         run: |
           node --test tests/electron-playback-sleep-v42377.test.cjs tests/electron-parity-v42377.test.cjs
-      - name: Full legacy regression suite (audit; old behavior still under review)
-        continue-on-error: true
-        shell: bash
-        run: npm test
       - name: Build unsigned native installer
         shell: bash
         env:
@@ -63,15 +72,20 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
+          compression-level: 0
           name: electron-awake-ai-v42377-${{ matrix.label }}-${{ github.run_id }}
           path: |
             dist/*.dmg
             dist/*.exe
           if-no-files-found: error
           retention-days: 30
+      - name: Full legacy regression suite (audit; old behavior still under review)
+        continue-on-error: true
+        shell: bash
+        run: npm test
   publish:
     needs: build
-    if: ${{ success() }}
+    if: false # Stable-only; use verified Actions artifacts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
