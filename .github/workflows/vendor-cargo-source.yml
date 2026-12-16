@@ -20,7 +20,19 @@ jobs:
         run: |
           set -euo pipefail
           project=src-tauri
-          if [[ ! -f "$project/Cargo.lock" ]]; then cargo generate-lockfile --manifest-path "$project/Cargo.toml"; fi
+          # Reconcile manifest additions with the existing lock, retaining prior
+          # resolutions where Cargo allows. Do not regenerate all versions.
+          if [[ -f "$project/Cargo.lock" ]]; then
+            cargo metadata --locked --manifest-path "$project/Cargo.toml" --format-version 1 >/dev/null 2>"$RUNNER_TEMP/cargo-lock-check.log" || {
+              cat "$RUNNER_TEMP/cargo-lock-check.log" >&2
+              grep -Fq 'cannot update the lock file' "$RUNNER_TEMP/cargo-lock-check.log" || exit 1
+              cargo metadata --manifest-path "$project/Cargo.toml" --format-version 1 >/dev/null
+            }
+          else
+            cargo generate-lockfile --manifest-path "$project/Cargo.toml"
+          fi
+          git diff -- "$project/Cargo.lock"
+          cargo metadata --locked --manifest-path "$project/Cargo.toml" --format-version 1 >/dev/null
           rm -rf vendor/cargo
           mkdir -p vendor/cargo
           cargo vendor --locked --versioned-dirs --manifest-path "$project/Cargo.toml" vendor/cargo/crates > vendor/cargo/config.generated.toml
