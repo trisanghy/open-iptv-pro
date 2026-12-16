@@ -79,5 +79,5 @@ test('Audit has a direct Internet lookup button, unknown-first sorting, honest s
  assert.match(ui,/n\.noMatch/);
  assert.match(ui,/n\.unsearched/);
  const wf=fs.readFileSync('.github/workflows/rust-lab-version-tags.yml','utf8');
- assert.match(wf,/prerelease: true/);assert.match(wf,/make_latest: false/);
+ assert.match(wf,/actions\/upload-artifact@v4/);assert.doesNotMatch(wf,/gh release (?:create|upload|edit)|softprops\/action-gh-release/);assert.match(wf,/contents: read/);
 });

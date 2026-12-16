@@ -71,7 +71,7 @@ test('The AI model accordion is exclusive; choosing Qwen3 activates research',()
 });
 test('Keep strict release prerelease and no main/Latest modification',()=>{
  const wf=fs.readFileSync('.github/workflows/rust-lab-version-tags.yml','utf8');
- assert.match(wf,/prerelease: true/);assert.match(wf,/make_latest: false/);
+ assert.match(wf,/actions\/upload-artifact@v4/);assert.doesNotMatch(wf,/gh release (?:create|upload|edit)|softprops\/action-gh-release/);assert.match(wf,/contents: read/);
  const html=fs.readFileSync('renderer/index.html','utf8');
  assert.match(html,/wasm-unsafe-eval/);assert.doesNotMatch(html,/'unsafe-eval'/);
 });

@@ -21,5 +21,5 @@ test('No duplicates and preserve native model manager and prerelease',()=>{
  assert.match(s,/await smartRuntime.install\(root,id,update\)/);
  assert.match(s,/native.aiInstallModel\(key\)/);
  const wf=fs.readFileSync('.github/workflows/rust-lab-version-tags.yml','utf8');
- assert.match(wf,/prerelease: true/);assert.match(wf,/make_latest: false/);
+ assert.match(wf,/actions\/upload-artifact@v4/);assert.doesNotMatch(wf,/gh release (?:create|upload|edit)|softprops\/action-gh-release/);assert.match(wf,/contents: read/);
 });

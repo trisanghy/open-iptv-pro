@@ -16,5 +16,5 @@ test('One-click assistant still auto prepares Smart and Intelligence',()=>{
 });
 test('This experiment cannot become Stable or Latest',()=>{
  const y=fs.readFileSync('.github/workflows/rust-lab-version-tags.yml','utf8');
- assert.match(y,/prerelease: true/);assert.match(y,/make_latest: false/);
+ assert.match(y,/actions\/upload-artifact@v4/);assert.doesNotMatch(y,/gh release (?:create|upload|edit)|softprops\/action-gh-release/);assert.match(y,/contents: read/);
 });

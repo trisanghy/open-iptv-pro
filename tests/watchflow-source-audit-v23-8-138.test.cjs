@@ -57,7 +57,7 @@ test('Button and result table use real channels, existing capped network lookup,
 test('No changes to release safety or WebAssembly CSP fix',()=>{
  const y=fs.readFileSync('.github/workflows/rust-lab-version-tags.yml','utf8');
  const html=fs.readFileSync('renderer/index.html','utf8');
- assert.match(y,/prerelease: true/);assert.match(y,/make_latest: false/);
+ assert.match(y,/actions\/upload-artifact@v4/);assert.doesNotMatch(y,/gh release (?:create|upload|edit)|softprops\/action-gh-release/);assert.match(y,/contents: read/);
  assert.match(html,/wasm-unsafe-eval/);assert.doesNotMatch(html,/'unsafe-eval'/);
 });
 
