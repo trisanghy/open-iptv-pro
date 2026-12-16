@@ -48,26 +48,31 @@
  const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  const root=el('details');root.id='trisanghy-ecosystem-credits';root.className='settings-card settings-accordion';
  const top=el('summary',t('Credits & Khám phá ứng dụng','Credits & Discover apps'));top.className='settings-accordion-heading';
+ top.style.cssText='display:list-item;box-sizing:border-box;width:100%;padding:12px;border-radius:10px;background:rgba(127,127,127,.10);border:1px solid rgba(127,127,127,.16);cursor:pointer';
  root.append(top);
  const body=el('div');body.className='settings-accordion-content';
  body.append(el('p','Developed by Trisanghy'));
+ const addLink=(parent,label,url)=>{const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);};
+ const homes={'open-media-player':'/#du-an','open-iptv-pro':'/projects/open-iptv-pro/','keep-screen-on-apps-schedule':'/projects/open-awake/','ue-boom-control':'/ue/','open-clipboard-pro':'/projects/open-clipboard-pro/'};
+ const creditsLinks=el('div');creditsLinks.style.cssText='display:flex;gap:16px;flex-wrap:wrap';addLink(creditsLinks,'GitHub','https://github.com/trisanghy');addLink(creditsLinks,t('Trang chủ','Homepage'),'https://trisanghy.github.io/');body.append(creditsLinks);
  const rows=[];
  for(const app of apps){
   const row=el('details');row.style.cssText='padding:8px 0;border-top:1px solid rgba(127,127,127,.2)';
-  const summary=el('summary',app.name);summary.style.cursor='pointer';
-  const desc=el('small',t(app.vi,app.en));desc.style.cssText='display:block;opacity:.7;padding:3px 0 0 18px';summary.append(desc);row.append(summary);
+  const summary=el('summary',app.name);summary.style.cssText='display:list-item;box-sizing:border-box;width:100%;padding:12px;border-radius:10px;background:rgba(127,127,127,.10);border:1px solid rgba(127,127,127,.16);cursor:pointer';
+  const desc=el('small',t(app.vi,app.en));desc.style.cssText='display:block;opacity:.7;padding:3px 0 0 18px';row.append(summary);
   const content=el('div');content.style.cssText='padding:8px 0 4px 18px;display:grid;gap:8px';
-  for(const [platform,arch,command] of [['macOS',app.macArch,app.mac],['Windows',app.winArch,app.win]]){
+  content.append(desc);addLink(content,'GitHub','https://github.com/trisanghy/'+app.repo);addLink(content,t('Trang chủ','Homepage'),'https://trisanghy.github.io'+(homes[app.repo]||'/'));
+  for(const [platform,arch,command] of [['macOS · Stable',app.macArch,app.mac],['Windows · Stable',app.winArch,app.win]]){
    const label=el('strong',platform+(arch?' · '+arch:''));content.append(label);
    if(command){
-    const code=el('code',command);code.style.cssText='font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text';content.append(code);
+    const code=el('code',command);code.style.cssText='font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text';code.hidden=true;content.append(code);
     const copy=el('button',t('Sao chép lệnh','Copy command'));copy.type='button';
-    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(command);copy.textContent=t('Đã sao chép','Copied');}catch{copy.textContent=t('Hãy chọn và sao chép lệnh ở trên','Select and copy the command above');}});
+    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(command);copy.textContent=t('Đã sao chép','Copied');}catch{code.hidden=false;copy.textContent=t('Hãy chọn và sao chép lệnh ở trên','Select and copy the command above');}});
     content.append(copy);
    }else{content.append(el('small',t('Chưa phát hành trên nền tảng này','Not released on this platform')));}
   }
   const link=el('a','GitHub Releases');link.href='https://github.com/trisanghy/'+app.repo+'/releases';link.target='_blank';link.rel='noopener noreferrer';content.append(link);row.append(content);body.append(row);rows.push(row);
   row.addEventListener('toggle',()=>{if(row.open)for(const other of rows)if(other!==row)other.open=false;});
  }
- root.append(body);grid.append(root);
+ root.addEventListener('toggle',()=>{if(!root.open)for(const row of rows)row.open=false;});root.append(body);grid.append(root);
 })();
