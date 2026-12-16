@@ -18,52 +18,38 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-find_release() {
-  /usr/bin/osascript -l JavaScript -e '
+echo "Đang tìm bản Rust Lab DMG Apple Silicon mới nhất trên GitHub..."
+# Pin every download to one immutable branch commit, without a GitHub API token.
+REV="$(git ls-remote "https://github.com/$REPO.git" refs/heads/updates/iptv-rustlab-mac | awk 'NR==1{print $1}')"
+[[ "$REV" =~ ^[a-f0-9]{40}$ ]] || { echo "Chưa có DMG đã xác minh trên nhánh cập nhật." >&2; exit 1; }
+BASE="https://raw.githubusercontent.com/$REPO/$REV/macos"
+curl -fLsS --retry 3 "$BASE/latest.json" -o "$TMP/latest.json"
+INFO="$(/usr/bin/osascript -l JavaScript -e '
 function run(argv) {
   ObjC.import("Foundation");
-  var data=$.NSString.stringWithContentsOfFileEncodingError($(argv[0]),4,null);
-  if (!data) throw new Error("Cannot read GitHub releases");
-  var releases=JSON.parse(ObjC.unwrap(data));
-  for(var i=0;i<releases.length;i++) {
-    var r=releases[i];
-    if(!/^rust-lab-mac-portable-[0-9]+-[0-9]+$/.test(r.tag_name || "") || r.draft) continue;
-    var dmg=null, sums=null;
-    for(var j=0;j<(r.assets || []).length;j++) {
-      var a=r.assets[j];
-      if(a.name==="OpenIPTVPro-RustLab-mac-arm64.dmg" && a.size>1000000) dmg=a;
-      if(a.name==="SHA256SUMS-MAC.txt") sums=a;
-    }
-    if(dmg&&sums)return [r.tag_name,dmg.browser_download_url,sums.browser_download_url].join("|");
-  }
-  return "";
+  var raw=$.NSString.stringWithContentsOfFileEncodingError($(argv[0]),4,null);
+  if(!raw)throw new Error("Cannot read catalog");
+  var p=JSON.parse(ObjC.unwrap(raw));
+  if(p.schema!==1 || !/^[a-f0-9]{64}$/.test(p.sha256) ||
+     !/^[a-f0-9]{40}$/.test(p.source_sha) ||
+     !Number.isSafeInteger(p.size) || p.size<1000000 ||
+     !Array.isArray(p.parts) || p.parts.length<1 || p.parts.length>64 ||
+     p.parts.some(function(x){return !/^part-[a-z]{3}$/.test(x);}) ||
+     new Set(p.parts).size!==p.parts.length ||
+     p.parts.join(",")!==p.parts.slice().sort().join(","))throw new Error("Invalid catalog");
+  return [p.sha256,p.size,p.parts.join(" ")].join("|");
 }
-' "$1"
-}
-echo "Đang tìm bản Rust Lab DMG Apple Silicon mới nhất trên GitHub..."
-INFO=""
-for PAGE in 1 2 3; do
-  curl -fsSL --retry 2 -H "Accept: application/vnd.github+json" \
-    -H "User-Agent: OpenIPTV-RustLab-DMG-Run-Once" \
-    "https://api.github.com/repos/$REPO/releases?per_page=100&page=$PAGE" \
-    -o "$TMP/releases.json"
-  INFO="$(find_release "$TMP/releases.json")"
-  [[ -n "$INFO" ]] && break
+' "$TMP/latest.json")"
+IFS='|' read -r EXPECTED EXPECTED_SIZE PARTS <<< "$INFO"
+[[ "$EXPECTED" =~ ^[a-f0-9]{64}$ && "$EXPECTED_SIZE" =~ ^[0-9]+$ ]] || exit 1
+echo "Tải DMG đã xác minh ($REV)..."
+for part in $PARTS; do
+  [[ "$part" =~ ^part-[a-z]{3}$ ]] || exit 1
+  curl -fLsS --retry 3 "$BASE/$part" -o "$TMP/$part"
+  cat "$TMP/$part" >> "$TMP/$DMG"
+  rm -f "$TMP/$part"
 done
-if [[ -z "$INFO" ]]; then
-  echo "Chưa có DMG Apple Silicon mới được build thành công. Không dùng bản cũ thay thế." >&2
-  echo "Kiểm tra: https://github.com/$REPO/actions/workflows/rustlab-mac-arm64-portable.yml" >&2
-  exit 1
-fi
-IFS='|' read -r TAG DMG_URL SUMS_URL <<< "$INFO"
-[[ "$TAG" == rust-lab-mac-portable-* && "$DMG_URL" == "https://github.com/$REPO/releases/download/"* ]] || {
-  echo "Release không hợp lệ" >&2; exit 1;
-}
-echo "Tải $TAG ..."
-curl -fLsS --retry 3 "$DMG_URL" -o "$TMP/$DMG"
-curl -fLsS --retry 3 "$SUMS_URL" -o "$TMP/$SUMS"
-EXPECTED="$(awk -v file="$DMG" '$2==file {print $1}' "$TMP/$SUMS" | head -n 1)"
-[[ "$EXPECTED" =~ ^[a-fA-F0-9]{64}$ ]] || { echo "SHA-256 không hợp lệ" >&2; exit 1; }
+[[ "$(stat -f %z "$TMP/$DMG")" == "$EXPECTED_SIZE" ]] || { echo "DMG thiếu dữ liệu." >&2; exit 1; }
 ACTUAL="$(shasum -a 256 "$TMP/$DMG" | awk '{print $1}')"
 [[ "$ACTUAL" == "$EXPECTED" ]] || { echo "Tệp DMG sai SHA-256, từ chối chạy." >&2; exit 1; }
 mkdir -p "$TMP/mount" "$TMP/app"
