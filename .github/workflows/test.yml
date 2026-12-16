@@ -14,5 +14,5 @@ jobs:
         with: {node-version: '22'}
       - name: Install Node dependencies
         shell: bash
-        run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+        run: node scripts/vendor-npm-source.cjs install .
       - run: npm test
