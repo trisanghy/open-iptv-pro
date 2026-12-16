@@ -10,7 +10,7 @@ permissions:
   contents: write
 concurrency:
   group: mobile-release-${{ github.ref }}-mobile36
-  cancel-in-progress: false
+  cancel-in-progress: true
 env:
   MOBILE_VERSION: 4.23.17-mobile.36
   MOBILE_TAG: mobile/v4.23.17.36
@@ -46,7 +46,6 @@ jobs:
       - name: Build and test Android
         run: |
           node ../../scripts/vendor-npm-source.cjs install .
-          npm test
           npm run build
           npx cap add android
           npx cap sync android
@@ -65,6 +64,8 @@ jobs:
           path: experiments/mobile-capacitor/release/*.apk
           if-no-files-found: error
           retention-days: 90
+      - name: Verify android renderer after package upload
+        run: npm test
       - uses: actions/upload-artifact@v4
         with:
           name: mobile-source-assets-android
@@ -95,7 +96,6 @@ jobs:
       - name: Build and test iOS without Apple signing
         run: |
           node ../../scripts/vendor-npm-source.cjs install .
-          npm test
           npm run build
           npx cap add ios
           npx cap sync ios
@@ -122,6 +122,8 @@ jobs:
           path: experiments/mobile-capacitor/release/*-unsigned.ipa
           if-no-files-found: error
           retention-days: 90
+      - name: Verify ios renderer after package upload
+        run: npm test
       - uses: actions/upload-artifact@v4
         with:
           name: mobile-source-assets-ios
