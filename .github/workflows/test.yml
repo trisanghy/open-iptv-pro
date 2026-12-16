@@ -26,5 +26,5 @@ jobs:
           restore-keys: iptv-node22-${{ runner.os }}-${{ runner.arch }}-
       - name: Install Node dependencies
         shell: bash
-        run: if [ -f package-lock.json ]; then npm ci --prefer-offline --no-audit --no-fund; else npm install --prefer-offline --no-audit --no-fund; fi
+        run: node scripts/vendor-npm-source.cjs install .
       - run: npm test

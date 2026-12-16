@@ -24,7 +24,7 @@ jobs:
           restore-keys: iptv-node22-${{ runner.os }}-${{ runner.arch }}-
       - name: Install Node dependencies
         shell: bash
-        run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+        run: node scripts/vendor-npm-source.cjs install .
       - run: npm test
   build:
     needs: test
@@ -54,7 +54,7 @@ jobs:
           restore-keys: iptv-node22-${{ runner.os }}-${{ runner.arch }}-
       - name: Install dependencies on target architecture (includes correct FFmpeg)
         shell: bash
-        run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+        run: node scripts/vendor-npm-source.cjs install .
       - name: Build full installers and updater manifests
         shell: bash
         env:
