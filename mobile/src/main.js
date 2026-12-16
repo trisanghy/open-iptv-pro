@@ -472,7 +472,47 @@ async function startupSync(){
  await Promise.allSettled(tasks);
  await resumePreviousChannel();
 }
+
+function installMobileCredits(){
+ const target=document.querySelector('#page-tools');if(!target||document.getElementById('mobile-ecosystem-credits'))return;
+ const apps=[{"name":"Open Media Player","repo":"open-media-player","icon":"music.note","vi":"Trình phát nhạc và quản lý thư viện","en":"Media player and library","mac":"/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-media-player/main/open-media-player/install-mac-stable.sh -o \"$p\"; /bin/bash \"$p\"'","win":"powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-media-player/main/open-media-player/install-windows-stable.ps1').Content))\"","macArch":"Apple Silicon","winArch":"x64"},{"name":"Open IPTV Pro","repo":"open-iptv-pro","icon":"tv","vi":"Xem truyền hình trực tuyến","en":"Online television","mac":"/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o \"$p\"; /bin/bash \"$p\" electron'","win":"powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron\"","macArch":"Apple Silicon / Intel","winArch":"x64"},{"name":"Keep Screen On","repo":"keep-screen-on-apps-schedule","icon":"display","vi":"Quản lý màn hình và lịch trình","en":"Screen and schedule management","mac":"/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/keep-screen-on-apps-schedule/main/scripts/INSTALL_MAC_STABLE.sh -o \"$p\"; /bin/bash \"$p\"'","win":"powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/keep-screen-on-apps-schedule/main/scripts/INSTALL_WINDOWS_STABLE.ps1').Content))\"","macArch":"Apple Silicon / Intel","winArch":"x64 / ARM64"},{"name":"UE BOOM Control","repo":"ue-boom-control","icon":"speaker.wave.2","vi":"Quản lý và điều khiển loa","en":"Speaker control","mac":"/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/ue-boom-control/main/ue-boom-control/scripts/install-mac-stable.sh -o \"$p\"; /bin/bash \"$p\"'","win":null,"macArch":"Apple Silicon","winArch":null},{"name":"Open Clipboard Pro","repo":"open-clipboard-pro","icon":"clipboard","vi":"Lịch sử và đồng bộ clipboard","en":"Clipboard history and sync","mac":"/bin/bash -c 'set -e; p=$(mktemp); trap \"rm -f \\\"$p\\\"\" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-clipboard-pro/main/install/macos.sh -o \"$p\"; /bin/bash \"$p\" --stable'","win":"powershell.exe -NoProfile -Command \"& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-clipboard-pro/main/install/windows.ps1').Content))\"","macArch":"Apple Silicon / Intel","winArch":"x64 / x86"}];
+ const vi=()=>!/^en/i.test(document.documentElement.lang||navigator.language||'vi');
+ const t=(v,e)=>vi()?v:e;
+ const homes={'open-media-player':'/#du-an','open-iptv-pro':'/projects/open-iptv-pro/','keep-screen-on-apps-schedule':'/projects/open-awake/','ue-boom-control':'/ue/','open-clipboard-pro':'/projects/open-clipboard-pro/'};
+ const root=node('details','');root.id='mobile-ecosystem-credits';root.style.cssText='margin:12px 0;min-width:0';
+ function header(title){const h=node('summary','',title);h.style.cssText='display:list-item;box-sizing:border-box;width:100%;padding:14px 12px;min-height:48px;border-radius:10px;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.17);cursor:pointer;font-weight:600;overflow-wrap:anywhere';return h;}
+ function link(parent,title,url){const a=node('a','',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:inline-block;padding:8px 0;min-height:36px;overflow-wrap:anywhere';parent.append(a);}
+ function info(parent,message){const p=node('p','muted',message);p.style.cssText='font-size:12px;line-height:1.55;margin:6px 0;overflow-wrap:anywhere';parent.append(p);}
+ root.append(header(t('Credits & Khám phá ứng dụng','Credits & Discover apps')));
+ const content=node('div','');content.style.cssText='display:grid;gap:8px;padding:10px 2px';
+ info(content,'Developed by Trisanghy');
+ link(content,'GitHub','https://github.com/trisanghy');link(content,t('Trang chủ','Homepage'),'https://trisanghy.github.io/');
+ const rows=[];
+ for(const app of apps){
+  const row=node('details','');row.append(header(app.name));rows.push(row);
+  const detail=node('div','');detail.style.cssText='display:grid;gap:4px;padding:8px 6px';
+  info(detail,t(app.vi,app.en));link(detail,'GitHub','https://github.com/trisanghy/'+app.repo);
+  link(detail,t('Trang chủ','Homepage'),'https://trisanghy.github.io'+(homes[app.repo]||'/'));
+  link(detail,'GitHub Releases','https://github.com/trisanghy/'+app.repo+'/releases');
+  if(app.repo==='open-iptv-pro')link(detail,t('Mở bản Web trên điện thoại','Open mobile Web player'),'https://trisanghy.github.io/open-iptv-pro/');
+  if(['ue-boom-control','open-iptv-pro'].includes(app.repo))info(detail,t('Android: mở Releases, tải APK tương thích nếu có và làm theo thông báo cài đặt của hệ thống. iOS: dùng gói IPA đã ký hợp lệ và phương thức cài đặt được hỗ trợ. Không chạy lệnh Terminal hoặc PowerShell trên điện thoại.','Android: open Releases, download a compatible APK if available and follow system prompts. iOS: use a validly signed IPA and supported installation method. Do not run desktop commands on your phone.'));
+  for(const [platform,arch,command] of [['macOS',app.macArch,app.mac],['Windows',app.winArch,app.win]]){
+   const box=node('div','');box.style.cssText='padding:10px;border-radius:8px;background:rgba(127,127,127,.06)';
+   box.append(node('strong','',platform+' · Stable'+(arch?' · '+arch:'')));
+   if(!command){info(box,t('Chưa có lệnh cài cho nền tảng này','No installation command for this platform'));detail.append(box);continue;}
+   const code=node('textarea','');code.value=command;code.readOnly=true;code.rows=4;code.hidden=true;code.style.cssText='width:100%;box-sizing:border-box';
+   const copy=button(t('Sao chép lệnh','Copy command'),async()=>{try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(command);copy.textContent=t('Đã sao chép','Copied');}catch{code.hidden=false;code.focus();code.select();status(t('Chọn và sao chép lệnh thủ công','Select and copy the command manually'));}});
+   box.append(copy,code);
+   info(box,platform==='macOS'?t('1. Gửi lệnh đã sao chép sang máy Mac. 2. Nhấn ⌘ + Space, mở Terminal. 3. Dán bằng ⌘ + V, nhấn Return và làm theo thông báo.','1. Transfer the copied command to your Mac. 2. Open Terminal via ⌘ + Space. 3. Paste with ⌘ + V, press Return and follow prompts.'):t('1. Gửi lệnh đã sao chép sang PC. 2. Mở Start, tìm Windows PowerShell. 3. Dán bằng Ctrl + V, nhấn Enter và làm theo thông báo.','1. Transfer the copied command to your PC. 2. Open Start and search for Windows PowerShell. 3. Paste with Ctrl + V, press Enter and follow prompts.'));
+   detail.append(box);
+  }
+  row.append(detail);row.addEventListener('toggle',()=>{if(row.open)rows.forEach(other=>{if(other!==row)other.open=false;});});content.append(row);
+ }
+ root.append(content);root.addEventListener('toggle',()=>{if(!root.open)rows.forEach(row=>row.open=false);});target.append(root);
+}
+
 init();
+installMobileCredits();
 installMobileParity({getState:()=>state,replaceState:next=>{state={...state,...next};flatten();},save,status,exportFile});
 pipController=createAutoPiPController({
  getVideo:()=>$('#webVideo'),
