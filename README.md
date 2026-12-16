@@ -162,24 +162,6 @@ Open IPTV Pro **không cung cấp kênh TV, tài khoản thuê bao, nguồn lậ
 
 [MIT License](LICENSE) · [Thông báo bản quyền](COPYRIGHT_NOTICE_V4_23_70.md) · [Giấy phép bên thứ ba](THIRD_PARTY_NOTICES.md) · [Đóng góp](CONTRIBUTING.md) · [Bảo mật](SECURITY.md) · [Hỗ trợ dự án](https://trisanghy.github.io/)
 
-## Cài đặt Stable mới nhất — macOS / Windows
-
-Chỉ cài bản phát hành Stable công khai; không chọn Lab, Preview hoặc artifact CI. Các trình cài kiểm tra SHA-256 trước khi thay thế ứng dụng. Thoát ứng dụng trước khi cài.
-
-**macOS · Apple Silicon / Intel**
-
-```bash
-/bin/bash -c 'set -e; p=$(mktemp); trap "rm -f \"$p\"" EXIT; curl -fsSL https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-mac-stable.sh -o "$p"; /bin/bash "$p" electron'
-```
-
-**Windows · x64 (CMD / PowerShell)**
-
-```powershell
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron"
-```
-
-[GitHub Releases](https://github.com/trisanghy/open-iptv-pro/releases)
-
 ## Hệ sinh thái Trisanghy
 
 - [Open Media Player](https://github.com/trisanghy/open-media-player) — Trình phát nhạc và quản lý thư viện
