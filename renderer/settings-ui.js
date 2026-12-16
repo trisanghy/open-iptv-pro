@@ -56,7 +56,7 @@
  const creditsLinks=el('div');creditsLinks.style.cssText='display:flex;gap:16px;flex-wrap:wrap';addLink(creditsLinks,'GitHub','https://github.com/trisanghy');addLink(creditsLinks,t('Trang chủ','Homepage'),'https://trisanghy.github.io/');body.append(creditsLinks);
  const rows=[];
  for(const app of apps){
-  const row=el('details');row.style.cssText='padding:8px 0;border-top:1px solid rgba(127,127,127,.2)';
+  const row=el('details');row.style.cssText='padding:4px 0';
   const summary=el('summary',app.name);summary.style.cssText='display:list-item;box-sizing:border-box;width:100%;padding:12px;border-radius:10px;background:rgba(127,127,127,.10);border:1px solid rgba(127,127,127,.16);cursor:pointer';
   const desc=el('small',t(app.vi,app.en));desc.style.cssText='display:block;opacity:.7;padding:3px 0 0 18px';row.append(summary);
   const content=el('div');content.style.cssText='padding:8px 0 4px 18px;display:grid;gap:8px';
@@ -68,6 +68,8 @@
     const copy=el('button',t('Sao chép lệnh','Copy command'));copy.type='button';
     copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(command);copy.textContent=t('Đã sao chép','Copied');}catch{code.hidden=false;copy.textContent=t('Hãy chọn và sao chép lệnh ở trên','Select and copy the command above');}});
     content.append(copy);
+    const help=el('small',platform.startsWith('macOS')?t('1. Nhấn ⌘ + Space, tìm và mở Terminal. 2. Sao chép lệnh, dán bằng ⌘ + V rồi nhấn Return. 3. Làm theo thông báo cài đặt.','1. Open Terminal via ⌘ + Space. 2. Copy the command, paste with ⌘ + V and press Return. 3. Follow the installation prompts.'):t('1. Mở Start, tìm và mở Windows PowerShell. 2. Sao chép lệnh, dán bằng Ctrl + V rồi nhấn Enter. 3. Làm theo thông báo cài đặt.','1. Open Start and search for Windows PowerShell. 2. Copy the command, paste with Ctrl + V and press Enter. 3. Follow the installation prompts.'));
+    help.style.cssText='line-height:1.5;opacity:.8;white-space:normal';content.append(help);
    }else{content.append(el('small',t('Chưa phát hành trên nền tảng này','Not released on this platform')));}
   }
   const link=el('a','GitHub Releases');link.href='https://github.com/trisanghy/'+app.repo+'/releases';link.target='_blank';link.rel='noopener noreferrer';content.append(link);row.append(content);body.append(row);rows.push(row);
