@@ -8,7 +8,7 @@ Bản diễn giải theo phiên bản từ mã nguồn và GitHub Releases. SHA 
 
 WatchFlow không ghi nhận sở thích khi media đứng yên; đo tiến trình media và đặt lại phiên khi chuyển nguồn hoặc tua.
 
-[Xem commit gốc](https://github.com/trisanghy/open-iptv-pro/commit/24b3178e0b171ef2179a040ff7704ae7d08a4c67)
+[Xem commit gốc](https://github.com/trisanghy/open-iptv-pro/commit/99a866ceb3a80f9d3aec7639b9621a196d0cc808)
 [Bản phát hành hoặc mã nguồn](https://github.com/trisanghy/open-iptv-pro/tree/Positron)
 
 ## P5.1.355 — Phím điều hướng AI theo nguồn (CANDIDATE)
@@ -2204,7 +2204,6 @@ Hỗ trợ phím mũi tên, Home và End để chuyển tab; giữ trạng thái
 
 Thay lưới thẻ quá nhỏ bằng hai cột và cho phép tên kênh hiển thị nhiều dòng, tránh cắt mất tên.
 
-[Xem commit gốc](https://github.com/trisanghy/open-iptv-pro/commit/50a2f2e24710e1727b7fe6a31273cc2808bc30d0)
 [Bản phát hành hoặc mã nguồn](https://github.com/trisanghy/open-iptv-pro/blob/Positron/POSITRON_P5_CHANGELOG.md)
 
 ## P5.1.111 — Bộ lọc nhóm kênh gọn trong một hàng cuộn
