@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: node scripts/vendor-npm-source.cjs install .
       - name: Export arm64 FFmpeg to merge into universal DMG
         shell: bash
         run: |
@@ -69,7 +69,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-apple-darwin,aarch64-apple-darwin
-      - run: npm install --no-audit --no-fund
+      - run: node scripts/vendor-npm-source.cjs install .
       - name: Fast renderer regression tests
         run: npm run test:quick
       - uses: actions/download-artifact@v4
@@ -162,7 +162,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
-      - run: npm install --no-audit --no-fund
+      - run: node scripts/vendor-npm-source.cjs install .
       - name: Fast renderer regression tests
         run: npm run test:quick
       - name: Rust DNS / redirect SSRF unit tests

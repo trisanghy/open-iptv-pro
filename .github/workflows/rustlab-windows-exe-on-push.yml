@@ -35,7 +35,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
       - name: Install npm dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
+        run: node scripts/vendor-npm-source.cjs install .
       - name: Run renderer and app regression tests
         run: npm run test:quick
       # First compile/test the application binary; do not begin creating an

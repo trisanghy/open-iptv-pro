@@ -31,7 +31,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
       - name: Install JS dependencies
-        run: npm install --prefer-offline --no-audit --no-fund
+        run: node scripts/vendor-npm-source.cjs install .
       - name: JavaScript compatibility tests
         run: npm test
       - name: Verify renderer assets

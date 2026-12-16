@@ -47,7 +47,7 @@ jobs:
           workspaces: src-tauri -> target
       - name: Install Node dependencies
         shell: bash
-        run: npm install --prefer-offline --no-audit --no-fund
+        run: node scripts/vendor-npm-source.cjs install .
       - name: Required regression gates for current Vietnamese TTS and playback
         shell: bash
         run: |
