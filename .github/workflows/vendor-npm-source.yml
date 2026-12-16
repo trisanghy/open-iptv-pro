@@ -1,0 +1,46 @@
+name: Retain exact public npm dependencies in source
+on:
+  push:
+    paths:
+      - '.github/workflows/vendor-npm-source.yml'
+      - 'scripts/vendor-npm-source.cjs'
+      - 'package-lock.json'
+      - 'experiments/mobile-capacitor/package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: vendor-npm-source-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  hydrate:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch SRI-verified public npm tarballs, no lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in . experiments/mobile-capacitor; do
+            if test -f "$dir/package.json"; then
+              node scripts/vendor-npm-source.cjs hydrate "$dir"
+              git add -f "$dir/package-lock.json"
+              if test -d "$dir/vendor/npm-cache"; then git add -f "$dir/vendor/npm-cache/_cacache/content-v2"; fi
+            fi
+          done
+      - name: Store exact dependency bytes in original source branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --cached --quiet && exit 0
+          git fetch --no-tags origin "$GITHUB_REF_NAME"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || { echo "Source advanced; not overwriting."; exit 0; }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build: retain SRI-verified public npm dependencies [skip ci]'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
