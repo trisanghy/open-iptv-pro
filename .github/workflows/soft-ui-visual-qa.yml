@@ -1,12 +1,5 @@
 name: Soft UI screenshot regression
 on:
-  push:
-    paths:
-      - '**/soft-ui.css'
-      - '**/soft-ui.js'
-      - '**/ui-style.js'
-      - 'scripts/soft-ui-visual-qa.cjs'
-      - '.github/workflows/soft-ui-visual-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read

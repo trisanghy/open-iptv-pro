@@ -35,7 +35,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
       - name: Install npm dependencies
-        run: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
       - name: Run renderer and app regression tests
         run: npm run test:quick
       # First compile/test the application binary; do not begin creating an
@@ -65,6 +65,7 @@ jobs:
       - name: Upload downloadable Windows EXE
         uses: actions/upload-artifact@v4
         with:
+          compression-level: 0
           name: Open-IPTV-Pro-Rust-Lab-Windows-EXE
           path: dist-windows/*.exe
           if-no-files-found: error

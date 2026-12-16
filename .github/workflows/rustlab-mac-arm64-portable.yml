@@ -47,7 +47,7 @@ jobs:
           workspaces: src-tauri -> target
       - name: Install Node dependencies
         shell: bash
-        run: npm install --no-audit --no-fund
+        run: npm install --prefer-offline --no-audit --no-fund
       - name: Required regression gates for current Vietnamese TTS and playback
         shell: bash
         run: |
@@ -61,10 +61,6 @@ jobs:
             tests/tauri-tts-realtime-v23-8-8.test.cjs \
             tests/tauri-caption-tts-lowlatency-v23-8-11.test.cjs \
             tests/tauri-voices-v22.test.cjs
-      - name: Full legacy quick suite (non-blocking audit; report existing failures)
-        continue-on-error: true
-        shell: bash
-        run: npm run test:quick
       - name: Verify Rust native IPC wiring
         shell: bash
         run: npm run audit:bridge
@@ -97,11 +93,17 @@ jobs:
       - name: Upload exact-commit GitHub Actions DMG artifact
         uses: actions/upload-artifact@v4
         with:
+          compression-level: 0
           name: OpenIPTV-RustLab-Mac-ARM64-${{ github.run_id }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
+      - name: Full legacy quick suite (non-blocking audit; report existing failures)
+        continue-on-error: true
+        shell: bash
+        run: npm run test:quick
       - name: Publish distinct immutable experimental prerelease (never Stable Latest)
+        if: false # Stable-only; download exact-commit Actions artifact
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
