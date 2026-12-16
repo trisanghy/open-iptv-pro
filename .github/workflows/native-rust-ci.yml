@@ -54,8 +54,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: native-rust
-      - name: Test native Rust code on Windows
-        run: cargo test --manifest-path native-rust/Cargo.toml
       - name: Build Windows Slint executable
         run: cargo build --manifest-path native-rust/Cargo.toml --release
       - name: Package portable native preview
@@ -82,6 +80,8 @@ jobs:
           path: OpenIPTVProRustNative-C3-Windows-preview.zip
           if-no-files-found: error
           retention-days: 14
+      - name: Test native Rust code on Windows
+        run: cargo test --manifest-path native-rust/Cargo.toml
 
   macos-native:
     name: macOS Rust Native app + DMG (ad-hoc preview)
@@ -93,21 +93,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: native-rust
-      - name: Test native Rust on macOS
-        run: cargo test --manifest-path native-rust/Cargo.toml
       - name: Install actual macOS libmpv playback runtime
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install mpv ffmpeg
           brew list --versions mpv
-      - name: Verify macOS decoded video frames
-        shell: bash
-        env:
-          OPEN_IPTV_VIDEO_BACKEND: embedded
-        run: |
-          set -Eeuo pipefail
-          ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=320x180:rate=15" -t 4 -an -c:v mpeg4 -q:v 5 -y "$RUNNER_TEMP/native-video-smoke.mp4"
-          cargo run --manifest-path native-rust/Cargo.toml --bin video_smoke -- "$RUNNER_TEMP/native-video-smoke.mp4"
-          mpv --no-config --vo=null --ao=null --no-terminal --really-quiet --frames=10 "$RUNNER_TEMP/native-video-smoke.mp4"
       - name: Build macOS native executable
         run: cargo build --manifest-path native-rust/Cargo.toml --release
       - name: Package actual Slint app + DMG
@@ -153,7 +142,17 @@ jobs:
             RUST_NATIVE_MAC_PREVIEW_README.txt
           if-no-files-found: error
           retention-days: 14
-
+      - name: Test native Rust on macOS
+        run: cargo test --manifest-path native-rust/Cargo.toml
+      - name: Verify macOS decoded video frames
+        shell: bash
+        env:
+          OPEN_IPTV_VIDEO_BACKEND: embedded
+        run: |
+          set -Eeuo pipefail
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=320x180:rate=15" -t 4 -an -c:v mpeg4 -q:v 5 -y "$RUNNER_TEMP/native-video-smoke.mp4"
+          cargo run --manifest-path native-rust/Cargo.toml --bin video_smoke -- "$RUNNER_TEMP/native-video-smoke.mp4"
+          mpv --no-config --vo=null --ao=null --no-terminal --really-quiet --frames=10 "$RUNNER_TEMP/native-video-smoke.mp4"
 
   linux-native-ui-screenshot:
     if: github.event_name == 'workflow_dispatch' # Optional visual diagnostics, never a push build gate
