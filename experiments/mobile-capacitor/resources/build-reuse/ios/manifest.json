@@ -1,0 +1,29 @@
+{
+  "key": "77d2f8636d7231e0107a37c637e5152246af236c26ad5ae7ecfb1805fe1c42ba",
+  "files": [
+    {
+      "path": "AppIcon.appiconset/AppIcon-512@2x.png",
+      "sha256": "e688a29f2e3857f71ed8f7338c1b7f6fc9549398064c2c6fbf943177f50b47be"
+    },
+    {
+      "path": "AppIcon.appiconset/Contents.json",
+      "sha256": "30cdf27ab0ec2bcb51c244b829ea2f2202978c4bb8374299e90c09ea4017276c"
+    },
+    {
+      "path": "Splash.imageset/Contents.json",
+      "sha256": "cfabec10f16bc5ae4b60f28dccc7f1626fd59b13135e064350ce36f484b44f95"
+    },
+    {
+      "path": "Splash.imageset/splash-2732x2732-1.png",
+      "sha256": "1b5002b74a5500e697298ced06ca2811ac33f2771f236f3c720ff23243890530"
+    },
+    {
+      "path": "Splash.imageset/splash-2732x2732-2.png",
+      "sha256": "1b5002b74a5500e697298ced06ca2811ac33f2771f236f3c720ff23243890530"
+    },
+    {
+      "path": "Splash.imageset/splash-2732x2732.png",
+      "sha256": "1b5002b74a5500e697298ced06ca2811ac33f2771f236f3c720ff23243890530"
+    }
+  ]
+}

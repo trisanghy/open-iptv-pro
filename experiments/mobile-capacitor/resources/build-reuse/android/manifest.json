@@ -1,0 +1,217 @@
+{
+  "key": "ae651952145603ea8aa3a8ffaa1b467ffd93ece60d04e10550b765c964497896",
+  "files": [
+    {
+      "path": "drawable/splash.png",
+      "sha256": "8511e4499abb99480a25209274dc3c2a02295429a1ea4363b6142157405c5041"
+    },
+    {
+      "path": "drawable-land-hdpi/splash.png",
+      "sha256": "f0fb7cfd0ab7a7b9b77feb0a09a76a5e3a3576018d935cc6af5fd286ddd4f226"
+    },
+    {
+      "path": "drawable-land-ldpi/splash.png",
+      "sha256": "65bca08124d7bd5a054261ca9f53be87d9fe3f1ac5653aded7c33469d3a988fb"
+    },
+    {
+      "path": "drawable-land-mdpi/splash.png",
+      "sha256": "496a0e745ce3b7f51153c387464e0cc477528b6d2e2672278bfc54a820ef0afc"
+    },
+    {
+      "path": "drawable-land-night-hdpi/splash.png",
+      "sha256": "c1cc1eca63e12205340dd759cebab7d7039c01935eba5f80194b89a845de9c0d"
+    },
+    {
+      "path": "drawable-land-night-ldpi/splash.png",
+      "sha256": "edf4a50bb3a80c6e88f1e64b85964aff0fdbd6668e8cf6580c7a3e3db399ebd4"
+    },
+    {
+      "path": "drawable-land-night-mdpi/splash.png",
+      "sha256": "9f5b5834795cbd16a1dff66c37a91c59049313908f89338fb227c6985b2da130"
+    },
+    {
+      "path": "drawable-land-night-xhdpi/splash.png",
+      "sha256": "7d56c60a72deed2399d040cbf22d7cf031c039dc03fefea9698ca281f7324963"
+    },
+    {
+      "path": "drawable-land-night-xxhdpi/splash.png",
+      "sha256": "41a268bb73948efe8a96a84db3f791a4cc845443b95a2d629de216cc1b54df09"
+    },
+    {
+      "path": "drawable-land-night-xxxhdpi/splash.png",
+      "sha256": "7fd00c432a5d4381a53df499998f46eccb29a326e57e5c5a4ff98bb76447f170"
+    },
+    {
+      "path": "drawable-land-xhdpi/splash.png",
+      "sha256": "d21db2cfb31000749a22fc56a3e41989719ed2947262c77a8ba09de5cc2a6be2"
+    },
+    {
+      "path": "drawable-land-xxhdpi/splash.png",
+      "sha256": "41bb7fec0ca8b91f9c105d02a74e10b222af66f15c012115d113e6ac70ad1cb1"
+    },
+    {
+      "path": "drawable-land-xxxhdpi/splash.png",
+      "sha256": "d2a8fa7288310138188f4c33c402021995e2c8c155dfe0621a19a426dc4d6223"
+    },
+    {
+      "path": "drawable-night/splash.png",
+      "sha256": "edf4a50bb3a80c6e88f1e64b85964aff0fdbd6668e8cf6580c7a3e3db399ebd4"
+    },
+    {
+      "path": "drawable-port-hdpi/splash.png",
+      "sha256": "29a03dabee25b263c56a16e6c7aa741c2019c9bc2735cb3a1a993ef36bd9d5b0"
+    },
+    {
+      "path": "drawable-port-ldpi/splash.png",
+      "sha256": "8430b745dd40fa4aa300a9c90b10d360adf65eee38f4e9e22266573ef2a032a0"
+    },
+    {
+      "path": "drawable-port-mdpi/splash.png",
+      "sha256": "8511e4499abb99480a25209274dc3c2a02295429a1ea4363b6142157405c5041"
+    },
+    {
+      "path": "drawable-port-night-hdpi/splash.png",
+      "sha256": "352efa513f488ac79fa8bf9dbeccb1916cbb95ffd4ae37c1ef7d3b8861a13c90"
+    },
+    {
+      "path": "drawable-port-night-ldpi/splash.png",
+      "sha256": "7dd477404e6bd0d0e177634358b27f5f02a1342cc271b1058796acee8de496ad"
+    },
+    {
+      "path": "drawable-port-night-mdpi/splash.png",
+      "sha256": "781a22603b73e1935690f097b064fc35e1054e5b49a769e9c74fba6911cc7ab9"
+    },
+    {
+      "path": "drawable-port-night-xhdpi/splash.png",
+      "sha256": "cd9017e260be1f3c5694d9fb1afdebbff930efe081809ec8d80c9734319b348d"
+    },
+    {
+      "path": "drawable-port-night-xxhdpi/splash.png",
+      "sha256": "8b3bd0c219d4982c6b7ba5bb1d8a1590780dc6e235b75775871198c3d6fdfcfe"
+    },
+    {
+      "path": "drawable-port-night-xxxhdpi/splash.png",
+      "sha256": "59e9c8d0d2bb56c9798705acc51a98ad83fc00e0b97b066557341549cd098504"
+    },
+    {
+      "path": "drawable-port-xhdpi/splash.png",
+      "sha256": "0bf3f6a3278b9d19be3f6a3ccfd5cd1d3096e02bc317b39f0a8e752c13bd3d9e"
+    },
+    {
+      "path": "drawable-port-xxhdpi/splash.png",
+      "sha256": "21c460e1393581ebbe904c8d902dc0aa3200fea5f320930c3abe6f57f90236e8"
+    },
+    {
+      "path": "drawable-port-xxxhdpi/splash.png",
+      "sha256": "625891328acc08525c5e9d5fdf6d98a0b42d60ef2162890170081bd71ea50b6c"
+    },
+    {
+      "path": "mipmap-anydpi-v26/ic_launcher.xml",
+      "sha256": "70f2c6a1478441deb70762f95abf87a8ab8b2b38d53715edc1f7b73df8e5f8df"
+    },
+    {
+      "path": "mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sha256": "70f2c6a1478441deb70762f95abf87a8ab8b2b38d53715edc1f7b73df8e5f8df"
+    },
+    {
+      "path": "mipmap-hdpi/ic_launcher.png",
+      "sha256": "1957662438dcc8d970c10e53188d4f3cec31c02247b0575c10dac6bbc53b2fd4"
+    },
+    {
+      "path": "mipmap-hdpi/ic_launcher_background.png",
+      "sha256": "7189839950fc679f54b3d42f1c7f9b26b1dcf022c8b4b1192963562f06366717"
+    },
+    {
+      "path": "mipmap-hdpi/ic_launcher_foreground.png",
+      "sha256": "8672ac405eff6a9b4e1a6b12f7f368c3eb7ce24f1595920d81d15112781a4f61"
+    },
+    {
+      "path": "mipmap-hdpi/ic_launcher_round.png",
+      "sha256": "dfec8aab15347ac800025cb0988582cfe5a9e134ef39bf53c3ff0dcd5ddb39ff"
+    },
+    {
+      "path": "mipmap-ldpi/ic_launcher.png",
+      "sha256": "af4660330d0f8421be8012b4a2701d9c6b7d3a9bd050286591be05b34f426ba4"
+    },
+    {
+      "path": "mipmap-ldpi/ic_launcher_background.png",
+      "sha256": "1955dc5fa3d62a2d0232759103d1d9f5645822006f64ca0ae2f00d091c3b4b54"
+    },
+    {
+      "path": "mipmap-ldpi/ic_launcher_foreground.png",
+      "sha256": "5e669c5dc280f73e9a8c7a90ec1e41e56dd09acb4dc9fc2e2e79b0280bc66d63"
+    },
+    {
+      "path": "mipmap-ldpi/ic_launcher_round.png",
+      "sha256": "795b8d64eaca5020f243460ecf463c13697b94cf84f18b80cef8f4bb5ff46593"
+    },
+    {
+      "path": "mipmap-mdpi/ic_launcher.png",
+      "sha256": "ee213860bbdc8e2b5dd58bc0a2714b5ad3dfd88763fc0b22759ca1947663eca9"
+    },
+    {
+      "path": "mipmap-mdpi/ic_launcher_background.png",
+      "sha256": "6acd52bdd43b528a024d6d46d5a50dba12b466c499a2a95fa1edf66af10b4918"
+    },
+    {
+      "path": "mipmap-mdpi/ic_launcher_foreground.png",
+      "sha256": "c37f3e01737110705e885829541c920527dea24a2636337f3e423d115d8f2154"
+    },
+    {
+      "path": "mipmap-mdpi/ic_launcher_round.png",
+      "sha256": "b7730befdb042bd754f41e4132369e5d1a335ddcd85f06c0db17796c5d6af441"
+    },
+    {
+      "path": "mipmap-xhdpi/ic_launcher.png",
+      "sha256": "d0f94808d49db7cf5f99ea813505f9061e17891b19c0b5f94ac5d067f05f65a6"
+    },
+    {
+      "path": "mipmap-xhdpi/ic_launcher_background.png",
+      "sha256": "35b716f97156f38260ea4c99d6f9dad67f0fb742f05f821fe8a790f5c8eec082"
+    },
+    {
+      "path": "mipmap-xhdpi/ic_launcher_foreground.png",
+      "sha256": "dc27ebf412e331025377635c909226b02d64bbbf9547239176f6545fe4449567"
+    },
+    {
+      "path": "mipmap-xhdpi/ic_launcher_round.png",
+      "sha256": "be3708ddb6db9878f3bdf0131345ee01f890883002c5eb2e9f71c234b1cf6923"
+    },
+    {
+      "path": "mipmap-xxhdpi/ic_launcher.png",
+      "sha256": "944153c23399e842db6d37fcf0614b87bda4cd0adc87f44ff003497777471283"
+    },
+    {
+      "path": "mipmap-xxhdpi/ic_launcher_background.png",
+      "sha256": "779eab0767b85aa6f205ba4c0aba69fba43c9cd08b5052c42bcb53ef3832a123"
+    },
+    {
+      "path": "mipmap-xxhdpi/ic_launcher_foreground.png",
+      "sha256": "7fd5c4aab0423510654c2342d6715da70b4d7471c5a6d9c2b050a7499f9bc164"
+    },
+    {
+      "path": "mipmap-xxhdpi/ic_launcher_round.png",
+      "sha256": "73215c3a96e219f31d4a456b9bd0be85f434b2ebf68a8aca2ac529b44536b913"
+    },
+    {
+      "path": "mipmap-xxxhdpi/ic_launcher.png",
+      "sha256": "44ee20e2c54fee446281000fa4b151d6e53beb73808f0eb66f2920f335387302"
+    },
+    {
+      "path": "mipmap-xxxhdpi/ic_launcher_background.png",
+      "sha256": "ac90b7ceeacb59bc41e6ad470596a0192a819af38cdd03084ec9a293efeb870a"
+    },
+    {
+      "path": "mipmap-xxxhdpi/ic_launcher_foreground.png",
+      "sha256": "625e9706c35b2bb7ab034ef6b44153fc767d8af29b879d404be1d0bdef4f6154"
+    },
+    {
+      "path": "mipmap-xxxhdpi/ic_launcher_round.png",
+      "sha256": "97081724e6f9fef428ad78de3633566bb4dc247ae6c417bf09fe15a641448b43"
+    },
+    {
+      "path": "values/ic_launcher_background.xml",
+      "sha256": "cd40bafe618ff506f4088778b135cb4faa15f25e0c9b475e22d730c74b7be115"
+    }
+  ]
+}
