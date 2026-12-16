@@ -429,8 +429,9 @@
   $('#updateResult').dataset.phase=phase;
   $('#updateDownloadBtn').hidden=phase!=='available';
   $('#updateDownloadBtn').textContent=state.selectedTag?'Tải bản đã chọn':state.mode==='automatic'?'Tải và chuẩn bị cài đặt':'Tải bản cài đã xác minh';
-  $('#updateInstallBtn').hidden=phase!=='downloaded';
-  $('#updateManualBtn').hidden=phase!=='manual-ready';
+  const macDMG=phase==='manual-ready' && /\.dmg$/i.test(state.downloadedFile||'');
+  $('#updateInstallBtn').hidden=phase!=='downloaded'&&!macDMG;
+  $('#updateManualBtn').hidden=phase!=='manual-ready'||macDMG;
   $('#updateProgressBox').hidden=!['downloading','downloaded','manual-ready','installing'].includes(phase);
   const progress=Number(state.progress)||0;
   $('#updateProgressBar').value=Math.max(0,Math.min(100,progress));
@@ -465,18 +466,18 @@
     if(state.phase==='manual-ready'){
       const mac=!!state.downloadedFile && /\.dmg$/i.test(state.downloadedFile);
       if(mac){
-        if(!background&&confirm('DMG đã tải và xác minh SHA-256. Mở bộ cài và thoát Open IPTV Pro để cài phiên bản đã chọn?'))await openDownloadedInstaller();
-        else ctx.toast('DMG đã tải xong. Có thể mở và thoát ứng dụng sau trong Cài đặt.', 'success');
+        if(!background&&confirm('DMG đã xác minh. Cài bản mới và tự mở lại?'))await installNewVersion(true);
+        else ctx.toast('Đã tải DMG. Sẵn sàng cài đặt.', 'success');
       }else ctx.toast('Bộ cài đã tải xong. Bạn có thể mở từ Cài đặt.', 'success');
     }
     if(state.phase==='downloaded')ctx.toast('Đã tải bản mới. Xác nhận cài đặt để hoàn tất.', 'success');
   }
   catch(e){drawUpdateState({phase:'error',message:'Không tải được phiên bản mới: '+e.message});}
  }
- async function installNewVersion(){
+ async function installNewVersion(confirmed=false){
   if(!window.streamleaf?.installUpdate)return;
-  if(!confirm('Ứng dụng sẽ thoát để cài bản cập nhật. Tiếp tục?'))return;
-  try{drawUpdateState(await window.streamleaf.installUpdate());}
+  if(confirmed!==true&&!confirm('Ứng dụng sẽ thoát để cài bản cập nhật. Tiếp tục?'))return;
+  try{drawUpdateState(await window.streamleaf.installUpdate(false));}
   catch(e){drawUpdateState({phase:'error',message:'Không thể cài đặt: '+e.message});}
  }
  async function openDownloadedInstaller(){
@@ -542,13 +543,32 @@
  if(typeof config.autoDownloadUpdates!=='boolean')config.autoDownloadUpdates=true;
  $('#autoCheckUpdates').checked=config.autoCheckUpdates;
  $('#autoDownloadUpdates').checked=config.autoDownloadUpdates;
+ if(typeof config.autoInstallUpdates!=='boolean')config.autoInstallUpdates=false;
+ $('#autoInstallUpdates').checked=config.autoInstallUpdates;
+ $('#autoInstallUpdates').addEventListener('change',e=>{config.autoInstallUpdates=!!e.target.checked;saveConfig();if(config.autoInstallUpdates)void autoInstallTick();});
+ let autoInstallBusy=false,lastAutoCheck=0;
+ async function autoInstallTick(){
+  if(!config.autoInstallUpdates||autoInstallBusy||!window.streamleaf?.updateStatus||document.hasFocus()||document.pictureInPictureElement||Array.from(document.querySelectorAll('video,audio')).some(v=>!v.paused&&!v.ended))return;
+  autoInstallBusy=true;
+  try{
+   let s=await window.streamleaf.updateStatus();
+   if(s.selectedTag||s.isDowngrade||s.isSameVersion)return;
+   if(['idle','up-to-date','no-release','error','source-only'].includes(s.phase)&&Date.now()-lastAutoCheck>=900000){
+    lastAutoCheck=Date.now();s=await window.streamleaf.checkUpdate();drawUpdateState(s);
+   }
+   if(s.phase==='available'&&config.autoInstallUpdates){s=await window.streamleaf.downloadUpdate();drawUpdateState(s);}
+   if(config.autoInstallUpdates&&(s.phase==='downloaded'||(s.phase==='manual-ready'&&/\.dmg$/i.test(s.downloadedFile||'')))){drawUpdateState(await window.streamleaf.installUpdate(true));}
+  }catch(e){/* not idle or signature blocked: retain the current app */}
+  finally{autoInstallBusy=false;}
+ }
+ setInterval(()=>void autoInstallTick(),60000);
  $('#autoCheckUpdates').addEventListener('change',e=>{config.autoCheckUpdates=!!e.target.checked;saveConfig();});
  $('#autoDownloadUpdates').addEventListener('change',e=>{config.autoDownloadUpdates=!!e.target.checked;saveConfig();});
  $('#updateCheckBtn').addEventListener('click',()=>updateCheck());
  $('#updateVersionsRefreshBtn').addEventListener('click',()=>refreshUpdateVersions());
  $('#updateVersionSelect').addEventListener('change',()=>chooseUpdateVersion());
  $('#updateDownloadBtn').addEventListener('click',downloadNewVersion);
- $('#updateInstallBtn').addEventListener('click',installNewVersion);
+ $('#updateInstallBtn').addEventListener('click',()=>installNewVersion());
  $('#updateManualBtn').addEventListener('click',openDownloadedInstaller);
  $('#updateReleaseBtn').addEventListener('click',()=>window.streamleaf?.openReleases?.() || window.open('https://github.com/trisanghy/open-iptv-pro/releases','_blank'));
  window.streamleaf?.onUpdateStatus?.(drawUpdateState);

@@ -53,7 +53,7 @@ contextBridge.exposeInMainWorld('streamleaf',Object.freeze({
   selectUpdateVersion:tag=>ipcRenderer.invoke('update:selectVersion',tag),
   updateStatus:()=>ipcRenderer.invoke('update:status'),
   downloadUpdate:()=>ipcRenderer.invoke('update:download'),
-  installUpdate:()=>ipcRenderer.invoke('update:install'),
+  installUpdate:(automatic=false)=>ipcRenderer.invoke('update:install',automatic===true),
   openDownloadedUpdate:()=>ipcRenderer.invoke('update:openDownloaded'),
   onUpdateStatus:cb=>{const listener=(_event,s)=>cb(s);ipcRenderer.on('update:status',listener);return ()=>ipcRenderer.removeListener('update:status',listener);},
   openRelease:()=>ipcRenderer.invoke('update:openRelease'),

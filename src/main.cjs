@@ -18,6 +18,7 @@ const {rewriteHls}=require('./core.cjs');
 const {fetchGuide,readGuideFile}=require('./epg.cjs');
 const {UpdateManager}=require('./update-manager.cjs');
 const {openVerifiedInstaller}=require('./update-install-flow.cjs');
+const {prepareMacUpdate,handoffMacUpdate}=require('./macos-update.cjs');
 const {listPublicPlaylists}=require('./repo-sources.cjs');
 const smartDiscovery=require('./smart-discovery.cjs');
 const {createTimeshift}=require('./timeshift.cjs');
@@ -320,7 +321,32 @@ function setupIPC(){
  ipcMain.handle('update:selectVersion',async(_event,tag)=>updates.chooseVersion(tag));
  ipcMain.handle('update:status',()=>updates.snapshot());
  ipcMain.handle('update:download',async()=>await updates.download());
- ipcMain.handle('update:install',()=>updates.install());
+ ipcMain.handle('update:install',async(_event,automatic=false)=>{
+  if(automatic){
+   const {powerMonitor}=require('electron');
+   const jobs=dvr.list();
+   if(!app.isPackaged||powerMonitor.getSystemIdleTime()<120||jobs.runningId||jobs.jobs.some(j=>j.status==='scheduled'&&j.startAt<=Date.now()+600000))throw Error('Đợi ứng dụng rảnh để cập nhật.');
+   if(!webWindow||webWindow.isDestroyed()||webWindow.isFocused()||webWindow.webContents.isCurrentlyAudible())throw Error('Đợi ứng dụng rảnh để cập nhật.');
+   const playing=await webWindow.webContents.executeJavaScript("Array.from(document.querySelectorAll('video,audio')).some(v=>!v.paused&&!v.ended)||!!document.pictureInPictureElement");
+   if(playing)throw Error('Đợi phát xong để cập nhật.');
+  }
+  if(process.platform==='darwin'&&updates.snapshot().phase==='manual-ready'){
+   if(updates.busy)throw Error('Đang cập nhật.');
+   updates.busy=true;updates.setState({phase:'installing',message:'Đang xác minh và cài DMG…'});
+   let staged;
+   try{
+    staged=await prepareMacUpdate({app,downloadedPath:updates.downloadedPath,digest:updates.downloadedDigest,version:String(updates.snapshot().latest).replace(/^v/,'')});
+    if(automatic){
+     const {powerMonitor}=require('electron');
+     const jobs=dvr.list();
+     if(powerMonitor.getSystemIdleTime()<120||jobs.runningId||jobs.jobs.some(j=>j.status==='scheduled'&&j.startAt<=Date.now()+600000)||!webWindow||webWindow.isDestroyed()||webWindow.isFocused()||webWindow.webContents.isCurrentlyAudible()||await webWindow.webContents.executeJavaScript("Array.from(document.querySelectorAll('video,audio')).some(v=>!v.paused&&!v.ended)||!!document.pictureInPictureElement"))throw Error('Hoãn cập nhật vì ứng dụng đang bận.');
+    }
+    await handoffMacUpdate({...staged,app});return updates.snapshot();
+   }catch(e){if(staged)await fs.promises.rm(staged.stage,{recursive:true,force:true});return updates.setState({phase:'error',message:String(e.message||e).slice(0,750),downloaded:false});}
+   finally{updates.busy=false;}
+  }
+  return updates.install();
+ });
  ipcMain.handle('update:openDownloaded',async()=>openVerifiedInstaller({platform:process.platform,phase:updates.snapshot().phase,downloadedPath:updates.downloadedPath,openPath:filename=>shell.openPath(filename),quit:()=>app.quit()}));
  ipcMain.handle('update:openRelease',async()=>shell.openExternal('https://github.com/trisanghy/open-iptv-pro/releases/latest'));
  ipcMain.handle('update:openReleases',async()=>shell.openExternal('https://github.com/trisanghy/open-iptv-pro/releases'));

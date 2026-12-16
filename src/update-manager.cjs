@@ -73,8 +73,8 @@ class UpdateManager extends EventEmitter{
   super();this.app=app;this.platform=platform;this.arch=arch;this.resourcesPath=resourcesPath;this.execPath=execPath;
   this.updater=updater;this.check=check;this.fetcher=fetcher;this.now=now;this.signatureCheck=signatureCheck;
   this.maxInstallerBytes=maxInstallerBytes;this.downloadIdleMs=downloadIdleMs;
-  this.downloadsDir=downloadsDir||path.join(app.getPath('downloads'),'Open-IPTV-Pro-Updates');
-  this.latestInfo=null;this.asset=null;this.downloadedPath=null;this.versionCatalog=[];this.busy=false;this.lastProgress=0;this.activeAbort=null;this.nativeError=null;
+  this.downloadsDir=downloadsDir||path.join(app.getPath('temp'),'Open-IPTV-Pro-Updates');
+  this.latestInfo=null;this.asset=null;this.downloadedPath=null;this.downloadedDigest=null;this.versionCatalog=[];this.busy=false;this.lastProgress=0;this.activeAbort=null;this.nativeError=null;
   this.state={phase:'idle',version:app.getVersion(),latest:null,message:'Chưa kiểm tra cập nhật',mode:null,progress:0,downloaded:false};
   if(updater){
    updater.autoDownload=false;updater.autoInstallOnAppQuit=false;
@@ -213,8 +213,8 @@ class UpdateManager extends EventEmitter{
     await fs.rename(tmp,finalPath);
    }catch(e){await fs.rm(tmp,{force:true}).catch(()=>{});throw controller.signal.aborted && controller.signal.reason instanceof Error ? controller.signal.reason : e;}
    finally{clearTimeout(idleTimer);}
-   this.downloadedPath=finalPath;this.activeAbort=null;
-   return this.setState({phase:'manual-ready',downloaded:true,progress:100,downloadedFile:finalPath,message:'Đã tải và xác minh SHA-256. Trên Mac, mở DMG rồi thoát Open IPTV Pro để cài phiên bản mới (giữ nguyên dữ liệu).'});
+   this.downloadedPath=finalPath;this.downloadedDigest=expected;this.activeAbort=null;
+   return this.setState({phase:'manual-ready',downloaded:true,progress:100,downloadedFile:finalPath,message:'Đã tải và xác minh SHA-256. Sẵn sàng cài phiên bản mới.'});
   }catch(e){return this.setState({phase:'error',mode:'manual',downloaded:false,message:'Tải cập nhật không thành công: '+String(e.message||e).slice(0,250)+'. Có thể bấm Kiểm tra phiên bản mới để thử lại.'});}
   finally{this.activeAbort=null;this.busy=false;}
  }
