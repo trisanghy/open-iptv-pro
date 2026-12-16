@@ -45,7 +45,7 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Build and test Android
         run: |
-          npm ci --no-audit --no-fund
+          node ../../scripts/vendor-npm-source.cjs install .
           npm test
           npm run build
           npx cap add android
@@ -94,7 +94,7 @@ jobs:
           xcodebuild -version | grep -E '^Xcode (26|27|28)' || { echo 'Capacitor 8 requires Xcode 26+'; exit 1; }
       - name: Build and test iOS without Apple signing
         run: |
-          npm ci --no-audit --no-fund
+          node ../../scripts/vendor-npm-source.cjs install .
           npm test
           npm run build
           npx cap add ios
