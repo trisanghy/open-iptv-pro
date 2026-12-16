@@ -40,7 +40,7 @@ test('Immutable v23.6 build, new notes and release workflow select matching note
  assert.ok(require('node:fs').readFileSync(require('node:path').join(__dirname,'../scripts/BUILD_RUSTLAB_MAC_ONE_ZIP_FAST.sh'),'utf8').includes('SOURCE_REF="refs/heads/${BRANCH}"'));
  assert.ok(require('node:fs').readFileSync(require('node:path').join(__dirname,'../scripts/BUILD_RUSTLAB_MAC_ONE_ZIP_FAST.sh'),'utf8').includes('SOURCE_REF="refs/heads/${BRANCH}"'));
  assert.ok(require('node:fs').readFileSync(require('node:path').join(__dirname,'../scripts/BUILD_RUSTLAB_MAC_ONE_ZIP_FAST.sh'),'utf8').includes('SOURCE_REF="refs/heads/${BRANCH}"'));
- assert.match(workflow,/body_path: dist\/RELEASE_NOTES_CURRENT\.md/);
- assert.match(workflow,/RELEASE_NOTES_RUST_LAB_V\$\{RELEASE_NO\/\/\.\/_\}\.md/);
+ assert.match(workflow,/dist\/RELEASE_NOTES_CURRENT\.md/);
+ assert.match(workflow,/RELEASE_NOTES_RUST_LAB_V\$\{NOTE_VERSION\/\/\.\/_\}\.md/);
  assert.match(workflow,/github\.sha/);
 });

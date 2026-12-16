@@ -62,5 +62,6 @@ test('Automatic Rust workflows compile verified binaries before DMG and EXE pack
   'Verify compiled Windows application','Priority 2 — package verified x64 application into NSIS EXE']);
  assert.match(all,/npx tauri bundle --target universal-apple-darwin --bundles dmg --ci --no-sign/);
  assert.match(all,/npx tauri bundle --bundles nsis --ci/);
- assert.match(all,/if: false # Branch build artifacts only; main Stable release policy/);
+ assert.match(all,/actions\/upload-artifact@v4/);
+ assert.doesNotMatch(all,/gh release (?:create|upload|edit)|softprops\/action-gh-release/);
 });
