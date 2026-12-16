@@ -36,8 +36,6 @@ jobs:
           workspaces: src-tauri -> target
       - name: Install npm dependencies
         run: node scripts/vendor-npm-source.cjs install .
-      - name: Run renderer and app regression tests
-        run: npm run test:quick
       # First compile/test the application binary; do not begin creating an
       # installer until the build has returned success.
       - name: Priority 1 — compile Windows x64 app without packaging
@@ -62,6 +60,15 @@ jobs:
           if ($installers.Count -eq 0) { throw 'No built NSIS .exe found; refusing to publish empty or stale output.' }
           foreach ($file in $installers) { Copy-Item $file.FullName -Destination dist-windows -Force }
           Get-ChildItem dist-windows | Format-Table Name,Length
+      - name: Upload early Windows EXE (pending regression)
+        uses: actions/upload-artifact@v4
+        with:
+          compression-level: 0
+          name: early-iptv-rustlab-windows-exe
+          path: dist-windows/*.exe
+          if-no-files-found: error
+      - name: Run renderer and app regression tests
+        run: npm run test:quick
       - name: Upload downloadable Windows EXE
         uses: actions/upload-artifact@v4
         with:

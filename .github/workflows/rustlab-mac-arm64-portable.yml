@@ -48,22 +48,6 @@ jobs:
       - name: Install Node dependencies
         shell: bash
         run: node scripts/vendor-npm-source.cjs install .
-      - name: Required regression gates for current Vietnamese TTS and playback
-        shell: bash
-        run: |
-          node --test \
-            tests/tauri-playback-awake-v23-8-149.test.cjs \
-            tests/tauri-speech-quality-v23-8-148.test.cjs \
-            tests/tauri-asr-runtime-v23-8-146.test.cjs \
-            tests/tauri-asr-hot-swap-v23-8-145.test.cjs \
-            tests/tauri-whisper-vad-v23-8-144.test.cjs \
-            tests/tauri-tts-prosody-v23-8-143.test.cjs \
-            tests/tauri-tts-realtime-v23-8-8.test.cjs \
-            tests/tauri-caption-tts-lowlatency-v23-8-11.test.cjs \
-            tests/tauri-voices-v22.test.cjs
-      - name: Verify Rust native IPC wiring
-        shell: bash
-        run: npm run audit:bridge
       - name: Build unsigned macOS Apple Silicon application
         shell: bash
         run: npm run build -- --target aarch64-apple-darwin --bundles app --ci --no-sign
@@ -98,10 +82,22 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 30
-      - name: Full legacy quick suite (non-blocking audit; report existing failures)
-        continue-on-error: true
+      - name: Required regression gates for current Vietnamese TTS and playback
         shell: bash
-        run: npm run test:quick
+        run: |
+          node --test \
+            tests/tauri-playback-awake-v23-8-149.test.cjs \
+            tests/tauri-speech-quality-v23-8-148.test.cjs \
+            tests/tauri-asr-runtime-v23-8-146.test.cjs \
+            tests/tauri-asr-hot-swap-v23-8-145.test.cjs \
+            tests/tauri-whisper-vad-v23-8-144.test.cjs \
+            tests/tauri-tts-prosody-v23-8-143.test.cjs \
+            tests/tauri-tts-realtime-v23-8-8.test.cjs \
+            tests/tauri-caption-tts-lowlatency-v23-8-11.test.cjs \
+            tests/tauri-voices-v22.test.cjs
+      - name: Verify Rust native IPC wiring
+        shell: bash
+        run: npm run audit:bridge
       - name: Publish checked DMG to direct download branch (no GitHub Release)
         shell: bash
         run: |
@@ -151,3 +147,7 @@ jobs:
           git -C "$root" diff --cached --quiet && exit 0
           git -C "$root" commit -m "Publish verified Rust Lab Mac DMG $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
           git -C "$root" push origin "HEAD:refs/heads/$branch"
+      - name: Full legacy quick suite (non-blocking audit; report existing failures)
+        continue-on-error: true
+        shell: bash
+        run: npm run test:quick
