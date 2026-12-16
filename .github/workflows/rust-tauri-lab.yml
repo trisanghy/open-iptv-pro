@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
       - name: Install JS dependencies
-        run: npm install --no-audit --no-fund
+        run: node scripts/vendor-npm-source.cjs install .
       - name: JavaScript compatibility tests
         run: npm test
       - name: Verify renderer assets
