@@ -1,8 +1,5 @@
 name: Capture Rust Lab real macOS app screen (v23.8.84)
 on:
-  push:
-    branches: [experiment/rust-tauri-v2]
-    paths: [.github/workflows/capture-rust-lab-real-macos.yml]
   workflow_dispatch:
 permissions:
   contents: read
