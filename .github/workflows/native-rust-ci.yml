@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Activate locked source Cargo dependencies
+        run: python scripts/prepare-cargo-vendor.py native-rust
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
@@ -50,6 +52,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Activate locked source Cargo dependencies
+        run: python scripts/prepare-cargo-vendor.py native-rust
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -89,6 +93,8 @@ jobs:
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
+      - name: Activate locked source Cargo dependencies
+        run: python scripts/prepare-cargo-vendor.py native-rust
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -161,6 +167,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Activate locked source Cargo dependencies
+        run: python scripts/prepare-cargo-vendor.py native-rust
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:

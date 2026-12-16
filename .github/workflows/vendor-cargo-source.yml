@@ -1,0 +1,48 @@
+name: Retain locked Cargo sources in Git
+on:
+  push:
+    paths: ['native-rust/Cargo.toml','native-rust/Cargo.lock','.github/workflows/vendor-cargo-source.yml','scripts/prepare-cargo-vendor.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cargo-source-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  hydrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Materialize exact locked crates without building app
+        shell: bash
+        run: |
+          set -euo pipefail
+          project=native-rust
+          if [[ ! -f "$project/Cargo.lock" ]]; then cargo generate-lockfile --manifest-path "$project/Cargo.toml"; fi
+          rm -rf vendor/cargo
+          mkdir -p vendor/cargo
+          cargo vendor --locked --versioned-dirs --manifest-path "$project/Cargo.toml" vendor/cargo/crates > vendor/cargo/config.generated.toml
+          python3 - "$project" <<'PY'
+          import hashlib,json,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          store=pathlib.Path('vendor/cargo')
+          oversized=[str(f) for f in store.rglob('*') if f.is_file() and f.stat().st_size>95_000_000]
+          if oversized:raise SystemExit('Oversized Git blobs: '+str(oversized))
+          (store/'manifest.json').write_text(json.dumps(dict(project=p.as_posix(),lock_sha256=hashlib.sha256((p/'Cargo.lock').read_bytes()).hexdigest()),indent=2)+'\n')
+          PY
+          python3 scripts/prepare-cargo-vendor.py "$project"
+          cargo metadata --locked --offline --manifest-path "$project/Cargo.toml" --format-version 1 >/dev/null
+      - name: Save verified crate sources on source branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -f native-rust/Cargo.lock vendor/cargo
+          git diff --cached --quiet && exit 0
+          git fetch origin "$GITHUB_REF_NAME"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build: retain locked Cargo dependency sources [skip ci]'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
