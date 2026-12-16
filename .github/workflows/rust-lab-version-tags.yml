@@ -40,7 +40,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: node scripts/vendor-npm-source.cjs install .
       - name: Export arm64 FFmpeg to merge into universal DMG
         shell: bash
         run: |
@@ -75,7 +75,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
           key: universal-apple-darwin
-      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: node scripts/vendor-npm-source.cjs install .
       - name: Fast renderer regression tests
         run: npm run test:quick
       - uses: actions/download-artifact@v4
@@ -177,7 +177,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
           key: x86_64-pc-windows-msvc
-      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: node scripts/vendor-npm-source.cjs install .
       - name: Fast renderer regression tests
         run: npm run test:quick
       - name: Rust DNS / redirect SSRF unit tests
