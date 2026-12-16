@@ -48,7 +48,7 @@ jobs:
           if [[ '${{ matrix.platform }}' == win ]]; then
             export FFMPEG_BINARIES_URL='https://cdn.npmmirror.com/binaries/ffmpeg-static'
           fi
-          npm install --prefer-offline --no-audit --no-fund
+          node scripts/vendor-npm-source.cjs install .
           node -e "const p=require('ffmpeg-static'); if(!p||!require('fs').existsSync(p))process.exit(1); console.log('Verified FFmpeg binary:',p);"
 
       - name: Required new playback, ASR and voice regression suite
