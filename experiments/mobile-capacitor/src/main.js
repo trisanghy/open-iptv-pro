@@ -662,7 +662,11 @@ function installMobileCredits(){
   link(detail,t('Trang chủ','Homepage'),'https://trisanghy.github.io'+(homes[app.repo]||'/'));
   link(detail,'GitHub Releases','https://github.com/trisanghy/'+app.repo+'/releases');
   if(app.repo==='open-iptv-pro')link(detail,t('Mở bản Web trên điện thoại','Open mobile Web player'),'https://trisanghy.github.io/open-iptv-pro/');
-  if(['ue-boom-control','open-iptv-pro'].includes(app.repo))info(detail,t('Android: mở Releases, tải APK tương thích nếu có và làm theo thông báo cài đặt của hệ thống. iOS: dùng gói IPA đã ký hợp lệ và phương thức cài đặt được hỗ trợ. Không chạy lệnh Terminal hoặc PowerShell trên điện thoại.','Android: open Releases, download a compatible APK if available and follow system prompts. iOS: use a validly signed IPA and supported installation method. Do not run desktop commands on your phone.'));
+  if(['ue-boom-control','open-iptv-pro'].includes(app.repo)){
+   link(detail,t('Hướng dẫn cài đặt Android / iOS','Android / iOS installation guide'),'https://github.com/trisanghy/'+app.repo+'/blob/main/'+(app.repo==='ue-boom-control'?'README.md':'docs/MOBILE_ANDROID_IOS.md'));
+   info(detail,app.repo==='ue-boom-control'?t('Android 8+: mở Releases, chọn APK Stable tương thích, tải và mở file rồi làm theo thông báo hệ thống.','Android 8+: open Releases, choose the compatible Stable APK, download and open it, then follow system prompts.'):t('Android: bản Mobile là Beta, APK debug. Xem hướng dẫn để tải và kiểm tra đúng gói, hoặc dùng bản Web không cần cài đặt.','Android: Mobile is a Beta with a debug APK. Follow the guide to download and verify the package, or use the Web player.'));
+   info(detail,t('iPhone / iPad: IPA phát hành chưa ký, không thể cài bằng cách mở file. Cần ký và provisioning hợp lệ theo hướng dẫn. Không chạy lệnh Terminal hoặc PowerShell trên điện thoại.','iPhone / iPad: the published IPA is unsigned; opening the file does not install it. Follow the guide for valid signing and provisioning. Desktop commands do not run on phones.'));
+  }
   for(const [platform,arch,command] of [['macOS',app.macArch,app.mac],['Windows',app.winArch,app.win]]){
    const box=node('div','');box.style.cssText='padding:10px;border-radius:8px;background:rgba(127,127,127,.06)';
    box.append(node('strong','',platform+' · Stable'+(arch?' · '+arch:'')));
