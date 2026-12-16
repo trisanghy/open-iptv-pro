@@ -44,10 +44,11 @@ test('Rust native delete is allowlisted and reports actual freed bytes',()=>{
  assert.match(bridge,/"ai:removeModel"=>local_ai::ai_remove_model/);
 });
 test('Branch Windows workflow strictly builds/validates before NSIS packaging',()=>{
- chronological(win,['Run renderer and app regression tests',
-  'Priority 1 — compile Windows x64 app without packaging',
+ chronological(win,['Priority 1 — compile Windows x64 app without packaging',
   'Verify compiled Windows x64 application',
   'Priority 2 — package verified Windows x64 binary into NSIS EXE',
+  'Upload early Windows EXE (pending regression)',
+  'Run renderer and app regression tests',
   'Upload downloadable Windows EXE']);
  assert.match(win,/npx tauri build --no-bundle --target x86_64-pc-windows-msvc --ci/);
  assert.match(win,/npx tauri bundle --bundles nsis --target x86_64-pc-windows-msvc --ci/);
