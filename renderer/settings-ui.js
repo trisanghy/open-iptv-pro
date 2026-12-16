@@ -63,6 +63,13 @@
   const desc=el('small',t(app.vi,app.en));desc.style.cssText='display:block;opacity:.7;padding:3px 0 0 18px';row.append(summary);
   const content=el('div');content.style.cssText='padding:8px 0 4px 18px;display:grid;gap:8px';
   content.append(desc);addLink(content,'GitHub','https://github.com/trisanghy/'+app.repo);addLink(content,t('Trang chủ','Homepage'),'https://trisanghy.github.io'+(homes[app.repo]||'/'));
+  if(app.repo==='open-iptv-pro')addLink(content,t('Mở bản Web trên điện thoại','Open mobile Web player'),'https://trisanghy.github.io/open-iptv-pro/');
+  if(['ue-boom-control','open-iptv-pro'].includes(app.repo)){
+   addLink(content,t('Hướng dẫn cài đặt Android / iOS','Android / iOS installation guide'),'https://github.com/trisanghy/'+app.repo+'/blob/main/'+(app.repo==='ue-boom-control'?'README.md':'docs/MOBILE_ANDROID_IOS.md'));
+   content.append(el('small',app.repo==='ue-boom-control'?t('Android 8+: tải APK Stable tương thích trong Releases, mở file và làm theo thông báo hệ thống.','Android 8+: download the compatible Stable APK from Releases, open it and follow system prompts.'):t('Android: bản Mobile Beta dùng APK debug; xem hướng dẫn hoặc sử dụng bản Web.','Android: Mobile Beta uses a debug APK; follow the guide or use the Web player.')));
+   content.append(el('small',t('iPhone / iPad: IPA chưa ký, cần ký và provisioning hợp lệ; không thể cài trực tiếp chỉ bằng cách mở file.','iPhone / iPad: the IPA is unsigned and requires valid signing and provisioning; opening the file does not install it.')));
+  }
+  const mobileHint=el('small',t('Nếu đang dùng điện thoại, hãy gửi lệnh đã sao chép sang máy tính tương ứng trước khi chạy.','If using a phone, transfer the copied command to the appropriate computer before running it.'));mobileHint.style.cssText='line-height:1.5;opacity:.8';content.append(mobileHint);
   for(const [platform,arch,command] of [['macOS · Stable',app.macArch,app.mac],['Windows · Stable',app.winArch,app.win]]){
    const label=el('strong',platform+(arch?' · '+arch:''));content.append(label);
    if(command){
