@@ -27,8 +27,13 @@ test('iOS auto playback falls back to muted inline on NotAllowedError, never aut
  assert.doesNotMatch(play,/VideoPlayer\.initPlayer\(/);
 });
 test('native launcher icon generated for Android and iOS from canonical resources',()=>{
- assert.match(workflow,/assets@4\.0\.0 generate --android --assetPath resources/);
- assert.match(workflow,/assets@4\.0\.0 generate --ios --assetPath resources/);
+ const prepare=fs.readFileSync(path.join(root,'scripts/prepare-assets.mjs'),'utf8');
+ assert.match(workflow,/node scripts\/prepare-assets\.mjs android/);
+ assert.match(workflow,/node scripts\/prepare-assets\.mjs ios/);
+ assert.match(prepare,/@capacitor\/assets@4\.0\.0/);
+ assert.match(prepare,/'generate','--'\+platform,'--assetPath','resources'/);
+ assert.match(prepare,/m\.key===key/);
+ assert.match(prepare,/digest\(join\(store,'files',f\.path\)\)===f\.sha256/);
  const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
  const expectedTag='mobile/v'+pkg.version.replace('-mobile.','.');
  assert.ok(workflow.includes('MOBILE_TAG: '+expectedTag),'Release tag must match the package version');
@@ -50,3 +55,4 @@ test('EPG source and manual channel controls are wired without leaking playlist 
  assert.match(sync,/matchGuideChannel\(state\.epgCache,channel\)/);
  assert.match(sync,/Array\.isArray\(result\.data\.data\)/);
 });
+
