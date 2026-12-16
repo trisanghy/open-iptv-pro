@@ -27,7 +27,6 @@ jobs:
         run: node scripts/vendor-npm-source.cjs install .
       - run: npm test
   build:
-    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -86,7 +85,7 @@ jobs:
             dist/*.blockmap
   release:
     if: false # Archived: all stable releases are published by the new immutable portfolio pipeline
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
