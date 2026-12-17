@@ -43,5 +43,5 @@ test('programme slots use current EPG info and missing-data fallback',()=>{
  assert.equal(node('#epgNowDescription').hidden,true);
  channel=null;vm.runInNewContext('renderNow()',sandbox);
  assert.equal(node('#epgNowName').textContent,'Chưa chọn kênh');
- assert.match(html,/player-two-row-v42335\\.css/);
+ assert.match(html,/player-two-row-v42335\.css/);
 });
