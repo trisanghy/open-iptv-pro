@@ -24,7 +24,7 @@ Open IPTV Pro là trình phát IPTV mã nguồn mở mình xây dựng để b�
 | **Web Online** | Cập nhật liên tục, không đồng bộ số phiên bản Desktop | Không cần cài; dùng trên máy tính, điện thoại và trình duyệt TV tương thích | [Mở Web](https://trisanghy.github.io/open-iptv-pro/) · [Source](https://github.com/trisanghy/open-iptv-pro/tree/web/online) |
 | Mobile Capacitor | Beta riêng | Android/iOS; không mặc định đầy đủ chức năng Desktop | [Hướng dẫn](docs/MOBILE_ANDROID_IOS.md) |
 
-**Stable đang phát hành:** [v4.23.76 — Electron Desktop](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76), gồm Windows x64 Setup/Portable, macOS Apple Silicon/Intel, ZIP mã nguồn và SHA256SUMS. Release này không có bộ cài Rust/Tauri Stable. Đợt v4.23.77 chỉ là ứng viên phát hành; CI xanh không cấp quyền phát hành. Chỉ công bố Stable mới khi chủ repository yêu cầu trực tiếp cho đúng phiên bản. Xem [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) để xác nhận trạng thái hiện hành. [Manifest phát hành](docs/DUAL_STABLE_V4_23_77.md) · [Tiến trình CI](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml).
+**Stable đang phát hành:** [v4.23.76 — Electron Desktop](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76), gồm Windows x64 Setup/Portable, macOS Apple Silicon/Intel, ZIP mã nguồn và SHA256SUMS. Release này không có gói Rust/Tauri; gói Rust/Tauri gần nhất trong release công khai không phải prerelease là 23.8.30 ([v4.23.70](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.70)). Đợt v4.23.77 chỉ là ứng viên phát hành; CI xanh không cấp quyền phát hành. Chỉ công bố Stable mới khi chủ repository yêu cầu trực tiếp cho đúng phiên bản. Xem [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) để xác nhận trạng thái hiện hành. [Manifest phát hành](docs/DUAL_STABLE_V4_23_77.md) · [Tiến trình CI](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml).
 
 | Nền tảng | Electron | Rust/Tauri |
 |---|---|---|
@@ -88,7 +88,7 @@ Các mô hình AI cần được tải riêng, có yêu cầu phần cứng và 
 
 ## Cài hoặc cập nhật bằng một lệnh
 
-Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chỉ cài được khi có asset Stable tương ứng. Chữ ký macOS không hợp lệ sẽ dừng cài.
+Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chọn release công khai không phải prerelease gần nhất có gói đúng nền tảng; nếu chưa có gói phù hợp, xem CI của nhánh Rust riêng, không tự chuyển kênh khi lỗi checksum hoặc mạng. Chữ ký macOS không hợp lệ sẽ dừng cài.
 
 **Electron · macOS Terminal**
 

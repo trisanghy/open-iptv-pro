@@ -34,10 +34,15 @@ trap 'exit 143' TERM
 if pgrep -x "${NAME%.app}" >/dev/null 2>&1; then die "Quit ${NAME%.app} before updating."; fi
 if [[ "$edition" == rust ]] && pgrep -x open-iptv-pro-tauri >/dev/null 2>&1; then die "Quit Rust/Tauri before updating."; fi
 curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "https://api.github.com/repos/$REPO/releases/latest?fresh=$(date +%s)" -o "$tmp/release.json"
+if [[ "$edition" == rust ]]; then
+  curl -fsSL --retry 3 "https://api.github.com/repos/$REPO/releases?per_page=100" -o "$tmp/release.json"
+fi
 info=$(/usr/bin/osascript -l JavaScript - "$tmp/release.json" "$arch" "$edition" <<'JXA'
 ObjC.import('Foundation');
 function run(a){
- const r=JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null)));
+ const data=JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null)));
+ const r=Array.isArray(data)?data.find(r=>!r.draft&&!r.prerelease&&/^v\d+\.\d+\.\d+$/.test(r.tag_name)&&r.assets.some(x=>/^OpenIPTVPro-RustLab-v\d+(\.\d+)+-mac-universal\.dmg$/.test(x.name)&&x.size>0)):data;
+ if(!r)throw Error('No published compatible Rust package; see branch CI separately.');
  if(r.draft||r.prerelease||!/^v\d+\.\d+\.\d+$/.test(r.tag_name))throw Error('No Stable release');
  const matches=r.assets.filter(x=>x.size>0&&(a[2]==='rust'?/^OpenIPTVPro-RustLab-v\d+(\.\d+)+-mac-universal\.dmg$/.test(x.name):x.name==='Open-IPTV-Pro-'+r.tag_name.slice(1)+'-mac-'+a[1]+'.dmg'));
  if(matches.length!==1)throw Error('No unique verified Stable installer for this edition. See Releases Latest.');
