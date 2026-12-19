@@ -68,12 +68,28 @@ if ($asset.browser_download_url -ne $expectedUrl) {
 }
 $sha = $asset.digest.Substring(7)
 
-foreach ($name in $executableNames) {
-    $processName = [IO.Path]::GetFileNameWithoutExtension($name)
-    if (Get-Process -Name $processName -ErrorAction SilentlyContinue) {
-        throw "Quit $product before updating."
+function Stop-RunningProduct([string[]]$names) {
+    $running = @($names | ForEach-Object { Get-Process -Name $_ -ErrorAction SilentlyContinue })
+    foreach ($process in $running) {
+        if (-not $process.HasExited) {
+            try { [void]$process.CloseMainWindow() } catch { }
+        }
+    }
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $remaining = @($names | ForEach-Object { Get-Process -Name $_ -ErrorAction SilentlyContinue })
+        if ($remaining.Count -eq 0) { return }
+        Start-Sleep -Milliseconds 250
+    } while ((Get-Date) -lt $deadline)
+    foreach ($process in $remaining) {
+        try { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } catch { }
+    }
+    Start-Sleep -Milliseconds 500
+    if (@($names | ForEach-Object { Get-Process -Name $_ -ErrorAction SilentlyContinue }).Count -gt 0) {
+        throw "$product could not be closed for the update."
     }
 }
+Stop-RunningProduct @($executableNames | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) })
 
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('oip-install-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
