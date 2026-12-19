@@ -24,7 +24,7 @@ Open IPTV Pro là trình phát IPTV mã nguồn mở mình xây dựng để b�
 | **Web Online** | Cập nhật liên tục, không đồng bộ số phiên bản Desktop | Không cần cài; dùng trên máy tính, điện thoại và trình duyệt TV tương thích | [Mở Web](https://trisanghy.github.io/open-iptv-pro/) · [Source](https://github.com/trisanghy/open-iptv-pro/tree/web/online) |
 | Mobile Capacitor | Beta riêng | Android/iOS; không mặc định đầy đủ chức năng Desktop | [Hướng dẫn](docs/MOBILE_ANDROID_IOS.md) |
 
-**Stable đang phát hành:** [v4.23.76 — Electron Desktop](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76), gồm Windows x64 Setup/Portable, macOS Apple Silicon/Intel, ZIP mã nguồn và SHA256SUMS. Release này không có gói Rust/Tauri; gói Rust/Tauri gần nhất trong release công khai không phải prerelease là 23.8.30 ([v4.23.70](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.70)). Đợt v4.23.77 chỉ là ứng viên phát hành; CI xanh không cấp quyền phát hành. Chỉ công bố Stable mới khi chủ repository yêu cầu trực tiếp cho đúng phiên bản. Xem [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) để xác nhận trạng thái hiện hành. [Manifest phát hành](docs/DUAL_STABLE_V4_23_77.md) · [Tiến trình CI](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml).
+**Stable đang phát hành:** [v4.23.76 — Electron Desktop](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.76), gồm Windows x64 Setup/Portable, macOS Apple Silicon/Intel, ZIP mã nguồn và SHA256SUMS. Portable Windows là `Open-IPTV-Pro-4.23.76-x64.exe`; bộ cài là `Open-IPTV-Pro-Setup-4.23.76-x64.exe`. Release này không có gói Rust/Tauri; gói Rust/Tauri gần nhất trong release công khai không phải prerelease là 23.8.30 ([v4.23.70](https://github.com/trisanghy/open-iptv-pro/releases/tag/v4.23.70)). Đợt v4.23.77 chỉ là ứng viên phát hành; CI xanh không cấp quyền phát hành. Chỉ công bố Stable mới khi chủ repository yêu cầu trực tiếp cho đúng phiên bản. Xem [Releases Latest](https://github.com/trisanghy/open-iptv-pro/releases/latest) để xác nhận trạng thái hiện hành. [Manifest phát hành](docs/DUAL_STABLE_V4_23_77.md) · [Tiến trình CI](https://github.com/trisanghy/open-iptv-pro/actions/workflows/publish-dual-desktop-v42377.yml).
 
 | Nền tảng | Electron | Rust/Tauri |
 |---|---|---|
@@ -99,7 +99,7 @@ Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, G
 **Electron · Windows CMD / PowerShell**
 
 ```bat
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition electron"
 ```
 
 **Rust/Tauri · macOS Terminal**
@@ -111,7 +111,7 @@ powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest 
 **Rust/Tauri · Windows CMD / PowerShell**
 
 ```bat
-powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition rust"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/trisanghy/open-iptv-pro/main/scripts/install-windows-stable.ps1').Content)) -Edition rust"
 ```
 
 [Stable Releases](https://github.com/trisanghy/open-iptv-pro/releases/latest)
