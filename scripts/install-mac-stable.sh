@@ -31,8 +31,29 @@ cleanup(){
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-if pgrep -x "${NAME%.app}" >/dev/null 2>&1; then die "Quit ${NAME%.app} before updating."; fi
-if [[ "$edition" == rust ]] && pgrep -x open-iptv-pro-tauri >/dev/null 2>&1; then die "Quit Rust/Tauri before updating."; fi
+quit_running_app() {
+  local process_name="$1"
+  if ! pgrep -x "$process_name" >/dev/null 2>&1; then return 0; fi
+  /usr/bin/osascript -l JavaScript - "$ID" <<'JXA' >/dev/null 2>&1 || true
+ObjC.import('AppKit');
+function run(a) {
+  const apps=$.NSRunningApplication.runningApplicationsWithBundleIdentifier($(a[0]));
+  for (let i=0; i<Number(apps.count); i++) apps.objectAtIndex(i).terminate;
+}
+JXA
+  for _ in {1..48}; do
+    pgrep -x "$process_name" >/dev/null 2>&1 || return 0
+    sleep .25
+  done
+  pkill -TERM -x "$process_name" 2>/dev/null || true
+  for _ in {1..20}; do
+    pgrep -x "$process_name" >/dev/null 2>&1 || return 0
+    sleep .25
+  done
+  die "$process_name could not be closed for the update."
+}
+quit_running_app "${NAME%.app}"
+if [[ "$edition" == rust ]]; then quit_running_app open-iptv-pro-tauri; fi
 curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "https://api.github.com/repos/$REPO/releases/latest?fresh=$(date +%s)" -o "$tmp/release.json"
 if [[ "$edition" == rust ]]; then
   curl -fsSL --retry 3 "https://api.github.com/repos/$REPO/releases?per_page=100" -o "$tmp/release.json"
