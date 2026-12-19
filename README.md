@@ -88,7 +88,7 @@ Các mô hình AI cần được tải riêng, có yêu cầu phần cứng và 
 
 ## Cài hoặc cập nhật bằng một lệnh
 
-Thoát ứng dụng trước khi cập nhật. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chọn release công khai không phải prerelease gần nhất có gói đúng nền tảng; nếu chưa có gói phù hợp, xem CI của nhánh Rust riêng, không tự chuyển kênh khi lỗi checksum hoặc mạng. Chữ ký macOS không hợp lệ sẽ dừng cài.
+Trình cài tự đóng ứng dụng cũ, xác minh gói, cập nhật rồi mở bản mới. Không cần Homebrew, Node.js, Git, Python hay công cụ phụ. Tự tải Stable mới nhất, xác minh SHA-256, cài vào máy, tạo shortcut Desktop và mở ứng dụng. Windows có thể cần xác nhận trình cài/UAC. macOS mở Privacy & Security; quyền riêng tư cần xác nhận thủ công. Rust chọn release công khai không phải prerelease gần nhất có gói đúng nền tảng; nếu chưa có gói phù hợp, xem CI của nhánh Rust riêng, không tự chuyển kênh khi lỗi checksum hoặc mạng. Chữ ký macOS không hợp lệ sẽ dừng cài.
 
 **Electron · macOS Terminal**
 
