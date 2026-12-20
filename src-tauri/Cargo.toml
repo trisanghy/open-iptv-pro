@@ -34,3 +34,9 @@ flate2 = "1"
 # On-device Silero speech boundary detector, pinned to an audited commit.
 # Trained weights embedded in the pure-Rust crate; no ONNX Runtime required.
 silero_vad_rust = { git = "https://github.com/ming030890/silero_vad_rust", rev = "55a99b3bc6f4f7114c320f3fc49934710b3e356a", default-features = false }
+
+# Native speech worker, statically linked and pinned to the upstream Rust API.
+sherpa-onnx = { version = "=2.0.4", default-features = false, features = ["static"] }
+bzip2 = "0.5"
+tar = "0.4"
+whatlang = "0.16"

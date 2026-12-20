@@ -1,0 +1,42 @@
+name: Native AI candidate verification (no release)
+on:
+  push:
+    branches: [experiment/rust-lab-native-ai]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-asr:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Native source regression contracts
+        run: node --test tests/native-ai-candidate.test.cjs
+      - name: Test native Rust ASR and build app executable
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml --lib native_asr
+          cargo build --manifest-path src-tauri/Cargo.toml
+      - name: Verify Zipformer native model inference twice
+        shell: bash
+        run: |
+          set -euo pipefail
+          P=sherpa-onnx-zipformer-vi-30M-int8-2026-02-09
+          mkdir -p native-ai-smoke
+          cd native-ai-smoke
+          curl --fail --location --retry 3 "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$P.tar.bz2" -o "$P.tar.bz2"
+          node -e "const f=require('fs'),c=require('crypto'),p=process.argv[1];if(c.createHash('sha256').update(f.readFileSync(p)).digest('hex')!=='da8b637947091829d7ee9eda23da2a4ec7caa399233a3f4e34eb719fb2ea6b9b')process.exit(1)" "$P.tar.bz2"
+          tar -xjf "$P.tar.bz2"
+          cd ..
+          node scripts/native-asr-smoke.cjs "native-ai-smoke/$P"

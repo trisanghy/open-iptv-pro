@@ -43,6 +43,8 @@ fn resolve_ffmpeg(resources: &std::path::Path) -> Option<String> {
     })
 }
 
+pub fn native_asr_entry(probe:bool,model_id:&str,root:&std::path::Path)->Result<(),String>{local_ai::native_asr_entry(probe,model_id,root)}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())

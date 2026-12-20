@@ -11,6 +11,7 @@ use tauri::{AppHandle,Emitter};
 use futures_util::StreamExt;
 use uuid::Uuid;
 mod mlx_ai;
+mod native_asr;
 #[path = "speech_vad.rs"] mod speech_vad;
 #[path = "asr_quality.rs"] mod asr_quality;
 // Cancels the capture subprocess on pause, seeking or channel changes.
@@ -211,12 +212,10 @@ mod whisper_package_regression{
  }
 }
 fn caption_progress(app:&AppHandle,message:&str){let _=app.emit("caption:event",json!({"type":"setup-progress","message":message}));}
-const ONNX_SCRIPT:&str=include_str!("../../renderer/asr-onnx.py");
 fn onnx_models()->Vec<Value>{serde_json::from_str(include_str!("../../renderer/asr-onnx-models.json")).expect("valid ONNX catalog")}
 fn onnx_root(ai:&LocalAi)->PathBuf{ai.caption_root().join("asr")}
-fn onnx_python(ai:&LocalAi)->PathBuf{onnx_root(ai).join("python-env").join(if cfg!(windows){"Scripts"}else{"bin"}).join(exec_name("python"))}
 fn onnx_file(ai:&LocalAi,id:&str)->PathBuf{onnx_root(ai).join(id).join("encoder.int8.onnx")}
-fn onnx_ready(ai:&LocalAi,id:&str)->bool{exists(&onnx_python(ai),1)&&exists(&onnx_file(ai,id),1_000_000)&&exists(&onnx_root(ai).join(id).join(".ready"),1)}
+fn onnx_ready(ai:&LocalAi,id:&str)->bool{let path=onnx_root(ai).join(id);exists(&path.join(".ready"),1)&&native_asr::model_files_valid(id,&path)}
 fn onnx_id(ai:&LocalAi,path:&Path)->Option<String>{
  let actual=fs::canonicalize(path).ok()?;
  onnx_models().iter().filter_map(|m|m["id"].as_str()).find(|id|onnx_ready(ai,id)&&fs::canonicalize(onnx_file(ai,id)).ok().as_ref()==Some(&actual)).map(str::to_owned)
@@ -264,31 +263,31 @@ async fn install_onnx(app:AppHandle,ai:Arc<LocalAi>,id:&str)->Result<Value,Strin
  if !caption_status(&ai)["available"].as_bool().unwrap_or(false){caption_install_inner(app.clone(),ai.clone(),None,false).await?;}
  if ai.installing_caption.compare_exchange(false,true,Ordering::SeqCst,Ordering::SeqCst).is_err(){return Err("Đang cài model nhận diện".into());}
  let result=async{
-  let root=onnx_root(&ai);let python=onnx_python(&ai);
+  let root=onnx_root(&ai);
   if !onnx_ready(&ai,id){
-   caption_progress(&app,"Chuẩn bị bộ chạy ONNX riêng…");
-   let uv=ensure_shared_uv(&app,&ai,"vi").await?;
-   let tts=ai.tts_root();let venv=root.join("python-env");let v=venv.to_string_lossy().into_owned();let p=python.to_string_lossy().into_owned();
-   if !exists(&python,1){
-    run_install(&app,&uv,&["python","install","3.11"],"vi",&tts,500).await?;
-    run_install(&app,&uv,&["venv",&v,"--python","3.11","--python-preference","only-managed"],"vi",&tts,240).await?;
-   }
-   run_install(&app,&uv,&["pip","install","--python",&p,"sherpa-onnx==1.13.8","langid==1.1.6"],"vi",&tts,900).await?;
-   let mut check=crate::hidden_process::tokio(&python);check.args(["-c",ONNX_SCRIPT,"check"]);output_timeout(&mut check,30).await?;
    let archive_name=def["archive"].as_str().ok_or("Thiếu tên archive")?;
    let archive=root.join(format!("{archive_name}.tar.bz2"));
    let url=format!("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{archive_name}.tar.bz2");
+   let dest=root.join(id);
+   let stage=root.join(format!(".native-stage-{}",Uuid::new_v4()));
+   let _cleanup=ScopedFolder(stage.clone());
    let install_result=async{
     download_verified(&app,"caption:event",&url,&archive,def["sha"].as_str().ok_or("Thiếu checksum")?,def["mb"].as_u64().ok_or("Thiếu dung lượng")?*1_200_000).await?;
-    let mut extract=crate::hidden_process::tokio(&python);extract.args(["-c",ONNX_SCRIPT,"extract"]).arg(&archive).arg(root.join(id)).arg(archive_name);
-    output_timeout(&mut extract,900).await?;
-    fs::write(root.join(id).join(".ready"),b"1").map_err(error)?;
+    let archive_copy=archive.clone();let stage_copy=stage.clone();let prefix=archive_name.to_owned();
+    tokio::task::spawn_blocking(move||native_asr::extract_model(&archive_copy,&stage_copy,&prefix)).await.map_err(error)??;
+    native_asr_probe(id,&stage).await?;
+    fs::write(stage.join(".ready"),b"native-2.0.4").map_err(error)?;
+    // Preserve any previous incomplete cache until the new model is verified.
+    let backup=root.join(format!(".previous-{id}-{}",Uuid::new_v4()));
+    if dest.exists(){fs::rename(&dest,&backup).map_err(error)?;}
+    if let Err(e)=fs::rename(&stage,&dest){if backup.exists(){let _=fs::rename(&backup,&dest);}return Err(error(e));}
+    let _=fs::remove_dir_all(backup);
     Ok::<(),String>(())
    }.await;
    let _=tokio::fs::remove_file(&archive).await;install_result?;
   }
   if !onnx_ready(&ai,id){return Err("Model ONNX chưa sẵn sàng".into());}
-  let mut check=crate::hidden_process::tokio(&python);check.args(["-c",ONNX_SCRIPT,"check"]);output_timeout(&mut check,30).await?;
+  native_asr_probe(id,&root.join(id)).await?;
   let status=caption_choose(&ai,"model",&onnx_file(&ai,id))?;
   if status["modelName"].as_str()!=Some(id){return Err("Chưa kích hoạt đúng mô hình ONNX đã chọn".into());}
   let name=def["name"].as_str().unwrap_or(id).to_owned();
@@ -392,10 +391,15 @@ async fn asr_worker_read(worker:&mut OnnxAsrWorker,id:Option<&str>,seconds:u64)-
   return Ok(value);
  }
 }
+async fn native_asr_probe(model_id:&str,root:&Path)->Result<(),String>{
+ let mut cmd=crate::hidden_process::tokio(std::env::current_exe().map_err(error)?);
+ cmd.arg("--native-asr-probe").arg(model_id).arg(root);
+ output_timeout(&mut cmd,180).await?;Ok(())
+}
+pub fn native_asr_entry(probe:bool,model_id:&str,root:&Path)->Result<(),String>{native_asr::run(probe,model_id,root)}
 async fn asr_worker_start(ai:&LocalAi,model_id:&str)->Result<OnnxAsrWorker,String>{
- let mut cmd=crate::hidden_process::tokio(onnx_python(ai));
- cmd.arg("-c").arg(ONNX_SCRIPT).arg("serve").arg(model_id).arg(onnx_root(ai).join(model_id))
-   .env("PYTHONIOENCODING","utf-8").env("HF_HUB_DISABLE_TELEMETRY","1")
+ let mut cmd=crate::hidden_process::tokio(std::env::current_exe().map_err(error)?);
+ cmd.arg("--native-asr-worker").arg(model_id).arg(onnx_root(ai).join(model_id))
    .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
  let mut child=cmd.spawn().map_err(error)?;
  let input=child.stdin.take().ok_or("Thiếu stdin ASR ONNX")?;
@@ -407,9 +411,10 @@ async fn asr_worker_start(ai:&LocalAi,model_id:&str)->Result<OnnxAsrWorker,Strin
  }
  Ok(worker)
 }
-async fn asr_worker_infer(worker:&mut OnnxAsrWorker,wav:&Path)->Result<Value,String>{
+async fn asr_worker_infer(worker:&mut OnnxAsrWorker,pcm:&[i16])->Result<Value,String>{
  let call_id=Uuid::new_v4().to_string();
- let request=json!({"op":"recognize","id":call_id,"wav":wav.to_string_lossy()}).to_string();
+ let bytes:Vec<u8>=pcm.iter().flat_map(|s|s.to_le_bytes()).collect();
+ let request=json!({"op":"recognize","id":call_id,"pcm":base64::engine::general_purpose::STANDARD.encode(bytes)}).to_string();
  worker.input.write_all(request.as_bytes()).await.map_err(error)?;
  worker.input.write_all(b"\n").await.map_err(error)?;
  worker.input.flush().await.map_err(error)?;
@@ -463,8 +468,7 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
     "modelName":model_name,"message":format!("Đang nhận diện bằng {model_name} · Silero VAD")}));
    let cycle=async{
     let bin=runtime_bin.ok_or("Thiếu whisper-cli để chạy mô hình đã chọn")?;
-    tokio::fs::write(&wav,speech_vad::pcm_to_wav(&pcm)).await.map_err(error)?;
-    if !exists(&wav,6_000){return Err("Cụm âm thanh quá ngắn để nhận diện".to_string());}
+    if pcm.len()<3_000{return Err("Cụm âm thanh quá ngắn để nhận diện".to_string());}
     let output_stem=dir.join("recognized");
     let json_file=output_stem.with_extension("json");
     let is_pho=model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("phowhisper"));
@@ -475,9 +479,10 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
       onnx_worker.take(); // closes previous worker when ASR model changes
       onnx_worker=Some(asr_worker_start(&ai_clone,asr).await?);
      }
-     asr_worker_infer(onnx_worker.as_mut().ok_or("Thiếu ONNX worker")?,&wav).await?
+     asr_worker_infer(onnx_worker.as_mut().ok_or("Thiếu ONNX worker")?,&pcm).await?
     }else{
      onnx_worker.take();
+     tokio::fs::write(&wav,speech_vad::pcm_to_wav(&pcm)).await.map_err(error)?;
      let mut wh=crate::hidden_process::tokio(&bin);
      wh.arg("-m").arg(&model).arg("-f").arg(&wav)
        .args(["-l",if is_pho{"vi"}else{"auto"},"-nt","-np","-t","4","-oj","-of"]).arg(&output_stem);
@@ -521,6 +526,7 @@ pub async fn caption_start(app:AppHandle,ai:Arc<LocalAi>,url:&str,translate:bool
            rendered=argos_translate(&ai_clone,&source,&target,&phrase).await?;
           },
           "whisper"=>{
+           if !exists(&wav,6_000){tokio::fs::write(&wav,speech_vad::pcm_to_wav(&pcm)).await.map_err(error)?;}
            let mut en=crate::hidden_process::tokio(&bin);
            let english_model=if alt.is_some()||is_pho||model.file_name().and_then(|n|n.to_str()).is_some_and(|n|n.contains("turbo")){
             let base=ai_clone.caption_root().join("auto/ggml-base.bin");
