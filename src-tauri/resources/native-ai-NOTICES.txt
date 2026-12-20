@@ -1,0 +1,7 @@
+Native AI candidate runtime attribution
+
+Sherpa-ONNX 2.0.4 — Apache-2.0, https://github.com/k2-fsa/sherpa-onnx
+VieNeu-TTS-Rust 0.2.1 — Apache-2.0, https://github.com/vuisme/VieNeu-TTS-Rust
+Optional VieNeu model: pnnbao-ump/VieNeu-TTS-v3-Turbo, Apache-2.0, https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo
+Original VieNeu project: https://github.com/pnnbao97/VieNeu-TTS
+Model downloads are optional and user-initiated; separate project/model notices apply.

@@ -40,3 +40,6 @@ jobs:
           tar -xjf "$P.tar.bz2"
           cd ..
           node scripts/native-asr-smoke.cjs "native-ai-smoke/$P"
+      - name: Verify VieNeu native Turbo Q8 (no Python)
+        shell: bash
+        run: node scripts/native-vieneu-smoke.cjs

@@ -12,17 +12,19 @@ use futures_util::StreamExt;
 use uuid::Uuid;
 mod mlx_ai;
 mod native_asr;
+mod native_vieneu;
 #[path = "speech_vad.rs"] mod speech_vad;
 #[path = "asr_quality.rs"] mod asr_quality;
 // Cancels the capture subprocess on pause, seeking or channel changes.
 struct AbortOnDrop(tokio::task::JoinHandle<()>);
 impl Drop for AbortOnDrop {fn drop(&mut self){self.0.abort();}}
 
-const VIENEU_VOICES:[&str;25]=[
+const VIENEU_VOICES:[&str;33]=[
  "Adam bựa","Trúc Ly","Thiện Minh","Mai Anh","Hải Đăng","Thùy Dung",
  "Thiền Tâm Đức","Ngọc Huyền","Quang Sơn","Ngọc Trân","Minh Đức","Phạm Tuyên",
  "Thái Sơn","Xuân Vĩnh","Thanh Bình","Ngọc Linh","Đoan Trang","Thục Đoan",
- "Minh Triết","Mỹ Duyên","Quỳnh Anh","Đức Trí","Kim Thanh","Adam","Quốc Tuấn"];
+ "Minh Triết","Mỹ Duyên","Quỳnh Anh","Đức Trí","Kim Thanh","Adam","Quốc Tuấn",
+ "Bảo Trang","Gia Huy","Hà My","Hữu Đức","Kim Oanh","Mai Chi","Quang Minh","Tiến Đạt"];
 const NATURAL_PREFIX:&str="vieneu:";
 const NATIVE_PREFIX:&str="piper:";
 struct NaturalWorker{
@@ -803,7 +805,7 @@ fn ai_asset_location(ai:&LocalAi,id:&str)->Result<(PathBuf,&'static str),String>
   "whisper"=>Ok((ai.caption_root().join("auto"),"Whisper tự động")),
   "argos"=>Ok((root.join("argos-packages"),"Bộ dịch Argos")),
   "piper"=>Ok((root.join("voices"),"Giọng đọc Piper")),
-  "vieneu"=>Ok((root.join("huggingface"),"Giọng VieNeu")),
+  "vieneu"=>Ok((native_vieneu::home(ai),"VieNeu Rust Turbo Q8")),
   "runtimes"=>Ok((root.join("python-env"),"Môi trường AI Python")),
   "cache"=>Ok((root.join("uv-cache"),"Bộ nhớ đệm AI")),
   _=>Err("Chỉ được quản lý mô hình trong thư mục riêng Rust Lab".into())
@@ -852,7 +854,7 @@ pub async fn ai_remove_model(ai:&LocalAi,id:&str)->Result<Value,String>{
  let freed=asset_bytes(&path,0);
  if path.exists(){tokio::fs::remove_dir_all(&path).await.map_err(error)?;}
  if id=="argos"||id=="runtimes"{let _=tokio::fs::remove_file(ai.tts_root().join("installed-pairs.json")).await;}
- if id=="vieneu"||id=="runtimes"{let _=tokio::fs::remove_file(ai.tts_root().join("vieneu-ready.json")).await;}
+ if id=="vieneu"{let _=tokio::fs::remove_file(natural_ready_file(ai)).await;}
  Ok(json!({"removed":id,"freed":freed,"status":ai_storage_status(ai)}))
 }
 pub fn mlx_status(ai:&LocalAi)->Value{mlx_ai::status(ai)}
@@ -946,16 +948,7 @@ fn voice_supported(voice:&str)->bool{
 fn piper_voice_file(ai:&LocalAi,model:&str)->PathBuf{
  ai.tts_root().join("voices").join(format!("{model}.onnx"))
 }
-fn natural_worker_script(ai:&LocalAi)->PathBuf{ai.tts_root().join("vieneu_worker.py")}
-fn natural_ready_file(ai:&LocalAi)->PathBuf{ai.tts_root().join("vieneu-ready.json")}
-fn natural_env(cmd:&mut Command,ai:&LocalAi,offline:bool){
- let root=ai.tts_root();
- cmd.env("HF_HOME",root.join("huggingface"))
-  .env("HUGGINGFACE_HUB_CACHE",root.join("huggingface/hub"))
-  .env("HF_HUB_DISABLE_TELEMETRY","1")
-   .env("PYTHONIOENCODING","utf-8");
- if offline{cmd.env("HF_HUB_OFFLINE","1");}
-}
+fn natural_ready_file(ai:&LocalAi)->PathBuf{native_vieneu::home(ai).join("ready-q8-v021.json")}
 pub fn tts_voice_status(ai:&LocalAi,voice:&str)->Value{
  let baseline=tts_status(ai,"vi");
  if !voice_supported(voice){return json!({"ready":false,"reason":"Giọng Việt không được hỗ trợ","voice":voice});}
@@ -964,44 +957,20 @@ pub fn tts_voice_status(ai:&LocalAi,voice:&str)->Value{
   exists(&p,1_000_000)&&exists(&p.with_extension("onnx.json"),20)&&baseline["ready"]==true
  }else{
   let meta=fs::read(natural_ready_file(ai)).ok().and_then(|x|serde_json::from_slice::<Value>(&x).ok()).unwrap_or(Value::Null);
-  meta["ready"]==true&&meta["engine"]=="v3turbo"&&exists(&tts_python(ai),1)&&baseline["ready"]==true
+  meta["ready"]==true&&meta["engine"]=="vieneu-rust-q8"&&native_vieneu::files_ready(ai)
  };
- json!({"ready":ready,"voice":voice,"engine":if voice.starts_with(NATURAL_PREFIX){"VieNeu v3 Turbo"}else{"Piper"},
+ json!({"ready":ready,"voice":voice,"engine":if voice.starts_with(NATURAL_PREFIX){"VieNeu Rust Turbo Q8"}else{"Piper"},
    "installing":ai.installing_tts.load(Ordering::SeqCst),
-   "reason":if ready{""}else if baseline["ready"]!=true{"Cần cài mô hình dịch tiếng Việt và giọng đọc nền"}else if voice.starts_with(NATURAL_PREFIX){"Chưa cài VieNeu v3 Turbo (25 giọng)"}else{"Chưa cài mô hình Piper đã chọn"}})
+   "reason":if ready{""}else if voice.starts_with(NATURAL_PREFIX){"Chưa cài VieNeu Rust Turbo Q8 (33 giọng)"}else if baseline["ready"]!=true{"Cần cài giọng đọc nền"}else{"Chưa cài mô hình Piper đã chọn"}})
 }
-async fn natural_read(worker:&mut NaturalWorker,id:Option<&str>,seconds:u64)->Result<Value,String>{
- let deadline=tokio::time::Instant::now()+Duration::from_secs(seconds);
- loop{
-  let mut line=String::new();
-  let remaining=deadline.saturating_duration_since(tokio::time::Instant::now());
-  if remaining.is_zero(){return Err("Giọng VieNeu phản hồi quá lâu".into());}
-  let n=tokio::time::timeout(remaining,worker.output.read_line(&mut line)).await
-   .map_err(|_|"VieNeu hết thời gian phản hồi")?.map_err(error)?;
-  if n==0{return Err("Tiến trình VieNeu đã dừng".into());}
-  if let Some(payload)=line.trim().strip_prefix("OIPTV_RESULT:"){
-   let v:Value=serde_json::from_str(payload).map_err(error)?;
-   if let Some(fatal)=v["fatal"].as_str(){return Err(fatal.to_owned());}
-   if let Some(id)=id{if v["id"].as_str()!=Some(id){continue;}}
-   if let Some(msg)=v["error"].as_str(){return Err(msg.to_owned());}
-   return Ok(v);
-  }
- }
-}
-// Warm the persistent VieNeu model while Whisper is still collecting the first
-// segment. The model must already be installed; this never downloads anything.
+// Resident native Rust process; warm it while recognition collects audio.
+// On cancellation the owned subprocess is dropped, not left writing stale files.
 async fn natural_warmup(ai:&LocalAi)->Result<(),String>{
  let mut slot=ai.natural_worker.lock().await;
- if slot.is_some(){return Ok(());}
- let mut cmd=crate::hidden_process::tokio(tts_python(ai));
- cmd.arg(natural_worker_script(ai)).arg("--stdio")
-  .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
- natural_env(&mut cmd,ai,true);
- let mut child=cmd.spawn().map_err(error)?;
- let input=child.stdin.take().ok_or("Không có stdin VieNeu")?;
- let output=BufReader::new(child.stdout.take().ok_or("Không có stdout VieNeu")?);
- let mut worker=NaturalWorker{child,input,output};
- natural_read(&mut worker,None,180).await?;
+ if slot.as_mut().is_some_and(|worker|matches!(worker.child.try_wait(),Ok(None))){return Ok(());}
+ slot.take();
+ let mut worker=native_vieneu::start(ai)?;
+ native_vieneu::request(ai,&mut worker,"Hải Đăng","Xin chào.").await?;
  *slot=Some(worker);
  Ok(())
 }
@@ -1014,26 +983,20 @@ pub async fn tts_prewarm(ai:&LocalAi,voice:&str)->Result<Value,String>{
  Ok(json!({"ready":true,"voice":voice,"warm":true}))
 }
 async fn natural_request(ai:&LocalAi,voice:&str,speech:&str)->Result<Value,String>{
- natural_warmup(ai).await?;
  let mut slot=ai.natural_worker.lock().await;
- let id=Uuid::new_v4().to_string();
- let request=json!({"id":id,"voice":voice,"text":speech}).to_string()+"\n";
- let result=async{
-  let worker=slot.as_mut().ok_or("Không khởi động được VieNeu")?;
-  worker.input.write_all(request.as_bytes()).await.map_err(error)?;
-  worker.input.flush().await.map_err(error)?;
-  natural_read(worker,Some(&id),180).await
- }.await;
- if result.is_err(){
-  if let Some(mut worker)=slot.take(){let _=worker.child.start_kill();}
- }
+ let mut worker=match slot.take(){
+  Some(mut w)=>if matches!(w.child.try_wait(),Ok(None)){w}else{native_vieneu::start(ai)?},
+  None=>native_vieneu::start(ai)?,
+ };
+ let result=native_vieneu::request(ai,&mut worker,voice,speech).await;
+ if result.is_ok(){*slot=Some(worker);}
  result
 }
 pub async fn tts_voice_install(app:AppHandle,ai:Arc<LocalAi>,voice:&str)->Result<Value,String>{
  if !voice_supported(voice){return Err("Giọng Việt không nằm trong danh sách hỗ trợ".into());}
  if tts_voice_status(&ai,voice)["ready"]==true{return Ok(json!({"ready":true,"voice":voice}));}
- // Ensure the existing English->Vietnamese translation chain and app-private uv first.
- if tts_status(&ai,"vi")["ready"]!=true{tts_install(app.clone(),ai.clone(),"vi").await?;}
+ // VieNeu does not require Piper or Argos; install only its native runtime and model.
+ if vietnamese_piper_model(voice).is_some()&&tts_status(&ai,"vi")["ready"]!=true{tts_install(app.clone(),ai.clone(),"vi").await?;}
  if ai.installing_tts.compare_exchange(false,true,Ordering::SeqCst,Ordering::SeqCst).is_err(){
   return Err("Đang cài đặt giọng đọc khác".into());
  }
@@ -1047,26 +1010,13 @@ pub async fn tts_voice_install(app:AppHandle,ai:Arc<LocalAi>,voice:&str)->Result
     run_install(&app,&python,&["-m","piper.download_voices","--data-dir",&data,model],"vi",&root,900).await?;
    }
   }else{
-   let uv=root.join("uv").join(exec_name("uv"));
-   let pack=python.to_string_lossy().into_owned();
-   tts_progress(&app,"vi","Cài VieNeu v3 Turbo ONNX trong thư mục riêng…");
-   run_install(&app,&uv,&["pip","install","--python",&pack,"vieneu==3.8.3"],"vi",&root,1200).await?;
-   tokio::fs::write(natural_worker_script(&ai),include_str!("../resources/vieneu_worker.py")).await.map_err(error)?;
-   tts_progress(&app,"vi","Tải mô hình VieNeu và khởi tạo 25 giọng tự nhiên (lần đầu có thể khá lớn)…");
-   let mut cmd=crate::hidden_process::tokio(&python);
-   cmd.arg(natural_worker_script(&ai)).arg("--prepare");
-   natural_env(&mut cmd,&ai,false);
-   let output=output_timeout(&mut cmd,2400).await?;
-   let msg=String::from_utf8_lossy(&output.stdout);
-   let mut found=false;
-   for line in msg.lines(){
-    if let Some(payload)=line.strip_prefix("OIPTV_RESULT:"){
-     let report:Value=serde_json::from_str(payload).map_err(error)?;
-     if report["ready"]==true&&report["voices"].as_array().is_some_and(|a|a.len()>=20){found=true;}
-    }
-   }
-   if !found{return Err("Mô hình VieNeu chưa nạp đủ 25 giọng".into());}
-   tokio::fs::write(natural_ready_file(&ai),serde_json::to_vec(&json!({"ready":true,"engine":"v3turbo"})).map_err(error)?).await.map_err(error)?;
+   let wanted=voice.strip_prefix(NATURAL_PREFIX).ok_or("Giọng VieNeu không hợp lệ")?;
+   native_vieneu::install(&app,&ai).await?;
+   let mut worker=native_vieneu::start(&ai)?;
+   native_vieneu::request(&ai,&mut worker,wanted,"Xin chào. Đây là giọng đọc tiếng Việt.").await?;
+   tokio::fs::write(natural_ready_file(&ai),serde_json::to_vec(&json!({"ready":true,"engine":"vieneu-rust-q8"})).map_err(error)?).await.map_err(error)?;
+   let mut slot=ai.natural_worker.lock().await;
+   *slot=Some(worker);
   }
   let status=tts_voice_status(&ai,voice);
   if status["ready"]!=true{return Err("Giọng đọc chưa cài đầy đủ".into());}
